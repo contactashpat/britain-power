@@ -1,14 +1,17 @@
-import type { LatestGeneration } from "@britain-power/api-contract";
+import type { LatestGeneration, LatestMarket } from "@britain-power/api-contract";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { formatGw, formatMw, formatPercent, formatTime } from "../format";
-import { getLatestGeneration } from "../server/api";
+import { formatGw, formatMw, formatPercent, formatPounds, formatTime } from "../format";
+import { getLatestGeneration, getLatestMarket } from "../server/api";
 import { supplyMix, type SourceShare } from "../sources";
 
 const REFRESH_INTERVAL_MS = 60_000;
 
 export const Route = createFileRoute("/")({
-  loader: () => getLatestGeneration(),
+  loader: async () => {
+    const [latest, market] = await Promise.all([getLatestGeneration(), getLatestMarket()]);
+    return { latest, market };
+  },
   component: Home,
   errorComponent: () => (
     <Shell>
@@ -19,11 +22,11 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const latest = Route.useLoaderData();
+  const { latest, market } = Route.useLoaderData();
   return (
     <Shell>
       {latest ? (
-        <Dashboard latest={latest} />
+        <Dashboard latest={latest} market={market} />
       ) : (
         <p className="notice">No readings recorded yet. The first should arrive within a few minutes.</p>
       )}
@@ -51,7 +54,8 @@ function AutoRefresh() {
   return null;
 }
 
-function Dashboard({ latest }: { latest: LatestGeneration }) {
+function Dashboard({ latest, market }: { latest: LatestGeneration; market: LatestMarket }) {
+  const { price, carbon } = market;
   const mix = supplyMix(latest);
   const biggest = mix[0];
   const net = latest.totals.importMw - latest.totals.exportMw;
@@ -67,6 +71,12 @@ function Dashboard({ latest }: { latest: LatestGeneration }) {
           </>
         )}
         . {net >= 0 ? "Net importing" : "Net exporting"} <strong>{formatGw(Math.abs(net))} GW</strong>.
+        {price && (
+          <>
+            {" "}
+            The wholesale price is <strong>{formatPounds(price.gbpPerMwh)}</strong> per MWh.
+          </>
+        )}
       </p>
       <p className="updated">
         Reading from {formatTime(latest.measuredAt)} · checks for a new one every minute
@@ -76,6 +86,14 @@ function Dashboard({ latest }: { latest: LatestGeneration }) {
         <Tile label="Grid is supplying" value={formatGw(latest.totals.supplyMw)} unit="GW" />
         {biggest && <Tile label={biggest.label} value={formatPercent(biggest.share)} unit="%" />}
         <Tile label={net >= 0 ? "Net imports" : "Net exports"} value={formatGw(Math.abs(net))} unit="GW" />
+        {price && <Tile label="Wholesale price" value={formatPounds(price.gbpPerMwh)} unit="/MWh" />}
+        {carbon && (
+          <Tile
+            label={`Carbon · ${carbon.rating}${carbon.isForecast ? " (forecast)" : ""}`}
+            value={String(Math.round(carbon.gramsPerKwh))}
+            unit="g/kWh"
+          />
+        )}
       </dl>
 
       <section>

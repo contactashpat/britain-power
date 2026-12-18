@@ -1,4 +1,4 @@
-import { generationUpdated } from "@britain-power/events";
+import { generationUpdated, marketCarbonUpdated, marketPriceUpdated } from "@britain-power/events";
 import { runService } from "@britain-power/service-kit";
 import postgres from "postgres";
 import { z } from "zod";
@@ -17,27 +17,50 @@ await runService("recorder", async (ctx) => {
   const applied = await migrate(sql);
   ctx.log("database ready", { migrationsApplied: applied });
 
-  // Events arrive at least once, so the same reading can be delivered twice.
-  // "on conflict do update" makes the second write a harmless overwrite.
-  await ctx.consume(generationUpdated, async ({ data }) => {
-    const fuels = data.fuels.map((f) => ({ measured_at: data.measuredAt, fuel: f.fuel, mw: f.mw }));
-    const links = data.interconnectors.map((l) => ({
-      measured_at: data.measuredAt,
-      interconnector: l.id,
-      mw: l.mw,
-    }));
-
-    await sql.begin(async (tx) => {
-      await tx`
-        insert into generation_reading ${tx(fuels)}
-        on conflict (measured_at, fuel) do update set mw = excluded.mw`;
-      if (links.length > 0) {
+  // Events arrive at least once, so the same one can be delivered twice.
+  // Every write below is an upsert on the fact's own key, which makes a
+  // second delivery a harmless overwrite.
+  await Promise.all([
+    ctx.consume(generationUpdated, async ({ data }) => {
+      const fuels = data.fuels.map((f) => ({ measured_at: data.measuredAt, fuel: f.fuel, mw: f.mw }));
+      const links = data.interconnectors.map((l) => ({
+        measured_at: data.measuredAt,
+        interconnector: l.id,
+        mw: l.mw,
+      }));
+      await sql.begin(async (tx) => {
         await tx`
-          insert into interconnector_reading ${tx(links)}
-          on conflict (measured_at, interconnector) do update set mw = excluded.mw`;
-      }
-    });
-  });
+          insert into generation_reading ${tx(fuels)}
+          on conflict (measured_at, fuel) do update set mw = excluded.mw`;
+        if (links.length > 0) {
+          await tx`
+            insert into interconnector_reading ${tx(links)}
+            on conflict (measured_at, interconnector) do update set mw = excluded.mw`;
+        }
+      });
+    }),
+
+    ctx.consume(marketPriceUpdated, async ({ data }) => {
+      await sql`
+        insert into price_reading (period_start, gbp_per_mwh, volume_mwh)
+        values (${data.periodStart}, ${data.gbpPerMwh}, ${data.volumeMwh})
+        on conflict (period_start) do update
+        set gbp_per_mwh = excluded.gbp_per_mwh, volume_mwh = excluded.volume_mwh`;
+    }),
+
+    ctx.consume(marketCarbonUpdated, async ({ data }) => {
+      // A redelivered forecast must not erase a measured figure that arrived
+      // after it, so an existing actual is kept when the incoming one is null.
+      await sql`
+        insert into carbon_reading (period_start, forecast_grams_per_kwh, actual_grams_per_kwh, rating)
+        values (${data.periodStart}, ${data.forecastGramsPerKwh}, ${data.actualGramsPerKwh}, ${data.rating})
+        on conflict (period_start) do update
+        set forecast_grams_per_kwh = excluded.forecast_grams_per_kwh,
+            actual_grams_per_kwh = coalesce(excluded.actual_grams_per_kwh, carbon_reading.actual_grams_per_kwh),
+            rating = case when excluded.actual_grams_per_kwh is null and carbon_reading.actual_grams_per_kwh is not null
+                          then carbon_reading.rating else excluded.rating end`;
+    }),
+  ]);
 });
 
 await sql.end({ timeout: 5 });

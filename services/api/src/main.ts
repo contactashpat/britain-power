@@ -1,10 +1,14 @@
-import { generationHistorySchema, latestGenerationSchema } from "@britain-power/api-contract";
+import {
+  generationHistorySchema,
+  latestGenerationSchema,
+  latestMarketSchema,
+} from "@britain-power/api-contract";
 import { runService } from "@britain-power/service-kit";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import postgres from "postgres";
 import { z } from "zod";
-import { generationHistory, latestGeneration } from "./queries.ts";
+import { generationHistory, latestGeneration, latestMarket } from "./queries.ts";
 
 const config = z
   .object({
@@ -34,6 +38,8 @@ await runService("api", async (ctx) => {
     const hours = hoursSchema.parse(c.req.query("hours"));
     return c.json(generationHistorySchema.parse(await generationHistory(sql, hours)));
   });
+
+  app.get("/v1/market/latest", async (c) => c.json(latestMarketSchema.parse(await latestMarket(sql))));
 
   app.onError((error, c) => {
     ctx.log("request failed", { path: c.req.path, error: String(error) });

@@ -2,8 +2,10 @@ import {
   HISTORY_MAX_HOURS,
   type GenerationHistory,
   type LatestGeneration,
+  type LatestMarket,
 } from "@britain-power/api-contract";
-import { fuelSchema, INTERCONNECTORS } from "@britain-power/events";
+import { CARBON_RATINGS, fuelSchema, INTERCONNECTORS } from "@britain-power/events";
+import { z } from "zod";
 import type { Sql } from "postgres";
 
 /**
@@ -71,4 +73,29 @@ export async function generationHistory(sql: Sql, hours: number): Promise<Genera
     point.fuels[fuelSchema.parse(row.fuel)] = row.mw;
   }
   return { hours: bounded, points: [...points.values()] };
+}
+
+const ratingSchema = z.enum(CARBON_RATINGS);
+
+export async function latestMarket(sql: Sql): Promise<LatestMarket> {
+  const [[price], [carbon]] = await Promise.all([
+    sql<{ period_start: Date; gbp_per_mwh: number }[]>`
+      select period_start, gbp_per_mwh from price_reading order by period_start desc limit 1`,
+    sql<{ period_start: Date; forecast: number; actual: number | null; rating: string }[]>`
+      select period_start, forecast_grams_per_kwh as forecast, actual_grams_per_kwh as actual, rating
+      from carbon_reading order by period_start desc limit 1`,
+  ]);
+  return {
+    price: price
+      ? { periodStart: price.period_start.toISOString(), gbpPerMwh: price.gbp_per_mwh }
+      : null,
+    carbon: carbon
+      ? {
+          periodStart: carbon.period_start.toISOString(),
+          gramsPerKwh: carbon.actual ?? carbon.forecast,
+          isForecast: carbon.actual === null,
+          rating: ratingSchema.parse(carbon.rating),
+        }
+      : null,
+  };
 }

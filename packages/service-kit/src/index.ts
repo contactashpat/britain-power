@@ -7,6 +7,9 @@ import { connect, type NatsConnection } from "@nats-io/transport-node";
 import { z } from "zod";
 import { consumeEvents, lastEvent, openEventStream, type Durable, type Log } from "./jetstream.ts";
 
+export { pollEvery } from "./poll.ts";
+export type { Log };
+
 const configSchema = z.object({
   NATS_URL: z.string().default("nats://localhost:4222"),
   HEARTBEAT_INTERVAL_MS: z.coerce.number().int().positive().default(10_000),

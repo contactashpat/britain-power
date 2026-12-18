@@ -1,0 +1,31 @@
+{
+    "data": [
+        {
+            "from": "2026-12-18T12:30Z",
+            "to": "2026-12-18T13:00Z",
+            "intensity": {
+                "forecast": 96,
+                "actual": 108,
+                "index": "moderate"
+            }
+        },
+        {
+            "from": "2026-12-18T13:00Z",
+            "to": "2026-12-18T13:30Z",
+            "intensity": {
+                "forecast": 93,
+                "actual": 112,
+                "index": "moderate"
+            }
+        },
+        {
+            "from": "2026-12-18T13:30Z",
+            "to": "2026-12-18T14:00Z",
+            "intensity": {
+                "forecast": 94,
+                "actual": 112,
+                "index": "moderate"
+            }
+        }
+    ]
+}

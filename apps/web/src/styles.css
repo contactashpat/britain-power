@@ -55,11 +55,16 @@ h2 {
   border-radius: 8px;
 }
 
+/* Flex, not grid, so a short last row stretches to fill the width. */
 .tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin: 24px 0;
+}
+
+.tile {
+  flex: 1 1 200px;
 }
 
 .tile,

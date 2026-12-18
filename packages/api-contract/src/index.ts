@@ -1,4 +1,4 @@
-import { fuelSchema } from "@britain-power/events";
+import { CARBON_RATINGS, fuelSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -35,3 +35,24 @@ export const generationHistorySchema = z.object({
 export type GenerationHistory = z.infer<typeof generationHistorySchema>;
 
 export const HISTORY_MAX_HOURS = 168;
+
+/** Either part is null until its first reading has been recorded. */
+export const latestMarketSchema = z.object({
+  price: z
+    .object({
+      periodStart: z.iso.datetime(),
+      /** Wholesale price for the half-hour. Can be negative. */
+      gbpPerMwh: z.number(),
+    })
+    .nullable(),
+  carbon: z
+    .object({
+      periodStart: z.iso.datetime(),
+      gramsPerKwh: z.number(),
+      /** True while the figure is still a forecast, not yet measured. */
+      isForecast: z.boolean(),
+      rating: z.enum(CARBON_RATINGS),
+    })
+    .nullable(),
+});
+export type LatestMarket = z.infer<typeof latestMarketSchema>;

@@ -1,6 +1,6 @@
 # britain-power
 
-A live view of Britain's electricity: what is generating it and what is flowing over the undersea links. Built as a set of small services that talk over a message bus.
+A live view of Britain's electricity: what is generating it, what is flowing over the undersea links, what it costs and how clean it is. Built as a set of small services that talk over a message bus.
 
 ## Run it
 
@@ -20,6 +20,7 @@ Then open http://localhost:3000. On first start the ingestor fetches the last 24
 
 ```
 Elexon ──poll──▶ ingest-generation ──generation.updated──▶ NATS JetStream
+Elexon, NESO ──▶ ingest-market ─────market.*.updated────▶      │
                                                                │
                                               recorder ◀───────┘
                                                  │ writes
@@ -31,8 +32,9 @@ Elexon ──poll──▶ ingest-generation ──generation.updated──▶ N
 | Path | What it does |
 |---|---|
 | `services/ingest-generation` | Polls Elexon's fuel-mix feed, translates its codes into our own, publishes `generation.updated`. Resumes from the last reading on the bus. |
+| `services/ingest-market` | Polls Elexon's wholesale price and NESO's carbon intensity, publishes `market.price.updated` and `market.carbon.updated`. |
 | `services/recorder` | Consumes events and writes them to Postgres. Owns the schema (`migrations/`). |
-| `services/api` | Read-only HTTP API on port 4000: `/v1/generation/latest`, `/v1/generation/history?hours=24`. |
+| `services/api` | Read-only HTTP API on port 4000: `/v1/generation/latest`, `/v1/generation/history?hours=24`, `/v1/market/latest`. |
 | `apps/web` | TanStack Start page on port 3000. Its server calls the API; the browser never does. |
 | `packages/events` | The bus contract: every event's name, subject and schema. |
 | `packages/api-contract` | The HTTP contract between `api` and `web`. |

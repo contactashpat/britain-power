@@ -93,7 +93,7 @@ services:
   # Its UI has no login, so it is bound to the server itself: reach it
   # through an SSH tunnel, not the open internet.
   jaeger:
-    image: jaegertracing/jaeger:latest
+    image: jaegertracing/jaeger:2.23.0
     profiles: [tracing]
     restart: unless-stopped
     ports:

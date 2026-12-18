@@ -36,7 +36,7 @@ services:
 
   # Collects traces from every service. Browse them at http://localhost:16686
   jaeger:
-    image: jaegertracing/jaeger:latest
+    image: jaegertracing/jaeger:2.23.0
     ports:
       - "16686:16686" # web UI
       - "4318:4318" # trace intake (OTLP over HTTP)

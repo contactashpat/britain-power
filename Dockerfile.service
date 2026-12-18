@@ -1,0 +1,19 @@
+# One image definition for every backend service:
+#   docker build -f Dockerfile.service --build-arg SERVICE=recorder .
+# Services run their TypeScript directly, so there is no compile step.
+FROM node:24-alpine
+RUN npm install -g pnpm@10.33.0
+WORKDIR /app
+
+# The whole workspace is copied because services import the shared packages
+# as source. Only the chosen service's production dependencies are installed.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages packages
+COPY services services
+ARG SERVICE
+RUN pnpm install --frozen-lockfile --prod --filter "@britain-power/${SERVICE}..."
+
+ENV NODE_ENV=production
+USER node
+WORKDIR /app/services/${SERVICE}
+CMD ["node", "src/main.ts"]

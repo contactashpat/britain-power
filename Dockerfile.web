@@ -1,0 +1,20 @@
+# The page: built in one stage, served by a small Node server in the next.
+FROM node:24-alpine AS base
+RUN npm install -g pnpm@10.33.0
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages packages
+COPY apps apps
+
+FROM base AS build
+RUN pnpm install --frozen-lockfile --filter "@britain-power/web..."
+RUN pnpm --filter @britain-power/web build
+
+FROM base
+RUN pnpm install --frozen-lockfile --prod --filter "@britain-power/web..."
+COPY --from=build /app/apps/web/dist apps/web/dist
+ENV NODE_ENV=production
+USER node
+WORKDIR /app/apps/web
+EXPOSE 3000
+CMD ["node", "server.ts"]

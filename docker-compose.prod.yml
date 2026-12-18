@@ -1,0 +1,105 @@
+# The whole system in containers, for a server.
+#   cp deploy/env.example .env   (then edit it)
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Only Caddy is reachable from outside; everything else talks on the internal network.
+name: britain-power-prod
+
+x-backend: &backend
+  restart: unless-stopped
+  environment:
+    NATS_URL: nats://nats:4222
+    DATABASE_URL: postgres://power:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/power
+    OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  depends_on:
+    nats: { condition: service_healthy }
+    postgres: { condition: service_healthy }
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [web]
+
+  web:
+    build: { context: ., dockerfile: Dockerfile.web }
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:4000
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on: [api]
+
+  api:
+    <<: *backend
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: api } }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  recorder:
+    <<: *backend
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: recorder } }
+
+  ingest-generation:
+    <<: *backend
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-generation } }
+
+  ingest-market:
+    <<: *backend
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-market } }
+
+  nats:
+    image: nats:2-alpine
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    volumes:
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres:
+    image: timescale/timescaledb:latest-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: power
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: power
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U power -d power"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Optional. Start with `--profile tracing` and set OTEL_SDK_DISABLED=false.
+  # Its UI has no login, so it is bound to the server itself: reach it
+  # through an SSH tunnel, not the open internet.
+  jaeger:
+    image: jaegertracing/jaeger:latest
+    profiles: [tracing]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:16686:16686"
+
+volumes:
+  caddy-data:
+  nats-data:
+  postgres-data:

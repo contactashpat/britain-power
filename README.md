@@ -62,3 +62,19 @@ Every service sends a heartbeat every ten seconds. The API listens and serves `/
 ## Tracing
 
 Each poll, publish, event handler and API request is a span, and the trace id travels in the message headers, so one reading can be followed from the feed to the database. Open http://localhost:16686, pick a service and search. Log lines written during a span carry the same `traceId`. Set `OTEL_SDK_DISABLED=true` to turn tracing off, or `OTEL_EXPORTER_OTLP_ENDPOINT` to send it elsewhere.
+
+## Deploy to a server
+
+`docker-compose.prod.yml` runs everything in containers: the four services, the page, NATS, Postgres, and Caddy in front for HTTPS. Only Caddy is reachable from outside. A server with 2 GB of memory is enough.
+
+On a server with Docker installed:
+
+```sh
+git clone https://github.com/contactashpat/britian-power.git && cd britian-power
+cp deploy/env.example .env      # set POSTGRES_PASSWORD, and SITE_ADDRESS to your domain
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+With `SITE_ADDRESS` set to a domain whose DNS points at the server, Caddy obtains and renews the certificate itself. To update, `git pull` and run the last command again. To try the stack on your own machine without clashing with development, use `HTTP_PORT=8080 HTTPS_PORT=8443`.
+
+Every push runs typecheck, tests and the image builds in GitHub Actions (`.github/workflows/ci.yml`).

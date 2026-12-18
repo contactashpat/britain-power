@@ -1,6 +1,6 @@
 # britain-power
 
-A live view of Britain's electricity: what is generating it, what is flowing over the undersea links, and what it costs. Built as a set of small services that talk over a message bus.
+A live view of Britain's electricity: what is generating it and what is flowing over the undersea links. Built as a set of small services that talk over a message bus.
 
 ## Run it
 
@@ -8,23 +8,39 @@ Needs Node 22.18 or newer (the services run TypeScript directly, with no build s
 
 ```sh
 pnpm install
-pnpm infra:up                                  # NATS and Postgres
-pnpm events:tail                               # terminal 1: print every event on the bus
-pnpm --filter @britain-power/ingest-generation dev   # terminal 2: start a service
+pnpm infra:up     # NATS and Postgres
+pnpm dev          # every service and the page, restarting on change
 ```
 
-`pnpm typecheck` and `pnpm test` check the code. `pnpm infra:down` stops the infrastructure; add `-v` to also delete its data.
+Then open http://localhost:3000. On first start the ingestor fetches the last 24 hours.
 
-## Layout
+`pnpm events:tail` prints every event on the bus. `pnpm typecheck` and `pnpm test` check the code. `pnpm infra:down` stops the infrastructure; add `-v` to also delete its data.
 
-| Path | What it is |
+## How data flows
+
+```
+Elexon ──poll──▶ ingest-generation ──generation.updated──▶ NATS JetStream
+                                                               │
+                                              recorder ◀───────┘
+                                                 │ writes
+                                              Postgres
+                                                 │ reads
+                         page ◀── web server ◀── api
+```
+
+| Path | What it does |
 |---|---|
-| `packages/events` | The contract: every event's name, subject and schema. Services share this and nothing else. |
-| `packages/service-kit` | What every service does the same way: connect, heartbeat, shut down cleanly. |
-| `services/*` | One folder per service. |
-| `scripts/tail-events.ts` | Debugging tool that prints all bus traffic. |
-| `docker-compose.yml` | NATS (port 4222, monitoring on 8222) and Postgres with TimescaleDB (port 5432). |
+| `services/ingest-generation` | Polls Elexon's fuel-mix feed, translates its codes into our own, publishes `generation.updated`. Resumes from the last reading on the bus. |
+| `services/recorder` | Consumes events and writes them to Postgres. Owns the schema (`migrations/`). |
+| `services/api` | Read-only HTTP API on port 4000: `/v1/generation/latest`, `/v1/generation/history?hours=24`. |
+| `apps/web` | TanStack Start page on port 3000. Its server calls the API; the browser never does. |
+| `packages/events` | The bus contract: every event's name, subject and schema. |
+| `packages/api-contract` | The HTTP contract between `api` and `web`. |
+| `packages/service-kit` | What every service does the same way: connect, heartbeat, publish, consume, shut down cleanly. |
+| `docker-compose.yml` | NATS (4222, monitoring on 8222) and Postgres with TimescaleDB (5432). |
 
 ## Events
 
-Every message uses one envelope: `id`, `type`, `source`, `time`, `data`. It is published on the subject `power.<type>`. To add an event, define it with `defineEvent` in `packages/events` and publish it with `ctx.publish`; the data is validated against the schema on the way out.
+Every message uses one envelope: `id`, `type`, `source`, `time`, `data`, published on the subject `power.<type>`. Define an event with `defineEvent` in `packages/events` and publish it with `ctx.publish`; the data is validated on the way out.
+
+Events marked `durable` are stored in the `POWER_EVENTS` stream for seven days, so a service that was down receives what it missed. Delivery is at least once, so consumers must tolerate seeing an event twice: the recorder does this with a primary key and an upsert.

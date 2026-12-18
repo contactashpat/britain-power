@@ -1,0 +1,49 @@
+import { generationHistorySchema, latestGenerationSchema } from "@britain-power/api-contract";
+import { runService } from "@britain-power/service-kit";
+import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+import postgres from "postgres";
+import { z } from "zod";
+import { generationHistory, latestGeneration } from "./queries.ts";
+
+const config = z
+  .object({
+    DATABASE_URL: z.string().default("postgres://power:power@localhost:5432/power"),
+    PORT: z.coerce.number().int().positive().default(4000),
+  })
+  .parse(process.env);
+
+const sql = postgres(config.DATABASE_URL);
+const hoursSchema = z.coerce.number().int().positive().catch(24);
+
+await runService("api", async (ctx) => {
+  const app = new Hono();
+
+  app.get("/healthz", async (c) => {
+    await sql`select 1`;
+    return c.json({ status: "ok" });
+  });
+
+  app.get("/v1/generation/latest", async (c) => {
+    const latest = await latestGeneration(sql);
+    if (!latest) return c.json({ error: "No readings recorded yet" }, 404);
+    return c.json(latestGenerationSchema.parse(latest));
+  });
+
+  app.get("/v1/generation/history", async (c) => {
+    const hours = hoursSchema.parse(c.req.query("hours"));
+    return c.json(generationHistorySchema.parse(await generationHistory(sql, hours)));
+  });
+
+  app.onError((error, c) => {
+    ctx.log("request failed", { path: c.req.path, error: String(error) });
+    return c.json({ error: "Internal error" }, 500);
+  });
+
+  const server = serve({ fetch: app.fetch, port: config.PORT }, (info) =>
+    ctx.log("listening", { port: info.port }),
+  );
+  ctx.signal.addEventListener("abort", () => server.close(), { once: true });
+});
+
+await sql.end({ timeout: 5 });

@@ -9,6 +9,11 @@ export interface EventDefinition<Type extends string, Data extends z.ZodType> {
   type: Type;
   /** NATS subject the event is published on. */
   subject: string;
+  /**
+   * Durable events are stored in the JetStream stream, so a consumer that was
+   * down receives them when it returns. The rest are fire-and-forget.
+   */
+  durable: boolean;
   schema: z.ZodObject<{
     id: z.ZodUUID;
     type: z.ZodLiteral<Type>;
@@ -29,10 +34,12 @@ export const ALL_SUBJECTS = `${SUBJECT_PREFIX}.>`;
 export function defineEvent<Type extends string, Data extends z.ZodType>(
   type: Type,
   data: Data,
+  options: { durable?: boolean } = {},
 ): EventDefinition<Type, Data> {
   return {
     type,
     subject: `${SUBJECT_PREFIX}.${type}`,
+    durable: options.durable ?? false,
     schema: z.object({
       id: z.uuid(),
       type: z.literal(type),

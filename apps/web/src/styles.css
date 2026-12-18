@@ -1,0 +1,182 @@
+:root {
+  --page: #0b0b0b;
+  --surface: #191919;
+  --text: #efefef;
+  --text-secondary: #9c9c9c;
+  --hairline: #303030;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-size: clamp(28px, 6vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+.summary {
+  margin: 0;
+  font-size: 18px;
+  max-width: 34em;
+}
+
+.updated,
+.note {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.notice {
+  padding: 16px;
+  background: var(--surface);
+  border-radius: 8px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.tile,
+section {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+section {
+  margin-top: 12px;
+  padding: 20px;
+}
+
+.tile dt {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.tile dd {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  margin-left: 4px;
+  color: var(--text-secondary);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+/* The 2px gap lets the surface show between segments, so neighbours never touch. */
+.mixbar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  margin-bottom: 16px;
+}
+
+.segment {
+  position: relative;
+  flex-basis: 0;
+  min-width: 2px;
+  outline-offset: 2px;
+}
+
+.segment:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.segment:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  background: var(--text);
+  color: var(--page);
+  border-radius: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+/* Keep tooltips at the ends of the bar inside the card. */
+.segment:first-child .tooltip {
+  left: 0;
+  transform: none;
+}
+
+.segment:last-child .tooltip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.segment:hover .tooltip,
+.segment:focus-visible .tooltip {
+  display: block;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+th,
+td {
+  padding: 8px 0;
+  text-align: left;
+  font-weight: 400;
+  border-top: 1px solid var(--hairline);
+}
+
+thead th {
+  border-top: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 2px;
+}

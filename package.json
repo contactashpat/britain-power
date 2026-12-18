@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.33.0",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down",
+    "dev": "pnpm -r --parallel dev",
     "events:tail": "node scripts/tail-events.ts",
     "typecheck": "pnpm -r typecheck && tsc -p scripts",
     "test": "vitest run"

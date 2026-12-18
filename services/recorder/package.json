@@ -1,0 +1,17 @@
+{
+  "name": "@britain-power/recorder",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@britain-power/events": "workspace:*",
+    "@britain-power/service-kit": "workspace:*",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
+  }
+}

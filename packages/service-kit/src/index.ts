@@ -5,21 +5,44 @@ import {
 } from "@britain-power/events";
 import { connect, type NatsConnection } from "@nats-io/transport-node";
 import { z } from "zod";
+import { consumeEvents, lastEvent, openEventStream, type Durable, type Log } from "./jetstream.ts";
 
 const configSchema = z.object({
   NATS_URL: z.string().default("nats://localhost:4222"),
   HEARTBEAT_INTERVAL_MS: z.coerce.number().int().positive().default(10_000),
 });
 
+type Event<Type extends string, Data extends z.ZodType> = z.infer<
+  EventDefinition<Type, Data>["schema"]
+>;
+
 export interface ServiceContext {
   name: string;
   nats: NatsConnection;
-  /** Validate `data` against the event's contract and publish it. */
+  /**
+   * Validate `data` against the event's contract and publish it.
+   * For durable events, resolves once the server has stored the event.
+   * `dedupeKey` names the fact being reported: publishing the same key twice
+   * within the stream's duplicate window stores it once.
+   */
   publish<Type extends string, Data extends z.ZodType>(
     def: EventDefinition<Type, Data>,
     data: z.input<Data>,
-  ): void;
-  log(message: string, fields?: Record<string, unknown>): void;
+    options?: { dedupeKey?: string },
+  ): Promise<void>;
+  /** The most recent stored event of a durable type, or null. */
+  lastEvent<Type extends string, Data extends z.ZodType>(
+    def: EventDefinition<Type, Data>,
+  ): Promise<Event<Type, Data> | null>;
+  /**
+   * Receive every stored event of a durable type, at least once, resuming
+   * where this service last stopped. Resolves when the service is stopping.
+   */
+  consume<Type extends string, Data extends z.ZodType>(
+    def: EventDefinition<Type, Data>,
+    handler: (event: Event<Type, Data>) => Promise<void>,
+  ): Promise<void>;
+  log: Log;
   /** Aborted when the service is asked to stop. */
   signal: AbortSignal;
 }
@@ -37,7 +60,7 @@ export async function runService(
   const startedAt = new Date();
   const stop = new AbortController();
 
-  const log: ServiceContext["log"] = (message, fields) =>
+  const log: Log = (message, fields) =>
     console.log(
       JSON.stringify({ time: new Date().toISOString(), service: name, message, ...fields }),
     );
@@ -51,17 +74,38 @@ export async function runService(
   });
   log("connected", { nats: nats.getServer(), instanceId });
 
+  // Opened on first use, so services with no durable events never touch it.
+  let stream: Promise<Durable> | undefined;
+  const durable = () => (stream ??= openEventStream(nats));
+
   const ctx: ServiceContext = {
     name,
     nats,
     log,
     signal: stop.signal,
-    publish: (def, data) =>
-      nats.publish(def.subject, JSON.stringify(createEvent(def, name, data))),
+    publish: async (def, data, options) => {
+      const event = createEvent(def, name, data);
+      const body = JSON.stringify(event);
+      if (!def.durable) {
+        nats.publish(def.subject, body);
+        return;
+      }
+      const { js } = await durable();
+      const msgID = options?.dedupeKey ? `${def.type}:${options.dedupeKey}` : event.id;
+      await js.publish(def.subject, body, { msgID });
+    },
+    lastEvent: async (def) => lastEvent(await durable(), def),
+    consume: async (def, handler) =>
+      consumeEvents(
+        await durable(),
+        def,
+        { name: `${name}-${def.type.replaceAll(".", "-")}`, signal: stop.signal, log },
+        handler,
+      ),
   };
 
   const beat = () =>
-    ctx.publish(serviceHeartbeat, {
+    void ctx.publish(serviceHeartbeat, {
       service: name,
       instanceId,
       startedAt: startedAt.toISOString(),
@@ -84,9 +128,11 @@ export async function runService(
   try {
     await start?.(ctx);
   } catch (error) {
-    log("start failed", { error: String(error) });
-    process.exitCode = 1;
-    await shutdown("start failed");
+    if (!stop.signal.aborted) {
+      log("start failed", { error: String(error) });
+      process.exitCode = 1;
+      await shutdown("start failed");
+    }
   }
 
   const error = await nats.closed();

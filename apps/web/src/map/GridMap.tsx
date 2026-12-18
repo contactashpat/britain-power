@@ -1,5 +1,6 @@
 import type { LatestGeneration } from "@britain-power/api-contract";
 import { formatPower } from "../format";
+import { SOURCES, type SourceKey } from "../sources";
 import map from "./map-data.json";
 
 type Point = [number, number];
@@ -10,12 +11,30 @@ interface LinkGeometry {
 }
 const LINKS = map.links as unknown as Record<string, LinkGeometry>;
 
+export interface Station {
+  name: string;
+  fuel: SourceKey;
+  capacityMw: number;
+  x: number;
+  y: number;
+}
+/** Britain's largest power stations and wind farms, biggest first. */
+export const STATIONS = map.stations as Station[];
+/** The kinds of station on the map, in the order the key lists them. */
+const STATION_FUELS = (["wind", "gas", "nuclear", "biomass", "pumpedStorage"] as const).filter((fuel) =>
+  STATIONS.some((station) => station.fuel === fuel),
+);
+
+/** A dot's area, not its width, grows with capacity. */
+const stationRadius = (capacityMw: number) => 2 + Math.sqrt(capacityMw) / 9;
+
 /** Below this a link is shown as idle rather than flowing. */
 const IDLE_BELOW_MW = 5;
 
 /**
- * Britain and its neighbours, with one line per connected country. All links
- * to a country are added together; the table lists them one by one.
+ * Britain and its neighbours, with a dot per large power station and one
+ * line per connected country. All links to a country are added together;
+ * the tables list stations and links one by one.
  */
 export function GridMap({ interconnectors }: { interconnectors: LatestGeneration["interconnectors"] }) {
   const mwByCountry = new Map<string, number>();
@@ -25,9 +44,23 @@ export function GridMap({ interconnectors }: { interconnectors: LatestGeneration
 
   return (
     <figure className="map">
-      <svg viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label="Map of power flowing between Britain and its neighbours; figures are in the table below">
+      <svg viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label="Map of Britain's largest power stations and of power flowing between Britain and its neighbours; both are listed in the tables below">
         <path className="neighbours" d={map.neighbours} />
         <path className="britain" d={map.britain} />
+        {STATIONS.map((station) => (
+          <circle
+            key={station.name}
+            className="station"
+            cx={station.x}
+            cy={station.y}
+            r={stationRadius(station.capacityMw)}
+            fill={SOURCES[station.fuel].color}
+          >
+            <title>
+              {station.name} · {SOURCES[station.fuel].label} · {formatPower(station.capacityMw)}
+            </title>
+          </circle>
+        ))}
         {Object.entries(LINKS).map(([country, { from, to, label }]) => {
           const mw = mwByCountry.get(country);
           if (mw === undefined) return null;
@@ -54,9 +87,22 @@ export function GridMap({ interconnectors }: { interconnectors: LatestGeneration
         })}
       </svg>
       <figcaption>
-        <span className="key in" /> Importing
-        <span className="key out" /> Exporting
-        <span className="caption-note">Dashes move the way the power flows; thicker lines carry more.</span>
+        {STATION_FUELS.map((fuel) => (
+          <span key={fuel} className="key-item">
+            <span className="swatch round" style={{ background: SOURCES[fuel].color }} />
+            {SOURCES[fuel].label}
+          </span>
+        ))}
+        <span className="key-item">
+          <span className="key in" /> Importing
+        </span>
+        <span className="key-item">
+          <span className="key out" /> Exporting
+        </span>
+        <span className="caption-note">
+          Dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more.
+          Dashes move the way the power flows; thicker lines carry more.
+        </span>
       </figcaption>
     </figure>
   );

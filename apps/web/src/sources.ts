@@ -5,7 +5,7 @@ import type { Fuel } from "@britain-power/events";
  * What the page shows as one "source". Colour belongs to the source, not its
  * rank, so wind is the same colour whether it is first or fifth.
  */
-const SOURCES = {
+export const SOURCES = {
   wind: { label: "Wind", color: "#00a888" },
   solar: { label: "Solar", color: "#eb6263" },
   gas: { label: "Gas", color: "#e76624" },
@@ -16,7 +16,7 @@ const SOURCES = {
   imports: { label: "Imports", color: "#d28e05" },
   other: { label: "Other", color: "#8a8a8a" },
 } as const;
-type SourceKey = keyof typeof SOURCES;
+export type SourceKey = keyof typeof SOURCES;
 
 /** Coal and oil are near zero on today's grid, so they are shown within Other. */
 const SOURCE_BY_FUEL: Record<Fuel, SourceKey> = {

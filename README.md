@@ -35,7 +35,7 @@ Elexon, NESO, Octopus ───poll──▶ ingest-market ──────mar
 | `services/ingest-market` | Polls Elexon's wholesale price, NESO's carbon intensity and Octopus's Agile household tariff, publishes `market.price.updated`, `market.carbon.updated` and `market.household.updated`. The tariff's region is set by `OCTOPUS_REGION` (default `C`, London). |
 | `services/recorder` | Consumes events and writes them to Postgres. Owns the schema (`migrations/`). |
 | `services/api` | Read-only HTTP API on port 4000: `/v1/generation/latest`, `/v1/generation/history`, `/v1/market/latest`, `/v1/market/history` (history takes `?hours=`, default 24), and `/v1/status`. |
-| `apps/web` | TanStack Start page on port 3000. Its server calls the API; the browser never does. The map outline is generated ahead of time by `pnpm --filter @britain-power/web build:map`. |
+| `apps/web` | TanStack Start page on port 3000. Its server calls the API; the browser never does. The map outline and power station positions are generated ahead of time by `pnpm --filter @britain-power/web build:map`; the station list is `apps/web/scripts/stations.json`. |
 | `packages/events` | The bus contract: every event's name, subject and schema. |
 | `packages/api-contract` | The HTTP contract between `api` and `web`. |
 | `packages/service-kit` | What every service does the same way: connect, heartbeat, publish, consume, shut down cleanly. |

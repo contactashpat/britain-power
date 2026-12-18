@@ -33,6 +33,24 @@ interface Label {
   anchor: "start" | "end";
 }
 
+/**
+ * Britain's largest power stations and wind farms, 300 MW and above. The
+ * list is curated by hand in stations.json: positions and groupings came
+ * from the open Power Station Dictionary (github.com/OSUKED), capacities
+ * from Elexon's register of generating units, with closed stations removed
+ * and wind farms built since then added at approximate positions.
+ */
+interface Station {
+  name: string;
+  fuel: string;
+  capacityMw: number;
+  lon: number;
+  lat: number;
+}
+const STATIONS = JSON.parse(
+  readFileSync(new URL("./stations.json", import.meta.url), "utf8"),
+) as Station[];
+
 const UK_ID = "826";
 
 const require = createRequire(import.meta.url);
@@ -72,7 +90,7 @@ projection.clipExtent([[0, 0], [WIDTH, height]]);
 const path = geoPath(projection).digits(1);
 
 const round = (point: [number, number] | null): [number, number] => {
-  if (!point) throw new Error("A link endpoint is outside the map");
+  if (!point) throw new Error("A point is outside the map");
   return [Math.round(point[0] * 10) / 10, Math.round(point[1] * 10) / 10];
 };
 
@@ -87,6 +105,14 @@ const data = {
       { from: round(projection(link.from)), to: round(projection(link.to)), label: link.label },
     ]),
   ),
+  // Largest first, so smaller dots are drawn on top of the ones they overlap.
+  stations: [...STATIONS]
+    .sort((a, b) => b.capacityMw - a.capacityMw)
+    .map(({ name, fuel, capacityMw, lon, lat }) => {
+      const [x, y] = round(projection([lon, lat]));
+      if (x < 0 || x > WIDTH || y < 0 || y > height) throw new Error(`${name} is outside the map`);
+      return { name, fuel, capacityMw, x, y };
+    }),
 };
 
 const out = new URL("../src/map/map-data.json", import.meta.url);

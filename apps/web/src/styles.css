@@ -409,8 +409,43 @@ thead th {
 }
 
 .key.out {
-  margin-left: 8px;
   color: var(--exporting);
+}
+
+.key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+.key-item .swatch {
+  margin-right: 0;
+}
+
+.swatch.round {
+  border-radius: 50%;
+}
+
+/* The dark ring keeps overlapping dots apart. */
+.station {
+  stroke: #101010;
+  stroke-width: 1;
+}
+
+.stations summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.stations[open] summary {
+  margin-bottom: 8px;
+}
+
+.stations {
+  margin-bottom: 16px;
 }
 
 .caption-note {

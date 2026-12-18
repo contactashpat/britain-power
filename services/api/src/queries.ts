@@ -8,6 +8,7 @@ import {
 import { CARBON_RATINGS, fuelSchema, INTERCONNECTORS } from "@britain-power/events";
 import { z } from "zod";
 import type { Sql } from "postgres";
+import { SOLAR_HOLD_MS, solarAt, type SolarReading } from "./solar.ts";
 
 /**
  * The API reads the tables the recorder writes. Sharing a database couples
@@ -15,21 +16,33 @@ import type { Sql } from "postgres";
  * reads, and everything it returns goes through the api-contract schemas.
  */
 
+/** Solar estimates covering `from` onwards, with enough before it to interpolate from. */
+function solarReadings(sql: Sql, from: Date): Promise<SolarReading[]> {
+  const since = new Date(from.getTime() - SOLAR_HOLD_MS);
+  return sql<{ period_start: Date; mw: number }[]>`
+    select period_start, mw from solar_reading where period_start >= ${since} order by period_start`.then(
+    (rows) => rows.map((row) => ({ periodStart: row.period_start, mw: row.mw })),
+  );
+}
+
 export async function latestGeneration(sql: Sql): Promise<LatestGeneration | null> {
   const [latest] = await sql<{ measured_at: Date | null }[]>`
     select max(measured_at) as measured_at from generation_reading`;
   const measuredAt = latest?.measured_at;
   if (!measuredAt) return null;
 
-  const [fuelRows, linkRows] = await Promise.all([
+  const [fuelRows, linkRows, solar] = await Promise.all([
     sql<{ fuel: string; mw: number }[]>`
       select fuel, mw from generation_reading where measured_at = ${measuredAt} order by mw desc`,
     sql<{ interconnector: string; mw: number }[]>`
       select interconnector, mw from interconnector_reading
       where measured_at = ${measuredAt} order by mw desc`,
+    solarReadings(sql, measuredAt),
   ]);
 
   const fuels = fuelRows.map((row) => ({ fuel: fuelSchema.parse(row.fuel), mw: row.mw }));
+  const solarMw = solarAt(solar, measuredAt.getTime());
+  if (solarMw !== null) fuels.push({ fuel: "solar", mw: Math.round(solarMw) });
   const interconnectors = linkRows.map((row) => ({
     id: row.interconnector,
     name: INTERCONNECTORS[row.interconnector]?.name ?? row.interconnector,
@@ -57,7 +70,7 @@ function historyWindow(hours: number) {
 export async function generationHistory(sql: Sql, requestedHours: number): Promise<GenerationHistory> {
   const { hours, since } = historyWindow(requestedHours);
 
-  const [fuelRows, linkRows] = await Promise.all([
+  const [fuelRows, linkRows, solar] = await Promise.all([
     sql<{ measured_at: Date; fuel: string; mw: number }[]>`
       select measured_at, fuel, mw from generation_reading
       where measured_at >= ${since} order by measured_at`,
@@ -67,6 +80,7 @@ export async function generationHistory(sql: Sql, requestedHours: number): Promi
              sum(greatest(-mw, 0))::float8 as export_mw
       from interconnector_reading
       where measured_at >= ${since} group by measured_at`,
+    solarReadings(sql, since),
   ]);
 
   const flows = new Map(linkRows.map((row) => [row.measured_at.getTime(), row]));
@@ -82,6 +96,8 @@ export async function generationHistory(sql: Sql, requestedHours: number): Promi
         importMw: flow?.import_mw ?? 0,
         exportMw: flow?.export_mw ?? 0,
       };
+      const solarMw = solarAt(solar, time);
+      if (solarMw !== null) point.fuels.solar = Math.round(solarMw);
       points.set(time, point);
     }
     point.fuels[fuelSchema.parse(row.fuel)] = row.mw;
@@ -92,12 +108,17 @@ export async function generationHistory(sql: Sql, requestedHours: number): Promi
 const ratingSchema = z.enum(CARBON_RATINGS);
 
 export async function latestMarket(sql: Sql): Promise<LatestMarket> {
-  const [[price], [carbon]] = await Promise.all([
+  const [[price], [carbon], [household]] = await Promise.all([
     sql<{ period_start: Date; gbp_per_mwh: number }[]>`
       select period_start, gbp_per_mwh from price_reading order by period_start desc limit 1`,
     sql<{ period_start: Date; forecast: number; actual: number | null; rating: string }[]>`
       select period_start, forecast_grams_per_kwh as forecast, actual_grams_per_kwh as actual, rating
       from carbon_reading order by period_start desc limit 1`,
+    // Prices are known a day ahead, so "latest" means the half-hour we are in.
+    sql<{ period_start: Date; pence_per_kwh: number }[]>`
+      select period_start, pence_per_kwh from household_price_reading
+      where period_start <= now() and period_start > now() - interval '30 minutes'
+      order by period_start desc limit 1`,
   ]);
   return {
     price: price
@@ -111,22 +132,32 @@ export async function latestMarket(sql: Sql): Promise<LatestMarket> {
           rating: ratingSchema.parse(carbon.rating),
         }
       : null,
+    household: household
+      ? { periodStart: household.period_start.toISOString(), pencePerKwh: household.pence_per_kwh }
+      : null,
   };
 }
 
 export async function marketHistory(sql: Sql, requestedHours: number): Promise<MarketHistory> {
   const { hours, since } = historyWindow(requestedHours);
-  const [prices, carbon] = await Promise.all([
+  const [prices, carbon, household] = await Promise.all([
     sql<{ period_start: Date; gbp_per_mwh: number }[]>`
       select period_start, gbp_per_mwh from price_reading
       where period_start >= ${since} order by period_start`,
     sql<{ period_start: Date; grams: number }[]>`
       select period_start, coalesce(actual_grams_per_kwh, forecast_grams_per_kwh) as grams
       from carbon_reading where period_start >= ${since} order by period_start`,
+    sql<{ period_start: Date; pence_per_kwh: number }[]>`
+      select period_start, pence_per_kwh from household_price_reading
+      where period_start >= ${since} and period_start <= now() order by period_start`,
   ]);
   return {
     hours,
     prices: prices.map((row) => ({ periodStart: row.period_start.toISOString(), gbpPerMwh: row.gbp_per_mwh })),
     carbon: carbon.map((row) => ({ periodStart: row.period_start.toISOString(), gramsPerKwh: row.grams })),
+    household: household.map((row) => ({
+      periodStart: row.period_start.toISOString(),
+      pencePerKwh: row.pence_per_kwh,
+    })),
   };
 }

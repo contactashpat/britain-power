@@ -1,4 +1,10 @@
-import { generationUpdated, marketCarbonUpdated, marketPriceUpdated } from "@britain-power/events";
+import {
+  generationUpdated,
+  marketCarbonUpdated,
+  marketHouseholdUpdated,
+  marketPriceUpdated,
+  solarUpdated,
+} from "@britain-power/events";
 import { runService } from "@britain-power/service-kit";
 import postgres from "postgres";
 import { z } from "zod";
@@ -59,6 +65,19 @@ await runService("recorder", async (ctx) => {
             actual_grams_per_kwh = coalesce(excluded.actual_grams_per_kwh, carbon_reading.actual_grams_per_kwh),
             rating = case when excluded.actual_grams_per_kwh is null and carbon_reading.actual_grams_per_kwh is not null
                           then carbon_reading.rating else excluded.rating end`;
+    }),
+
+    ctx.consume(solarUpdated, async ({ data }) => {
+      await sql`
+        insert into solar_reading (period_start, mw) values (${data.periodStart}, ${data.mw})
+        on conflict (period_start) do update set mw = excluded.mw`;
+    }),
+
+    ctx.consume(marketHouseholdUpdated, async ({ data }) => {
+      await sql`
+        insert into household_price_reading (period_start, pence_per_kwh)
+        values (${data.periodStart}, ${data.pencePerKwh})
+        on conflict (period_start) do update set pence_per_kwh = excluded.pence_per_kwh`;
     }),
   ]);
 });

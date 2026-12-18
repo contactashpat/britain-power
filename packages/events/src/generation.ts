@@ -7,6 +7,7 @@ import { defineEvent } from "./envelope.ts";
  */
 export const FUELS = [
   "wind",
+  "solar",
   "gas",
   "nuclear",
   "biomass",
@@ -45,6 +46,23 @@ export const generationUpdated = defineEvent(
     fuels: z.array(z.object({ fuel: fuelSchema, mw: z.number() })).min(1),
     /** Flow on each undersea link in megawatts. Positive is importing into Britain. */
     interconnectors: z.array(z.object({ id: z.string().min(1), mw: z.number() })),
+  }),
+  { durable: true },
+);
+
+/**
+ * An estimate of what solar panels across Britain produced over one
+ * half-hour. Most solar sits on rooftops and local networks, where the
+ * transmission grid cannot meter it, so it never appears in
+ * `generation.updated`. Recent periods are revised as the estimate improves:
+ * the latest event for a `periodStart` replaces earlier ones.
+ */
+export const solarUpdated = defineEvent(
+  "generation.solar.updated",
+  z.object({
+    periodStart: z.iso.datetime(),
+    /** Average output across the half-hour, in megawatts. */
+    mw: z.number().nonnegative(),
   }),
   { durable: true },
 );

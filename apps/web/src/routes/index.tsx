@@ -7,10 +7,11 @@ import type {
 } from "@britain-power/api-contract";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { formatGw, formatMw, formatPercent, formatPounds, formatTime } from "../format";
+import { formatGw, formatMw, formatPence, formatPercent, formatTime } from "../format";
 import { TimeChart } from "../charts/TimeChart";
 import { GridMap } from "../map/GridMap";
 import { isStale, warnings } from "../freshness";
+import { priceHistory, toPencePerKwh } from "../prices";
 import { getDashboard } from "../server/api";
 import { supplyHistory, supplyMix, type SourceShare } from "../sources";
 
@@ -111,7 +112,8 @@ function AutoRefresh() {
 }
 
 function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market: LatestMarket; asOf: string }) {
-  const { price, carbon } = market;
+  const { price, carbon, household } = market;
+  const hasSolar = latest.fuels.some((f) => f.fuel === "solar");
   const mix = supplyMix(latest);
   const biggest = mix[0];
   const net = latest.totals.importMw - latest.totals.exportMw;
@@ -130,7 +132,13 @@ function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market:
         {price && (
           <>
             {" "}
-            The wholesale price is <strong>{formatPounds(price.gbpPerMwh)}</strong> per MWh.
+            The wholesale price is <strong>{formatPence(toPencePerKwh(price.gbpPerMwh))}p</strong> per kWh
+            {household && (
+              <>
+                ; a household on a half-hourly tariff pays <strong>{formatPence(household.pencePerKwh)}p</strong>
+              </>
+            )}
+            .
           </>
         )}
       </p>
@@ -145,10 +153,11 @@ function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market:
         {price && (
           <Tile
             label={`Wholesale price${isStale("price", price.periodStart, asOf) ? ` · from ${formatTime(price.periodStart)}` : ""}`}
-            value={formatPounds(price.gbpPerMwh)}
-            unit="/MWh"
+            value={formatPence(toPencePerKwh(price.gbpPerMwh))}
+            unit="p/kWh"
           />
         )}
+        {household && <Tile label="Household price" value={formatPence(household.pencePerKwh)} unit="p/kWh" />}
         {carbon && (
           <Tile
             label={`Carbon · ${carbon.rating}${carbon.isForecast ? " (forecast)" : ""}${isStale("carbon", carbon.periodStart, asOf) ? ` · from ${formatTime(carbon.periodStart)}` : ""}`}
@@ -183,8 +192,11 @@ function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market:
           </tbody>
         </table>
         <p className="note">
-          Large power stations and wind farms, plus imports. Rooftop solar and small local
-          generators aren't measured by this feed yet.
+          Large power stations and wind farms are metered, and imports are added.{" "}
+          {hasSolar
+            ? "Solar is an estimate from Sheffield Solar, about half an hour behind, because most panels sit on rooftops where the grid can't meter them."
+            : "No recent solar estimate is available, so solar is left out for now."}{" "}
+          Other small local generators aren't counted.
         </p>
       </section>
 
@@ -218,6 +230,7 @@ function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market:
 
 function History({ generation, market }: { generation: GenerationHistory; market: MarketHistory }) {
   const supply = supplyHistory(generation);
+  const prices = priceHistory(market);
   return (
     <>
       <section>
@@ -234,13 +247,20 @@ function History({ generation, market }: { generation: GenerationHistory; market
       </section>
       <div className="pair">
         <section>
-          <h2>Wholesale price, per MWh</h2>
+          <h2>Price of electricity, pence per kWh</h2>
           <TimeChart
-            times={market.prices.map((point) => Date.parse(point.periodStart))}
-            series={[{ key: "price", label: "Price", color: "#338ced", values: market.prices.map((p) => p.gbpPerMwh) }]}
-            formatValue={formatPounds}
-            ariaLabel="Line chart of the wholesale price over the last 24 hours"
+            times={prices.times}
+            series={prices.series}
+            formatValue={(pence) => `${formatPence(pence)}p`}
+            formatTick={(pence) => String(pence)}
+            ariaLabel="Line chart of the wholesale and household price of electricity over the last 24 hours"
           />
+          {prices.series.length > 1 && (
+            <p className="note">
+              Household is Octopus Agile in London, VAT included. It follows the wholesale price,
+              with network charges and taxes on top.
+            </p>
+          )}
         </section>
         <section>
           <h2>Carbon intensity, g per kWh</h2>

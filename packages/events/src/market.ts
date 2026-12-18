@@ -35,3 +35,17 @@ export const marketCarbonUpdated = defineEvent(
   }),
   { durable: true },
 );
+
+/**
+ * What a household on a half-hourly tariff pays for one half-hour, VAT
+ * included. Published up to a day ahead, and final once published.
+ */
+export const marketHouseholdUpdated = defineEvent(
+  "market.household.updated",
+  z.object({
+    periodStart: z.iso.datetime(),
+    /** Can be negative when there is more power than demand. */
+    pencePerKwh: z.number(),
+  }),
+  { durable: true },
+);

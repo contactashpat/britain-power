@@ -19,20 +19,20 @@ Then open http://localhost:3000. On first start the ingestor fetches the last 24
 ## How data flows
 
 ```
-Elexon ──poll──▶ ingest-generation ──generation.updated──▶ NATS JetStream
-Elexon, NESO ──▶ ingest-market ─────market.*.updated────▶      │
-                                                               │
-                                              recorder ◀───────┘
-                                                 │ writes
-                                              Postgres
-                                                 │ reads
-                         page ◀── web server ◀── api
+Elexon, Sheffield Solar ──poll──▶ ingest-generation ──generation.*──▶ NATS JetStream
+Elexon, NESO, Octopus ───poll──▶ ingest-market ──────market.*──────▶      │
+                                                                          │
+                                                         recorder ◀───────┘
+                                                            │ writes
+                                                         Postgres
+                                                            │ reads
+                                    page ◀── web server ◀── api
 ```
 
 | Path | What it does |
 |---|---|
-| `services/ingest-generation` | Polls Elexon's fuel-mix feed, translates its codes into our own, publishes `generation.updated`. Resumes from the last reading on the bus. |
-| `services/ingest-market` | Polls Elexon's wholesale price and NESO's carbon intensity, publishes `market.price.updated` and `market.carbon.updated`. |
+| `services/ingest-generation` | Polls Elexon's fuel-mix feed, translates its codes into our own, publishes `generation.updated`. Resumes from the last reading on the bus. Also polls Sheffield Solar's estimate of solar output and publishes `generation.solar.updated`. |
+| `services/ingest-market` | Polls Elexon's wholesale price, NESO's carbon intensity and Octopus's Agile household tariff, publishes `market.price.updated`, `market.carbon.updated` and `market.household.updated`. The tariff's region is set by `OCTOPUS_REGION` (default `C`, London). |
 | `services/recorder` | Consumes events and writes them to Postgres. Owns the schema (`migrations/`). |
 | `services/api` | Read-only HTTP API on port 4000: `/v1/generation/latest`, `/v1/generation/history`, `/v1/market/latest`, `/v1/market/history` (history takes `?hours=`, default 24), and `/v1/status`. |
 | `apps/web` | TanStack Start page on port 3000. Its server calls the API; the browser never does. The map outline is generated ahead of time by `pnpm --filter @britain-power/web build:map`. |
@@ -70,7 +70,7 @@ Each poll, publish, event handler and API request is a span, and the trace id tr
 On a server with Docker installed:
 
 ```sh
-git clone https://github.com/contactashpat/britian-power.git && cd britian-power
+git clone https://github.com/contactashpat/britain-power.git && cd britain-power
 cp deploy/env.example .env      # set POSTGRES_PASSWORD, and SITE_ADDRESS to your domain
 docker compose -f docker-compose.prod.yml up -d --build
 ```

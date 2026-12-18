@@ -15,9 +15,9 @@ const dashboard = (overrides: Partial<Dashboard>): Dashboard => ({
     interconnectors: [],
     totals: { generationMw: 0, importMw: 0, exportMw: 0, supplyMw: 0 },
   },
-  market: { price: null, carbon: null },
+  market: { price: null, carbon: null, household: null },
   generationHistory: { hours: 24, points: [] },
-  marketHistory: { hours: 24, prices: [], carbon: [] },
+  marketHistory: { hours: 24, prices: [], carbon: [], household: [] },
   status: null,
   ...overrides,
 });

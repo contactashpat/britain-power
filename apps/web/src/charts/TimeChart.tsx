@@ -109,7 +109,14 @@ export function TimeChart({
           </g>
         ))}
         {hourTicks(first, last, width < 480 ? 6 : 3).map((time) => (
-          <text key={time} className="tick" x={x(time)} y={HEIGHT - 4} textAnchor="middle">
+          <text
+            key={time}
+            className="tick"
+            x={x(time)}
+            y={HEIGHT - 4}
+            // A label at the right edge would be cut off if centred on its tick.
+            textAnchor={x(time) > width - MARGIN.right - 20 ? "end" : "middle"}
+          >
             {formatTime(time)}
           </text>
         ))}

@@ -7,6 +7,7 @@ import type { Fuel } from "@britain-power/events";
  */
 const SOURCES = {
   wind: { label: "Wind", color: "#00a888" },
+  solar: { label: "Solar", color: "#eb6263" },
   gas: { label: "Gas", color: "#e76624" },
   nuclear: { label: "Nuclear", color: "#9887ef" },
   biomass: { label: "Biomass", color: "#0aac23" },
@@ -20,6 +21,7 @@ type SourceKey = keyof typeof SOURCES;
 /** Coal and oil are near zero on today's grid, so they are shown within Other. */
 const SOURCE_BY_FUEL: Record<Fuel, SourceKey> = {
   wind: "wind",
+  solar: "solar",
   gas: "gas",
   nuclear: "nuclear",
   biomass: "biomass",
@@ -59,13 +61,18 @@ export function supplyMix(latest: LatestGeneration): SourceShare[] {
     .sort((a, b) => b.mw - a.mw);
 }
 
-/** Bottom of the stack first: the steadiest sources sit at the base. */
+/**
+ * Bottom of the stack first. The order is chosen so that every pair of
+ * neighbours stays distinguishable with colour-blind vision; changing it
+ * means re-running the palette check.
+ */
 const STACK_ORDER: SourceKey[] = [
   "nuclear",
-  "biomass",
   "gas",
   "wind",
+  "solar",
   "hydro",
+  "biomass",
   "pumpedStorage",
   "imports",
   "other",

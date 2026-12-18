@@ -1,7 +1,9 @@
-import { marketCarbonUpdated, marketPriceUpdated } from "@britain-power/events";
+import { marketCarbonUpdated, marketHouseholdUpdated, marketPriceUpdated } from "@britain-power/events";
 import { describe, expect, it } from "vitest";
 import { carbonVersion, toCarbon, type CarbonRow } from "./carbon.ts";
 import carbonFixture from "./fixtures/carbon.json" with { type: "json" };
+import ratesFixture from "./fixtures/octopus-rates.json" with { type: "json" };
+import { toHouseholdPrices } from "./household.ts";
 import priceFixture from "./fixtures/market-index.json" with { type: "json" };
 import { toPrices, type MarketIndexRow } from "./price.ts";
 
@@ -51,5 +53,21 @@ describe("toCarbon", () => {
 
   it("skips a row with an unknown rating", () => {
     expect(toCarbon([{ from: "2026-01-01T00:00Z", intensity: { forecast: 90, actual: null, index: "purple" } }])).toEqual([]);
+  });
+});
+
+describe("toHouseholdPrices", () => {
+  it("turns a real response into contract-valid prices, oldest first", () => {
+    const prices = toHouseholdPrices(ratesFixture.results);
+    expect(prices).toHaveLength(ratesFixture.results.length);
+    for (const price of prices) marketHouseholdUpdated.schema.shape.data.parse(price);
+    const times = prices.map((p) => Date.parse(p.periodStart));
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+  });
+
+  it("uses the price a household pays, VAT included", () => {
+    expect(
+      toHouseholdPrices([{ valid_from: "2026-01-01T00:00:00Z", value_inc_vat: 21 }]),
+    ).toEqual([{ periodStart: "2026-01-01T00:00:00.000Z", pencePerKwh: 21 }]);
   });
 });

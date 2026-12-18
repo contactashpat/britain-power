@@ -5,13 +5,14 @@ import { z } from "zod";
 
 export const latestGenerationSchema = z.object({
   measuredAt: z.iso.datetime(),
+  /** Metered output by fuel, plus the solar estimate when one is recent enough. */
   fuels: z.array(z.object({ fuel: fuelSchema, mw: z.number() })),
   /** Positive mw is importing into Britain. */
   interconnectors: z.array(
     z.object({ id: z.string(), name: z.string(), country: z.string(), mw: z.number() }),
   ),
   totals: z.object({
-    /** Output of large power stations in Britain. */
+    /** Everything generated in Britain: metered power stations plus estimated solar. */
     generationMw: z.number(),
     importMw: z.number(),
     exportMw: z.number(),
@@ -56,6 +57,13 @@ export const latestMarketSchema = z.object({
       rating: z.enum(CARBON_RATINGS),
     })
     .nullable(),
+  /** What a household on a half-hourly tariff pays right now. Null if this half-hour is unknown. */
+  household: z
+    .object({
+      periodStart: z.iso.datetime(),
+      pencePerKwh: z.number(),
+    })
+    .nullable(),
 });
 export type LatestMarket = z.infer<typeof latestMarketSchema>;
 
@@ -64,6 +72,8 @@ export const marketHistorySchema = z.object({
   /** Half-hourly, oldest first. */
   prices: z.array(z.object({ periodStart: z.iso.datetime(), gbpPerMwh: z.number() })),
   carbon: z.array(z.object({ periodStart: z.iso.datetime(), gramsPerKwh: z.number() })),
+  /** Up to the current half-hour; later periods are known but not returned. */
+  household: z.array(z.object({ periodStart: z.iso.datetime(), pencePerKwh: z.number() })),
 });
 export type MarketHistory = z.infer<typeof marketHistorySchema>;
 

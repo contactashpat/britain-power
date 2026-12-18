@@ -6,9 +6,9 @@ const time = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",
 });
 
-const pounds = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+const pence = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-export const formatPounds = (amount: number) => pounds.format(amount);
+export const formatPence = (amount: number) => pence.format(amount);
 /** Gigawatts once there is at least one, megawatts below that. */
 export const formatPower = (megawatts: number) =>
   megawatts >= 1000 ? `${gw.format(megawatts / 1000)} GW` : `${mw.format(megawatts)} MW`;

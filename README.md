@@ -34,8 +34,8 @@ Elexon, NESO ──▶ ingest-market ─────market.*.updated────
 | `services/ingest-generation` | Polls Elexon's fuel-mix feed, translates its codes into our own, publishes `generation.updated`. Resumes from the last reading on the bus. |
 | `services/ingest-market` | Polls Elexon's wholesale price and NESO's carbon intensity, publishes `market.price.updated` and `market.carbon.updated`. |
 | `services/recorder` | Consumes events and writes them to Postgres. Owns the schema (`migrations/`). |
-| `services/api` | Read-only HTTP API on port 4000: `/v1/generation/latest`, `/v1/generation/history?hours=24`, `/v1/market/latest`. |
-| `apps/web` | TanStack Start page on port 3000. Its server calls the API; the browser never does. |
+| `services/api` | Read-only HTTP API on port 4000: `/v1/generation/latest`, `/v1/generation/history`, `/v1/market/latest`, `/v1/market/history` (history takes `?hours=`, default 24). |
+| `apps/web` | TanStack Start page on port 3000. Its server calls the API; the browser never does. The map outline is generated ahead of time by `pnpm --filter @britain-power/web build:map`. |
 | `packages/events` | The bus contract: every event's name, subject and schema. |
 | `packages/api-contract` | The HTTP contract between `api` and `web`. |
 | `packages/service-kit` | What every service does the same way: connect, heartbeat, publish, consume, shut down cleanly. |

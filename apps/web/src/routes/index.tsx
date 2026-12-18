@@ -1,16 +1,33 @@
-import type { LatestGeneration, LatestMarket } from "@britain-power/api-contract";
+import type {
+  GenerationHistory,
+  LatestGeneration,
+  LatestMarket,
+  MarketHistory,
+} from "@britain-power/api-contract";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { formatGw, formatMw, formatPercent, formatPounds, formatTime } from "../format";
-import { getLatestGeneration, getLatestMarket } from "../server/api";
-import { supplyMix, type SourceShare } from "../sources";
+import { TimeChart } from "../charts/TimeChart";
+import { GridMap } from "../map/GridMap";
+import {
+  getGenerationHistory,
+  getLatestGeneration,
+  getLatestMarket,
+  getMarketHistory,
+} from "../server/api";
+import { supplyHistory, supplyMix, type SourceShare } from "../sources";
 
 const REFRESH_INTERVAL_MS = 60_000;
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [latest, market] = await Promise.all([getLatestGeneration(), getLatestMarket()]);
-    return { latest, market };
+    const [latest, market, generationHistory, marketHistory] = await Promise.all([
+      getLatestGeneration(),
+      getLatestMarket(),
+      getGenerationHistory(),
+      getMarketHistory(),
+    ]);
+    return { latest, market, generationHistory, marketHistory };
   },
   component: Home,
   errorComponent: () => (
@@ -22,11 +39,14 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { latest, market } = Route.useLoaderData();
+  const { latest, market, generationHistory, marketHistory } = Route.useLoaderData();
   return (
     <Shell>
       {latest ? (
-        <Dashboard latest={latest} market={market} />
+        <>
+          <Dashboard latest={latest} market={market} />
+          <History generation={generationHistory} market={marketHistory} />
+        </>
       ) : (
         <p className="notice">No readings recorded yet. The first should arrive within a few minutes.</p>
       )}
@@ -128,6 +148,7 @@ function Dashboard({ latest, market }: { latest: LatestGeneration; market: Lates
 
       <section>
         <h2>Undersea links</h2>
+        <GridMap interconnectors={latest.interconnectors} />
         <table>
           <thead>
             <tr>
@@ -149,6 +170,46 @@ function Dashboard({ latest, market }: { latest: LatestGeneration; market: Lates
           </tbody>
         </table>
       </section>
+    </>
+  );
+}
+
+function History({ generation, market }: { generation: GenerationHistory; market: MarketHistory }) {
+  const supply = supplyHistory(generation);
+  return (
+    <>
+      <section>
+        <h2>Where the electricity came from, last 24 hours, GW</h2>
+        <TimeChart
+          times={supply.times}
+          series={supply.series}
+          stacked
+          formatValue={(megawatts) => `${formatGw(megawatts)} GW`}
+          formatTick={(megawatts) => String(megawatts / 1000)}
+          totalLabel="Total"
+          ariaLabel="Stacked area chart of supply by source over the last 24 hours"
+        />
+      </section>
+      <div className="pair">
+        <section>
+          <h2>Wholesale price, per MWh</h2>
+          <TimeChart
+            times={market.prices.map((point) => Date.parse(point.periodStart))}
+            series={[{ key: "price", label: "Price", color: "#338ced", values: market.prices.map((p) => p.gbpPerMwh) }]}
+            formatValue={formatPounds}
+            ariaLabel="Line chart of the wholesale price over the last 24 hours"
+          />
+        </section>
+        <section>
+          <h2>Carbon intensity, g per kWh</h2>
+          <TimeChart
+            times={market.carbon.map((point) => Date.parse(point.periodStart))}
+            series={[{ key: "carbon", label: "Carbon", color: "#338ced", values: market.carbon.map((c) => c.gramsPerKwh) }]}
+            formatValue={(grams) => String(Math.round(grams))}
+            ariaLabel="Line chart of carbon intensity over the last 24 hours"
+          />
+        </section>
+      </div>
     </>
   );
 }

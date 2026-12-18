@@ -3,6 +3,7 @@ import {
   type GenerationHistory,
   type LatestGeneration,
   type LatestMarket,
+  type MarketHistory,
 } from "@britain-power/api-contract";
 import { CARBON_RATINGS, fuelSchema, INTERCONNECTORS } from "@britain-power/events";
 import { z } from "zod";
@@ -48,31 +49,44 @@ export async function latestGeneration(sql: Sql): Promise<LatestGeneration | nul
   };
 }
 
-export async function generationHistory(sql: Sql, hours: number): Promise<GenerationHistory> {
+function historyWindow(hours: number) {
   const bounded = Math.min(Math.max(hours, 1), HISTORY_MAX_HOURS);
-  const since = new Date(Date.now() - bounded * 60 * 60 * 1000);
+  return { hours: bounded, since: new Date(Date.now() - bounded * 60 * 60 * 1000) };
+}
+
+export async function generationHistory(sql: Sql, requestedHours: number): Promise<GenerationHistory> {
+  const { hours, since } = historyWindow(requestedHours);
 
   const [fuelRows, linkRows] = await Promise.all([
     sql<{ measured_at: Date; fuel: string; mw: number }[]>`
       select measured_at, fuel, mw from generation_reading
       where measured_at >= ${since} order by measured_at`,
-    sql<{ measured_at: Date; mw: number }[]>`
-      select measured_at, sum(mw)::float8 as mw from interconnector_reading
+    sql<{ measured_at: Date; import_mw: number; export_mw: number }[]>`
+      select measured_at,
+             sum(greatest(mw, 0))::float8 as import_mw,
+             sum(greatest(-mw, 0))::float8 as export_mw
+      from interconnector_reading
       where measured_at >= ${since} group by measured_at`,
   ]);
 
-  const netImport = new Map(linkRows.map((row) => [row.measured_at.getTime(), row.mw]));
+  const flows = new Map(linkRows.map((row) => [row.measured_at.getTime(), row]));
   const points = new Map<number, GenerationHistory["points"][number]>();
   for (const row of fuelRows) {
     const time = row.measured_at.getTime();
     let point = points.get(time);
     if (!point) {
-      point = { measuredAt: row.measured_at.toISOString(), fuels: {}, netImportMw: netImport.get(time) ?? 0 };
+      const flow = flows.get(time);
+      point = {
+        measuredAt: row.measured_at.toISOString(),
+        fuels: {},
+        importMw: flow?.import_mw ?? 0,
+        exportMw: flow?.export_mw ?? 0,
+      };
       points.set(time, point);
     }
     point.fuels[fuelSchema.parse(row.fuel)] = row.mw;
   }
-  return { hours: bounded, points: [...points.values()] };
+  return { hours, points: [...points.values()] };
 }
 
 const ratingSchema = z.enum(CARBON_RATINGS);
@@ -97,5 +111,22 @@ export async function latestMarket(sql: Sql): Promise<LatestMarket> {
           rating: ratingSchema.parse(carbon.rating),
         }
       : null,
+  };
+}
+
+export async function marketHistory(sql: Sql, requestedHours: number): Promise<MarketHistory> {
+  const { hours, since } = historyWindow(requestedHours);
+  const [prices, carbon] = await Promise.all([
+    sql<{ period_start: Date; gbp_per_mwh: number }[]>`
+      select period_start, gbp_per_mwh from price_reading
+      where period_start >= ${since} order by period_start`,
+    sql<{ period_start: Date; grams: number }[]>`
+      select period_start, coalesce(actual_grams_per_kwh, forecast_grams_per_kwh) as grams
+      from carbon_reading where period_start >= ${since} order by period_start`,
+  ]);
+  return {
+    hours,
+    prices: prices.map((row) => ({ periodStart: row.period_start.toISOString(), gbpPerMwh: row.gbp_per_mwh })),
+    carbon: carbon.map((row) => ({ periodStart: row.period_start.toISOString(), gramsPerKwh: row.grams })),
   };
 }

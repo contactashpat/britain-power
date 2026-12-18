@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "build:map": "node scripts/build-map.ts"
   },
   "dependencies": {
     "@britain-power/api-contract": "workspace:*",
@@ -17,11 +18,18 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/d3-geo": "^3.1.1",
+    "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
     "@vitejs/plugin-react": "^6.3.1",
+    "d3-geo": "^3.1.2",
+    "topojson-client": "^3.1.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "world-atlas": "^2.0.2"
   }
 }

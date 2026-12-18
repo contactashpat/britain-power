@@ -28,7 +28,9 @@ export const generationHistorySchema = z.object({
       measuredAt: z.iso.datetime(),
       /** Megawatts by fuel. A fuel missing from a reading is absent, not zero. */
       fuels: z.partialRecord(fuelSchema, z.number()),
-      netImportMw: z.number(),
+      /** Totals across all undersea links, each zero or more. */
+      importMw: z.number(),
+      exportMw: z.number(),
     }),
   ),
 });
@@ -56,3 +58,11 @@ export const latestMarketSchema = z.object({
     .nullable(),
 });
 export type LatestMarket = z.infer<typeof latestMarketSchema>;
+
+export const marketHistorySchema = z.object({
+  hours: z.number(),
+  /** Half-hourly, oldest first. */
+  prices: z.array(z.object({ periodStart: z.iso.datetime(), gbpPerMwh: z.number() })),
+  carbon: z.array(z.object({ periodStart: z.iso.datetime(), gramsPerKwh: z.number() })),
+});
+export type MarketHistory = z.infer<typeof marketHistorySchema>;

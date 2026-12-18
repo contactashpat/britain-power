@@ -1,4 +1,4 @@
-import type { LatestGeneration } from "@britain-power/api-contract";
+import type { GenerationHistory, LatestGeneration } from "@britain-power/api-contract";
 import type { Fuel } from "@britain-power/events";
 
 /**
@@ -57,4 +57,37 @@ export function supplyMix(latest: LatestGeneration): SourceShare[] {
   return feeding
     .map(([key, value]) => ({ key, ...SOURCES[key], mw: value, share: value / total }))
     .sort((a, b) => b.mw - a.mw);
+}
+
+/** Bottom of the stack first: the steadiest sources sit at the base. */
+const STACK_ORDER: SourceKey[] = [
+  "nuclear",
+  "biomass",
+  "gas",
+  "wind",
+  "hydro",
+  "pumpedStorage",
+  "imports",
+  "other",
+];
+
+/**
+ * The same sources over time, shaped for a stacked chart. Sources that never
+ * supplied anything in the period are left out.
+ */
+export function supplyHistory(history: GenerationHistory) {
+  const values = new Map<SourceKey, number[]>(STACK_ORDER.map((key) => [key, []]));
+  for (const [i, point] of history.points.entries()) {
+    for (const series of values.values()) series[i] = 0;
+    for (const [fuel, mw] of Object.entries(point.fuels) as [Fuel, number][]) {
+      values.get(SOURCE_BY_FUEL[fuel])![i]! += Math.max(mw, 0);
+    }
+    values.get("imports")![i] = point.importMw;
+  }
+  return {
+    times: history.points.map((point) => Date.parse(point.measuredAt)),
+    series: STACK_ORDER.map((key) => ({ key, ...SOURCES[key], values: values.get(key)! })).filter(
+      (series) => series.values.some((value) => value > 0),
+    ),
+  };
 }

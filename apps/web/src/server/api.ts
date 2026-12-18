@@ -1,8 +1,12 @@
 import {
+  generationHistorySchema,
   latestGenerationSchema,
   latestMarketSchema,
+  marketHistorySchema,
+  type GenerationHistory,
   type LatestGeneration,
   type LatestMarket,
+  type MarketHistory,
 } from "@britain-power/api-contract";
 import { createServerFn } from "@tanstack/react-start";
 
@@ -32,5 +36,21 @@ export const getLatestMarket = createServerFn({ method: "GET" }).handler(
     const response = await getFromApi("/v1/market/latest");
     if (!response.ok) throw new Error(`API responded ${response.status}`);
     return latestMarketSchema.parse(await response.json());
+  },
+);
+
+export const getGenerationHistory = createServerFn({ method: "GET" }).handler(
+  async (): Promise<GenerationHistory> => {
+    const response = await getFromApi("/v1/generation/history?hours=24");
+    if (!response.ok) throw new Error(`API responded ${response.status}`);
+    return generationHistorySchema.parse(await response.json());
+  },
+);
+
+export const getMarketHistory = createServerFn({ method: "GET" }).handler(
+  async (): Promise<MarketHistory> => {
+    const response = await getFromApi("/v1/market/history?hours=24");
+    if (!response.ok) throw new Error(`API responded ${response.status}`);
+    return marketHistorySchema.parse(await response.json());
   },
 );

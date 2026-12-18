@@ -185,3 +185,234 @@ thead th {
   margin-right: 8px;
   border-radius: 2px;
 }
+
+/* ---- Charts ---- */
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.chart {
+  position: relative;
+}
+
+/* Clipped so the chart cannot spill out before its width has been measured. */
+.chart {
+  overflow: hidden;
+}
+
+.chart svg {
+  display: block;
+  touch-action: pan-y;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.grid {
+  stroke: var(--hairline);
+}
+
+.baseline {
+  stroke: #474747;
+}
+
+.tick {
+  fill: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A hairline of surface colour separates neighbouring layers. */
+.area {
+  stroke: var(--surface);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.crosshair {
+  stroke: var(--text-secondary);
+  pointer-events: none;
+}
+
+.marker {
+  stroke: var(--surface);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 28px;
+  min-width: 150px;
+  padding: 8px 10px;
+  background: #262626;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  font-size: 13px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.chart-tooltip-time {
+  margin-bottom: 4px;
+  color: var(--text-secondary);
+}
+
+.chart-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.chart-tooltip-total {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--hairline);
+  font-weight: 600;
+}
+
+/* ---- Map ---- */
+
+.map {
+  --importing: #d28e05;
+  --exporting: #cfcfcf;
+  margin: 0 0 16px;
+}
+
+.map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  background: #101010;
+}
+
+.neighbours {
+  fill: #222;
+  stroke: #101010;
+  stroke-width: 0.5;
+}
+
+.britain {
+  fill: #3a3a3a;
+  stroke: #101010;
+  stroke-width: 0.5;
+}
+
+.flow {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 2 10;
+  animation: flow 1.2s linear infinite;
+}
+
+.link.in .flow,
+.link.in circle {
+  stroke: var(--importing);
+  fill: var(--importing);
+}
+
+.link.out .flow,
+.link.out circle {
+  stroke: var(--exporting);
+  fill: var(--exporting);
+}
+
+.link.idle .flow {
+  stroke: var(--text-secondary);
+  stroke-dasharray: none;
+  animation: none;
+}
+
+.link.idle circle {
+  fill: var(--text-secondary);
+}
+
+.link .flow {
+  fill: none;
+}
+
+/* The halo keeps labels readable where they cross a coastline. */
+.link text {
+  font-size: 13px;
+  paint-order: stroke;
+  stroke: #101010;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.place {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.amount {
+  fill: var(--text-secondary);
+}
+
+/* One dash-plus-gap per cycle, so the motion loops without a jump. */
+@keyframes flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow {
+    animation: none;
+  }
+}
+
+/* The map scales down with the screen, so its text is scaled back up. */
+@media (max-width: 520px) {
+  .link text {
+    font-size: 22px;
+  }
+}
+
+.map figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.key {
+  display: inline-block;
+  width: 18px;
+  border-top: 3px dotted;
+}
+
+.key.in {
+  color: var(--importing);
+}
+
+.key.out {
+  margin-left: 8px;
+  color: var(--exporting);
+}
+
+.caption-note {
+  flex-basis: 100%;
+}

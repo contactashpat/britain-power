@@ -9,11 +9,11 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { formatGw, formatMw, formatPence, formatPercent, formatTime } from "../format";
 import { TimeChart } from "../charts/TimeChart";
-import { GridMap, STATIONS } from "../map/GridMap";
+import { GridMap } from "../map/GridMap";
 import { isStale, warnings } from "../freshness";
 import { priceHistory, toPencePerKwh } from "../prices";
 import { getDashboard } from "../server/api";
-import { SOURCES, supplyHistory, supplyMix, type SourceShare } from "../sources";
+import { supplyHistory, supplyMix, type SourceShare } from "../sources";
 
 const REFRESH_INTERVAL_MS = 60_000;
 
@@ -203,34 +203,6 @@ function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market:
       <section>
         <h2>Power stations and undersea links</h2>
         <GridMap interconnectors={latest.interconnectors} />
-        <details className="stations">
-          <summary>List the {STATIONS.length} power stations on the map</summary>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Station</th>
-                <th scope="col">Type</th>
-                <th scope="col" className="num">Can produce, MW</th>
-              </tr>
-            </thead>
-            <tbody>
-              {STATIONS.map((station) => (
-                <tr key={station.name}>
-                  <th scope="row">
-                    <span className="swatch" style={{ background: SOURCES[station.fuel].color }} />
-                    {station.name}
-                  </th>
-                  <td>{SOURCES[station.fuel].label}</td>
-                  <td className="num">{formatMw(station.capacityMw)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="note">
-            Capacity is the most each can produce, not what it is producing now. Positions of the
-            newest offshore wind farms are approximate.
-          </p>
-        </details>
         <table>
           <thead>
             <tr>

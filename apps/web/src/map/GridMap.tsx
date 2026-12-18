@@ -1,5 +1,6 @@
 import type { LatestGeneration } from "@britain-power/api-contract";
-import { formatPower } from "../format";
+import { useState } from "react";
+import { formatMw, formatPower } from "../format";
 import { SOURCES, type SourceKey } from "../sources";
 import map from "./map-data.json";
 
@@ -28,13 +29,17 @@ const STATION_FUELS = (["wind", "gas", "nuclear", "biomass", "pumpedStorage"] as
 /** A dot's area, not its width, grows with capacity. */
 const stationRadius = (capacityMw: number) => 2 + Math.sqrt(capacityMw) / 9;
 
+/** Dots are small, so the area that responds to the pointer is at least this big. */
+const HIT_RADIUS = 9;
+
 /** Below this a link is shown as idle rather than flowing. */
 const IDLE_BELOW_MW = 5;
 
 /**
  * Britain and its neighbours, with a dot per large power station and one
- * line per connected country. All links to a country are added together;
- * the tables list stations and links one by one.
+ * line per connected country, and beneath it the stations as a table. The
+ * buttons above choose which types of station both show. All links to a
+ * country are added together; the page lists them one by one.
  */
 export function GridMap({ interconnectors }: { interconnectors: LatestGeneration["interconnectors"] }) {
   const mwByCountry = new Map<string, number>();
@@ -42,24 +47,46 @@ export function GridMap({ interconnectors }: { interconnectors: LatestGeneration
     mwByCountry.set(link.country, (mwByCountry.get(link.country) ?? 0) + link.mw);
   }
 
+  // The station under the pointer, or focused with the keyboard.
+  const [active, setActive] = useState<Station | null>(null);
+  // Station types switched off with the filter buttons. All are shown to begin with.
+  const [hidden, setHidden] = useState<ReadonlySet<SourceKey>>(new Set());
+  const stations = STATIONS.filter((station) => !hidden.has(station.fuel));
+  const toggle = (fuel: SourceKey) => {
+    const next = new Set(hidden);
+    if (!next.delete(fuel)) next.add(fuel);
+    setHidden(next);
+    setActive(null);
+  };
+
   return (
     <figure className="map">
+      <div className="filters" role="group" aria-label="Show power stations of these types">
+        {STATION_FUELS.map((fuel) => (
+          <button key={fuel} type="button" aria-pressed={!hidden.has(fuel)} onClick={() => toggle(fuel)}>
+            <span className="swatch round" style={{ background: SOURCES[fuel].color }} />
+            {SOURCES[fuel].label}
+            <span className="count">{STATIONS.filter((station) => station.fuel === fuel).length}</span>
+          </button>
+        ))}
+        {hidden.size > 0 && (
+          <button type="button" className="reset" onClick={() => setHidden(new Set())}>
+            Show all
+          </button>
+        )}
+      </div>
       <svg viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label="Map of Britain's largest power stations and of power flowing between Britain and its neighbours; both are listed in the tables below">
         <path className="neighbours" d={map.neighbours} />
         <path className="britain" d={map.britain} />
-        {STATIONS.map((station) => (
+        {stations.map((station) => (
           <circle
             key={station.name}
-            className="station"
+            className={`station${station === active ? " active" : ""}`}
             cx={station.x}
             cy={station.y}
             r={stationRadius(station.capacityMw)}
             fill={SOURCES[station.fuel].color}
-          >
-            <title>
-              {station.name} · {SOURCES[station.fuel].label} · {formatPower(station.capacityMw)}
-            </title>
-          </circle>
+          />
         ))}
         {Object.entries(LINKS).map(([country, { from, to, label }]) => {
           const mw = mwByCountry.get(country);
@@ -85,14 +112,26 @@ export function GridMap({ interconnectors }: { interconnectors: LatestGeneration
             </g>
           );
         })}
+        {/* Above the links, so a dot under a line can still be reached. Smallest last, so it wins an overlap. */}
+        {stations.map((station) => (
+          <circle
+            key={station.name}
+            className="station-target"
+            cx={station.x}
+            cy={station.y}
+            r={Math.max(stationRadius(station.capacityMw), HIT_RADIUS)}
+            tabIndex={0}
+            role="img"
+            aria-label={`${station.name}, ${SOURCES[station.fuel].label}, ${formatPower(station.capacityMw)}`}
+            onPointerEnter={() => setActive(station)}
+            onPointerLeave={() => setActive((current) => (current === station ? null : current))}
+            onFocus={() => setActive(station)}
+            onBlur={() => setActive((current) => (current === station ? null : current))}
+          />
+        ))}
+        {active && <StationLabel station={active} />}
       </svg>
       <figcaption>
-        {STATION_FUELS.map((fuel) => (
-          <span key={fuel} className="key-item">
-            <span className="swatch round" style={{ background: SOURCES[fuel].color }} />
-            {SOURCES[fuel].label}
-          </span>
-        ))}
         <span className="key-item">
           <span className="key in" /> Importing
         </span>
@@ -100,10 +139,64 @@ export function GridMap({ interconnectors }: { interconnectors: LatestGeneration
           <span className="key out" /> Exporting
         </span>
         <span className="caption-note">
-          Dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more.
+          Dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more. Point at one for its name.
           Dashes move the way the power flows; thicker lines carry more.
         </span>
       </figcaption>
+      <details className="stations">
+        <summary>
+          List the {stations.length} power stations {hidden.size > 0 ? "shown" : "on the map"}
+        </summary>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Station</th>
+              <th scope="col">Type</th>
+              <th scope="col" className="num">Can produce, MW</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stations.map((station) => (
+              <tr key={station.name}>
+                <th scope="row">
+                  <span className="swatch" style={{ background: SOURCES[station.fuel].color }} />
+                  {station.name}
+                </th>
+                <td>{SOURCES[station.fuel].label}</td>
+                <td className="num">{formatMw(station.capacityMw)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="note">
+          Capacity is the most each can produce, not what it is producing now. Positions of the
+          newest offshore wind farms are approximate.
+        </p>
+      </details>
     </figure>
+  );
+}
+
+/** Roughly how wide one character of the 13px label is; SVG cannot size a box to its text. */
+const LABEL_CHAR_WIDTH = 7.2;
+
+/** A station's name and size on a plate beside its dot, on whichever side has room. */
+function StationLabel({ station }: { station: Station }) {
+  const detail = `${SOURCES[station.fuel].label} · ${formatPower(station.capacityMw)}`;
+  const width = Math.max(station.name.length, detail.length) * LABEL_CHAR_WIDTH + 16;
+  const gap = stationRadius(station.capacityMw) + 6;
+  const onLeft = station.x + gap + width > map.width;
+  const left = onLeft ? station.x - gap - width : station.x + gap;
+  const top = Math.min(Math.max(station.y - 20, 2), map.height - 42);
+  return (
+    <g className="station-label">
+      <rect x={left} y={top} width={width} height={40} rx={4} />
+      <text x={left + 8} y={top + 16}>
+        <tspan className="place">{station.name}</tspan>
+        <tspan className="amount" x={left + 8} dy="1.25em">
+          {detail}
+        </tspan>
+      </text>
+    </g>
   );
 }

@@ -434,6 +434,28 @@ thead th {
   stroke-width: 1;
 }
 
+.station.active {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.station-target {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+/* Never in the pointer's way, or it would flicker as the pointer crossed it. */
+.station-label {
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.station-label rect {
+  fill: #262626;
+  stroke: var(--hairline);
+}
+
 .stations summary {
   cursor: pointer;
   color: var(--text-secondary);
@@ -445,7 +467,64 @@ thead th {
 }
 
 .stations {
-  margin-bottom: 16px;
+  margin-top: 12px;
+}
+
+/* One row of on/off buttons above the map. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: #262626;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.filters button:hover {
+  border-color: var(--text-secondary);
+}
+
+.filters button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.filters .swatch {
+  margin-right: 0;
+}
+
+.filters .count {
+  color: var(--text-secondary);
+}
+
+/* Off: hollow and struck through, so the state does not rest on colour alone. */
+.filters button[aria-pressed="false"] {
+  background: transparent;
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.filters button[aria-pressed="false"] .swatch {
+  opacity: 0.35;
+}
+
+.filters .reset {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  text-decoration: underline;
 }
 
 .caption-note {

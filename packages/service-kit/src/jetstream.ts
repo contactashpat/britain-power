@@ -9,6 +9,7 @@ import {
 } from "@nats-io/jetstream";
 import { nanos, type NatsConnection } from "@nats-io/transport-node";
 import type { z } from "zod";
+import { SpanKind, traceFrom, withSpan } from "./tracing.ts";
 
 export type Log = (message: string, fields?: Record<string, unknown>) => void;
 
@@ -59,10 +60,16 @@ export async function lastEvent<Type extends string, Data extends z.ZodType>(
 export async function consumeEvents<Type extends string, Data extends z.ZodType>(
   { js, jsm }: Durable,
   def: EventDefinition<Type, Data>,
-  options: { name: string; signal: AbortSignal; log: Log },
+  options: {
+    name: string;
+    signal: AbortSignal;
+    log: Log;
+    reportProblem(check: string, problem: string | null): void;
+  },
   handler: (event: z.infer<EventDefinition<Type, Data>["schema"]>) => Promise<void>,
 ): Promise<void> {
-  const { name, signal, log } = options;
+  const { name, signal, log, reportProblem } = options;
+  const check = `handle ${def.type}`;
   await jsm.consumers.add(EVENT_STREAM.name, {
     durable_name: name,
     ack_policy: AckPolicy.Explicit,
@@ -83,12 +90,19 @@ export async function consumeEvents<Type extends string, Data extends z.ZodType>
       continue;
     }
     try {
-      await handler(event);
+      // Continue the trace the publisher started, carried in the message headers.
+      await withSpan(
+        check,
+        { kind: SpanKind.CONSUMER, parent: traceFrom((key) => message.headers?.get(key)) },
+        () => handler(event),
+      );
       message.ack();
+      reportProblem(check, null);
     } catch (error) {
       const attempt = message.info.deliveryCount;
       const delayMs = Math.min(MAX_RETRY_DELAY_MS, 1000 * 2 ** (attempt - 1));
       log("handler failed, will retry", { seq: message.seq, attempt, delayMs, error: String(error) });
+      reportProblem(check, `Could not process ${def.type}: ${String(error)}`);
       message.nak(delayMs);
     }
   }

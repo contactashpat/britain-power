@@ -34,15 +34,31 @@ Elexon, NESO ──▶ ingest-market ─────market.*.updated────
 | `services/ingest-generation` | Polls Elexon's fuel-mix feed, translates its codes into our own, publishes `generation.updated`. Resumes from the last reading on the bus. |
 | `services/ingest-market` | Polls Elexon's wholesale price and NESO's carbon intensity, publishes `market.price.updated` and `market.carbon.updated`. |
 | `services/recorder` | Consumes events and writes them to Postgres. Owns the schema (`migrations/`). |
-| `services/api` | Read-only HTTP API on port 4000: `/v1/generation/latest`, `/v1/generation/history`, `/v1/market/latest`, `/v1/market/history` (history takes `?hours=`, default 24). |
+| `services/api` | Read-only HTTP API on port 4000: `/v1/generation/latest`, `/v1/generation/history`, `/v1/market/latest`, `/v1/market/history` (history takes `?hours=`, default 24), and `/v1/status`. |
 | `apps/web` | TanStack Start page on port 3000. Its server calls the API; the browser never does. The map outline is generated ahead of time by `pnpm --filter @britain-power/web build:map`. |
 | `packages/events` | The bus contract: every event's name, subject and schema. |
 | `packages/api-contract` | The HTTP contract between `api` and `web`. |
 | `packages/service-kit` | What every service does the same way: connect, heartbeat, publish, consume, shut down cleanly. |
-| `docker-compose.yml` | NATS (4222, monitoring on 8222) and Postgres with TimescaleDB (5432). |
+| `docker-compose.yml` | NATS (4222, monitoring on 8222), Postgres with TimescaleDB (5432) and Jaeger (UI on 16686). |
 
 ## Events
 
 Every message uses one envelope: `id`, `type`, `source`, `time`, `data`, published on the subject `power.<type>`. Define an event with `defineEvent` in `packages/events` and publish it with `ctx.publish`; the data is validated on the way out.
 
 Events marked `durable` are stored in the `POWER_EVENTS` stream for seven days, so a service that was down receives what it missed. Delivery is at least once, so consumers must tolerate seeing an event twice: the recorder does this with a primary key and an upsert.
+
+## When things fail
+
+| What stops | What happens |
+|---|---|
+| A data feed | The ingestor retries after 10 seconds, doubling up to 10 minutes, and reports the problem in its heartbeat. Once readings are over 20 minutes old the page says so. |
+| An ingestor | Readings stop; the page labels its figures with their age. On restart the ingestor resumes from the last reading on the bus. |
+| The recorder | Events wait in the stream (for up to seven days) and are written when it returns. |
+| The API | The web server keeps showing the last figures it fetched, marked as not live. |
+| NATS or Postgres | Services keep retrying their connection; the page falls back as above. |
+
+Every service sends a heartbeat every ten seconds. The API listens and serves `/v1/status`, which the page shows under "Behind the scenes".
+
+## Tracing
+
+Each poll, publish, event handler and API request is a span, and the trace id travels in the message headers, so one reading can be followed from the feed to the database. Open http://localhost:16686, pick a service and search. Log lines written during a span carry the same `traceId`. Set `OTEL_SDK_DISABLED=true` to turn tracing off, or `OTEL_EXPORTER_OTLP_ENDPOINT` to send it elsewhere.

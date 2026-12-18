@@ -3,11 +3,14 @@ import {
   serviceHeartbeat,
   type EventDefinition,
 } from "@britain-power/events";
-import { connect, type NatsConnection } from "@nats-io/transport-node";
+import { connect, headers, type NatsConnection } from "@nats-io/transport-node";
 import { z } from "zod";
 import { consumeEvents, lastEvent, openEventStream, type Durable, type Log } from "./jetstream.ts";
 
+import { currentTraceId, SpanKind, startTracing, traceHeaders, withSpan } from "./tracing.ts";
+
 export { pollEvery } from "./poll.ts";
+export { SpanKind, traceFrom, withSpan } from "./tracing.ts";
 export type { Log };
 
 const configSchema = z.object({
@@ -46,6 +49,11 @@ export interface ServiceContext {
     handler: (event: Event<Type, Data>) => Promise<void>,
   ): Promise<void>;
   log: Log;
+  /**
+   * Record that something is going wrong (or, with null, that it has
+   * recovered). Current problems are sent with every heartbeat.
+   */
+  reportProblem(check: string, problem: string | null): void;
   /** Aborted when the service is asked to stop. */
   signal: AbortSignal;
 }
@@ -63,9 +71,19 @@ export async function runService(
   const startedAt = new Date();
   const stop = new AbortController();
 
+  const stopTracing = startTracing(name);
+  const problems = new Map<string, string>();
+
+  // The trace id ties a log line to the same work seen in other services.
   const log: Log = (message, fields) =>
     console.log(
-      JSON.stringify({ time: new Date().toISOString(), service: name, message, ...fields }),
+      JSON.stringify({
+        time: new Date().toISOString(),
+        service: name,
+        message,
+        traceId: currentTraceId(),
+        ...fields,
+      }),
     );
 
   const nats = await connect({
@@ -86,6 +104,10 @@ export async function runService(
     nats,
     log,
     signal: stop.signal,
+    reportProblem: (check, problem) => {
+      if (problem === null) problems.delete(check);
+      else problems.set(check, problem);
+    },
     publish: async (def, data, options) => {
       const event = createEvent(def, name, data);
       const body = JSON.stringify(event);
@@ -95,14 +117,23 @@ export async function runService(
       }
       const { js } = await durable();
       const msgID = options?.dedupeKey ? `${def.type}:${options.dedupeKey}` : event.id;
-      await js.publish(def.subject, body, { msgID });
+      await withSpan(`publish ${def.type}`, { kind: SpanKind.PRODUCER }, async () => {
+        const traced = headers();
+        for (const [key, value] of Object.entries(traceHeaders())) traced.set(key, value);
+        await js.publish(def.subject, body, { msgID, headers: traced });
+      });
     },
     lastEvent: async (def) => lastEvent(await durable(), def),
     consume: async (def, handler) =>
       consumeEvents(
         await durable(),
         def,
-        { name: `${name}-${def.type.replaceAll(".", "-")}`, signal: stop.signal, log },
+        {
+          name: `${name}-${def.type.replaceAll(".", "-")}`,
+          signal: stop.signal,
+          log,
+          reportProblem: ctx.reportProblem,
+        },
         handler,
       ),
   };
@@ -113,6 +144,7 @@ export async function runService(
       instanceId,
       startedAt: startedAt.toISOString(),
       uptimeSeconds: Math.round((Date.now() - startedAt.getTime()) / 1000),
+      problems: [...problems.values()],
     });
   beat();
   const timer = setInterval(beat, config.HEARTBEAT_INTERVAL_MS);
@@ -143,5 +175,6 @@ export async function runService(
     log("connection closed with error", { error: String(error) });
     process.exitCode = 1;
   }
+  await stopTracing().catch(() => {});
   log("stopped");
 }

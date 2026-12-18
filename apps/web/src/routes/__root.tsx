@@ -12,6 +12,14 @@ export const Route = createRootRoute({
     links: [{ rel: "stylesheet", href: appCss }],
   }),
   component: RootComponent,
+  notFoundComponent: () => (
+    <main>
+      <h1>Page not found</h1>
+      <p>
+        <a href="/">Go to Britain's power, right now</a>
+      </p>
+    </main>
+  ),
 });
 
 function RootComponent() {

@@ -416,3 +416,62 @@ thead th {
 .caption-note {
   flex-basis: 100%;
 }
+
+/* ---- Warnings and service status ---- */
+
+.warning {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-left: 4px solid #fbb315;
+  border-radius: 4px;
+}
+
+.services {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.services li {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  gap: 0 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.services li:first-child {
+  border-top: 0;
+}
+
+.state {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+}
+
+.state.up {
+  background: #0aac23;
+}
+
+.state.degraded {
+  background: #fbb315;
+}
+
+.state.down {
+  background: #dc3c3d;
+}
+
+.state-label {
+  color: var(--text-secondary);
+}
+
+.problem {
+  grid-column: 2 / -1;
+  color: var(--text-secondary);
+  font-size: 13px;
+}

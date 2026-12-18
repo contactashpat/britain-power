@@ -3,54 +3,67 @@ import {
   latestGenerationSchema,
   latestMarketSchema,
   marketHistorySchema,
+  statusSchema,
   type GenerationHistory,
   type LatestGeneration,
   type LatestMarket,
   type MarketHistory,
+  type Status,
 } from "@britain-power/api-contract";
 import { createServerFn } from "@tanstack/react-start";
+import type { z } from "zod";
 
 const REQUEST_TIMEOUT_MS = 5_000;
 
-/**
- * These run on the web server, never in the browser: the page talks to its
- * own server, and only that server knows where the API service lives.
- */
-async function getFromApi(path: string): Promise<Response> {
-  const apiUrl = process.env.API_URL ?? "http://localhost:4000";
-  return fetch(`${apiUrl}${path}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+export interface Dashboard {
+  /** The web server's clock when this was assembled. Ages are measured from it. */
+  asOf: string;
+  /** When the figures below were last fetched successfully. */
+  fetchedAt: string;
+  /** False when the API could not be reached and these are the last figures we had. */
+  live: boolean;
+  /** Null while no reading has been recorded yet. */
+  latest: LatestGeneration | null;
+  market: LatestMarket;
+  generationHistory: GenerationHistory;
+  marketHistory: MarketHistory;
+  /** Null when the API cannot be asked. */
+  status: Status | null;
 }
 
-/** Null while no reading has been recorded yet. */
-export const getLatestGeneration = createServerFn({ method: "GET" }).handler(
-  async (): Promise<LatestGeneration | null> => {
-    const response = await getFromApi("/v1/generation/latest");
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`API responded ${response.status}`);
-    return latestGenerationSchema.parse(await response.json());
-  },
-);
+async function get<S extends z.ZodType>(path: string, schema: S): Promise<z.infer<S>> {
+  const apiUrl = process.env.API_URL ?? "http://localhost:4000";
+  const response = await fetch(`${apiUrl}${path}`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`API responded ${response.status} for ${path}`);
+  return schema.parse(await response.json());
+}
 
-export const getLatestMarket = createServerFn({ method: "GET" }).handler(
-  async (): Promise<LatestMarket> => {
-    const response = await getFromApi("/v1/market/latest");
-    if (!response.ok) throw new Error(`API responded ${response.status}`);
-    return latestMarketSchema.parse(await response.json());
-  },
-);
+/** The last complete answer from the API, kept so the page survives an outage. */
+let lastGood: Omit<Dashboard, "asOf" | "live" | "status"> | undefined;
 
-export const getGenerationHistory = createServerFn({ method: "GET" }).handler(
-  async (): Promise<GenerationHistory> => {
-    const response = await getFromApi("/v1/generation/history?hours=24");
-    if (!response.ok) throw new Error(`API responded ${response.status}`);
-    return generationHistorySchema.parse(await response.json());
-  },
-);
-
-export const getMarketHistory = createServerFn({ method: "GET" }).handler(
-  async (): Promise<MarketHistory> => {
-    const response = await getFromApi("/v1/market/history?hours=24");
-    if (!response.ok) throw new Error(`API responded ${response.status}`);
-    return marketHistorySchema.parse(await response.json());
-  },
-);
+/**
+ * Everything the page shows, in one call. Runs on the web server, never in
+ * the browser: only this server knows where the API service lives.
+ *
+ * If the API fails, the last good figures are returned marked as not live.
+ * It only throws when there has never been a good answer to fall back on.
+ */
+export const getDashboard = createServerFn({ method: "GET" }).handler(async (): Promise<Dashboard> => {
+  const asOf = new Date().toISOString();
+  // Status comes from the API's memory, so it can succeed when the database is down.
+  const status = get("/v1/status", statusSchema).catch(() => null);
+  try {
+    const [latest, market, generationHistory, marketHistory] = await Promise.all([
+      get("/v1/generation/latest", latestGenerationSchema.nullable()),
+      get("/v1/market/latest", latestMarketSchema),
+      get("/v1/generation/history?hours=24", generationHistorySchema),
+      get("/v1/market/history?hours=24", marketHistorySchema),
+    ]);
+    lastGood = { fetchedAt: asOf, latest, market, generationHistory, marketHistory };
+    return { ...lastGood, asOf, live: true, status: await status };
+  } catch (error) {
+    if (!lastGood) throw error;
+    console.error(`Serving figures from ${lastGood.fetchedAt}: ${String(error)}`);
+    return { ...lastGood, asOf, live: false, status: await status };
+  }
+});

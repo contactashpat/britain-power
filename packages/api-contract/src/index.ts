@@ -66,3 +66,18 @@ export const marketHistorySchema = z.object({
   carbon: z.array(z.object({ periodStart: z.iso.datetime(), gramsPerKwh: z.number() })),
 });
 export type MarketHistory = z.infer<typeof marketHistorySchema>;
+
+export const SERVICE_STATES = ["up", "degraded", "down", "unknown"] as const;
+
+export const statusSchema = z.object({
+  services: z.array(
+    z.object({
+      name: z.string(),
+      /** unknown: not heard from yet, but the API has only just started listening. */
+      state: z.enum(SERVICE_STATES),
+      lastSeen: z.iso.datetime().nullable(),
+      problems: z.array(z.string()),
+    }),
+  ),
+});
+export type Status = z.infer<typeof statusSchema>;

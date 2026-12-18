@@ -3,12 +3,14 @@ import {
   latestGenerationSchema,
   latestMarketSchema,
   marketHistorySchema,
+  statusSchema,
 } from "@britain-power/api-contract";
-import { runService } from "@britain-power/service-kit";
+import { runService, SpanKind, traceFrom, withSpan } from "@britain-power/service-kit";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import postgres from "postgres";
 import { z } from "zod";
+import { watchServices } from "./status.ts";
 import { generationHistory, latestGeneration, latestMarket, marketHistory } from "./queries.ts";
 
 const config = z
@@ -23,6 +25,19 @@ const hoursSchema = z.coerce.number().int().positive().catch(24);
 
 await runService("api", async (ctx) => {
   const app = new Hono();
+  const serviceStatus = watchServices(ctx);
+
+  // One span per request, joined to the caller's trace when it sends one.
+  app.use("/v1/*", (c, next) =>
+    withSpan(
+      `${c.req.method} ${c.req.path}`,
+      { kind: SpanKind.SERVER, parent: traceFrom((name) => c.req.header(name)) },
+      next,
+    ),
+  );
+
+  // Answered from memory, so it still works when the database does not.
+  app.get("/v1/status", (c) => c.json(statusSchema.parse(serviceStatus())));
 
   app.get("/healthz", async (c) => {
     await sql`select 1`;

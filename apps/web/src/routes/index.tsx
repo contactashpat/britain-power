@@ -3,55 +3,91 @@ import type {
   LatestGeneration,
   LatestMarket,
   MarketHistory,
+  Status,
 } from "@britain-power/api-contract";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { formatGw, formatMw, formatPercent, formatPounds, formatTime } from "../format";
 import { TimeChart } from "../charts/TimeChart";
 import { GridMap } from "../map/GridMap";
-import {
-  getGenerationHistory,
-  getLatestGeneration,
-  getLatestMarket,
-  getMarketHistory,
-} from "../server/api";
+import { isStale, warnings } from "../freshness";
+import { getDashboard } from "../server/api";
 import { supplyHistory, supplyMix, type SourceShare } from "../sources";
 
 const REFRESH_INTERVAL_MS = 60_000;
 
 export const Route = createFileRoute("/")({
-  loader: async () => {
-    const [latest, market, generationHistory, marketHistory] = await Promise.all([
-      getLatestGeneration(),
-      getLatestMarket(),
-      getGenerationHistory(),
-      getMarketHistory(),
-    ]);
-    return { latest, market, generationHistory, marketHistory };
-  },
+  loader: () => getDashboard(),
   component: Home,
   errorComponent: () => (
     <Shell>
-      <p className="notice">The data service isn't responding. This page will keep retrying.</p>
+      <p className="notice">The data service isn't responding and we have no earlier figures to show. This page will keep retrying.</p>
       <AutoRefresh />
     </Shell>
   ),
 });
 
 function Home() {
-  const { latest, market, generationHistory, marketHistory } = Route.useLoaderData();
+  const dashboard = Route.useLoaderData();
+  const { latest, market, generationHistory, marketHistory, asOf } = dashboard;
   return (
     <Shell>
+      {warnings(dashboard).map((warning) => (
+        <p key={warning} className="warning" role="status">
+          <span aria-hidden="true">⚠</span> {warning}
+        </p>
+      ))}
       {latest ? (
         <>
-          <Dashboard latest={latest} market={market} />
+          <Dashboard latest={latest} market={market} asOf={asOf} />
           <History generation={generationHistory} market={marketHistory} />
         </>
       ) : (
         <p className="notice">No readings recorded yet. The first should arrive within a few minutes.</p>
       )}
+      <SystemStatus status={dashboard.status} />
       <AutoRefresh />
     </Shell>
+  );
+}
+
+const SERVICE_LABELS: Record<string, string> = {
+  "ingest-generation": "Fuel mix reader",
+  "ingest-market": "Price and carbon reader",
+  recorder: "Recorder",
+  api: "Data service",
+};
+const STATE_LABELS: Record<Status["services"][number]["state"], string> = {
+  up: "Running",
+  degraded: "Running with problems",
+  down: "Not responding",
+  unknown: "Checking",
+};
+
+/** Which of the services behind the page are running. State is given in words, not colour alone. */
+function SystemStatus({ status }: { status: Status | null }) {
+  return (
+    <section>
+      <h2>Behind the scenes</h2>
+      {status ? (
+        <ul className="services">
+          {status.services.map((service) => (
+            <li key={service.name}>
+              <span className={`state ${service.state}`} aria-hidden="true" />
+              <span>{SERVICE_LABELS[service.name] ?? service.name}</span>
+              <span className="state-label">{STATE_LABELS[service.state]}</span>
+              {service.problems.map((problem) => (
+                <span key={problem} className="problem">
+                  {problem}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="note">The data service can't be reached, so the state of the others is unknown.</p>
+      )}
+    </section>
   );
 }
 
@@ -74,7 +110,7 @@ function AutoRefresh() {
   return null;
 }
 
-function Dashboard({ latest, market }: { latest: LatestGeneration; market: LatestMarket }) {
+function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market: LatestMarket; asOf: string }) {
   const { price, carbon } = market;
   const mix = supplyMix(latest);
   const biggest = mix[0];
@@ -106,10 +142,16 @@ function Dashboard({ latest, market }: { latest: LatestGeneration; market: Lates
         <Tile label="Grid is supplying" value={formatGw(latest.totals.supplyMw)} unit="GW" />
         {biggest && <Tile label={biggest.label} value={formatPercent(biggest.share)} unit="%" />}
         <Tile label={net >= 0 ? "Net imports" : "Net exports"} value={formatGw(Math.abs(net))} unit="GW" />
-        {price && <Tile label="Wholesale price" value={formatPounds(price.gbpPerMwh)} unit="/MWh" />}
+        {price && (
+          <Tile
+            label={`Wholesale price${isStale("price", price.periodStart, asOf) ? ` · from ${formatTime(price.periodStart)}` : ""}`}
+            value={formatPounds(price.gbpPerMwh)}
+            unit="/MWh"
+          />
+        )}
         {carbon && (
           <Tile
-            label={`Carbon · ${carbon.rating}${carbon.isForecast ? " (forecast)" : ""}`}
+            label={`Carbon · ${carbon.rating}${carbon.isForecast ? " (forecast)" : ""}${isStale("carbon", carbon.periodStart, asOf) ? ` · from ${formatTime(carbon.periodStart)}` : ""}`}
             value={String(Math.round(carbon.gramsPerKwh))}
             unit="g/kWh"
           />

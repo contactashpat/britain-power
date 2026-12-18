@@ -5,7 +5,8 @@ import { z } from "zod";
  * Elexon's "generation by fuel type" feed: one row per fuel every five minutes.
  * This file is the only place that knows Elexon's field names and codes.
  */
-const FUELINST_URL = "https://data.elexon.co.uk/bmrs/api/v1/datasets/FUELINST";
+const FUELINST_URL =
+  process.env.ELEXON_FUELINST_URL ?? "https://data.elexon.co.uk/bmrs/api/v1/datasets/FUELINST";
 const REQUEST_TIMEOUT_MS = 20_000;
 
 const responseSchema = z.object({

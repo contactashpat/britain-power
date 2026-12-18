@@ -34,6 +34,13 @@ services:
       timeout: 3s
       retries: 10
 
+  # Collects traces from every service. Browse them at http://localhost:16686
+  jaeger:
+    image: jaegertracing/jaeger:latest
+    ports:
+      - "16686:16686" # web UI
+      - "4318:4318" # trace intake (OTLP over HTTP)
+
 volumes:
   nats-data:
   postgres-data:

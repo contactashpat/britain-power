@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { defineEvent } from "./envelope.ts";
 
+/** Every service that should be running. A status view reports any that are silent. */
+export const SERVICES = ["ingest-generation", "ingest-market", "recorder", "api"] as const;
+
 /** Published by every service on an interval, so others can see it is alive. */
 export const serviceHeartbeat = defineEvent(
   "service.heartbeat",
@@ -10,5 +13,7 @@ export const serviceHeartbeat = defineEvent(
     instanceId: z.uuid(),
     startedAt: z.iso.datetime(),
     uptimeSeconds: z.number().nonnegative(),
+    /** What is currently going wrong, in plain words. Empty when healthy. */
+    problems: z.array(z.string()).default([]),
   }),
 );

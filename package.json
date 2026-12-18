@@ -1,0 +1,21 @@
+{
+  "name": "britain-power",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "events:tail": "node scripts/tail-events.ts",
+    "typecheck": "pnpm -r typecheck && tsc -p scripts",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@britain-power/events": "workspace:*",
+    "@nats-io/transport-node": "^3.5.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,4 +1,4 @@
-import type { LatestGeneration } from "@britain-power/api-contract";
+import type { LatestGeneration, StationOutput } from "@britain-power/api-contract";
 import { useState } from "react";
 import { formatMw, formatPower } from "../format";
 import { SOURCES, type SourceKey } from "../sources";
@@ -13,6 +13,7 @@ interface LinkGeometry {
 const LINKS = map.links as unknown as Record<string, LinkGeometry>;
 
 export interface Station {
+  id: string;
   name: string;
   fuel: SourceKey;
   capacityMw: number;
@@ -41,7 +42,14 @@ const IDLE_BELOW_MW = 5;
  * buttons above choose which types of station both show. All links to a
  * country are added together; the page lists them one by one.
  */
-export function GridMap({ interconnectors }: { interconnectors: LatestGeneration["interconnectors"] }) {
+export function GridMap({
+  interconnectors,
+  stations: output,
+}: {
+  interconnectors: LatestGeneration["interconnectors"];
+  stations: StationOutput;
+}) {
+  const outputMw = new Map(output.stations.map((station) => [station.id, station.mw]));
   const mwByCountry = new Map<string, number>();
   for (const link of interconnectors) {
     mwByCountry.set(link.country, (mwByCountry.get(link.country) ?? 0) + link.mw);
@@ -129,7 +137,7 @@ export function GridMap({ interconnectors }: { interconnectors: LatestGeneration
             onBlur={() => setActive((current) => (current === station ? null : current))}
           />
         ))}
-        {active && <StationLabel station={active} />}
+        {active && <StationLabel station={active} mw={outputMw.get(active.id) ?? null} />}
       </svg>
       <figcaption>
         <span className="key-item">
@@ -139,7 +147,7 @@ export function GridMap({ interconnectors }: { interconnectors: LatestGeneration
           <span className="key out" /> Exporting
         </span>
         <span className="caption-note">
-          Dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more. Point at one for its name.
+          Dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more. Point at one for its name and what it plans to be producing now.
           Dashes move the way the power flows; thicker lines carry more.
         </span>
       </figcaption>
@@ -169,8 +177,8 @@ export function GridMap({ interconnectors }: { interconnectors: LatestGeneration
           </tbody>
         </table>
         <p className="note">
-          Capacity is the most each can produce, not what it is producing now. Positions of the
-          newest offshore wind farms are approximate.
+          Capacity is the most each can produce; what each is producing now is in the table
+          further down. Positions of the newest offshore wind farms are approximate.
         </p>
       </details>
     </figure>
@@ -181,8 +189,10 @@ export function GridMap({ interconnectors }: { interconnectors: LatestGeneration
 const LABEL_CHAR_WIDTH = 7.2;
 
 /** A station's name and size on a plate beside its dot, on whichever side has room. */
-function StationLabel({ station }: { station: Station }) {
-  const detail = `${SOURCES[station.fuel].label} · ${formatPower(station.capacityMw)}`;
+function StationLabel({ station, mw }: { station: Station; mw: number | null }) {
+  const making =
+    mw === null ? "" : mw < 0 ? `pumping ${formatPower(-mw)} · ` : `${formatPower(mw)} of `;
+  const detail = `${SOURCES[station.fuel].label} · ${making}${formatPower(station.capacityMw)}`;
   const width = Math.max(station.name.length, detail.length) * LABEL_CHAR_WIDTH + 16;
   const gap = stationRadius(station.capacityMw) + 6;
   const onLeft = station.x + gap + width > map.width;

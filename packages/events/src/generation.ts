@@ -66,3 +66,19 @@ export const solarUpdated = defineEvent(
   }),
   { durable: true },
 );
+
+/**
+ * What each large power station plans to be producing at one moment. This is
+ * the plan operators declare to the grid ahead of time, not a meter reading:
+ * for wind farms it is a forecast, and last-minute instructions from the
+ * control room are not reflected. A later event replaces an earlier one.
+ */
+export const stationsUpdated = defineEvent(
+  "generation.stations.updated",
+  z.object({
+    measuredAt: z.iso.datetime(),
+    /** Negative while a pumped-storage station is pumping. */
+    stations: z.array(z.object({ id: z.string(), mw: z.number() })).min(1),
+  }),
+  { durable: true },
+);

@@ -12,6 +12,7 @@
     "@britain-power/api-contract": "workspace:*",
     "@britain-power/events": "workspace:*",
     "@britain-power/service-kit": "workspace:*",
+    "@britain-power/stations": "workspace:*",
     "@hono/node-server": "^2.1.13",
     "hono": "^5.0.3",
     "postgres": "^4.3.0",

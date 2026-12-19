@@ -1,9 +1,11 @@
 import {
+  frequencyUpdated,
   generationUpdated,
   marketCarbonUpdated,
   marketHouseholdUpdated,
   marketPriceUpdated,
   solarUpdated,
+  stationsUpdated,
 } from "@britain-power/events";
 import { runService } from "@britain-power/service-kit";
 import postgres from "postgres";
@@ -71,6 +73,22 @@ await runService("recorder", async (ctx) => {
       await sql`
         insert into solar_reading (period_start, mw) values (${data.periodStart}, ${data.mw})
         on conflict (period_start) do update set mw = excluded.mw`;
+    }),
+
+    ctx.consume(stationsUpdated, async ({ data }) => {
+      const rows = data.stations.map((s) => ({ station_id: s.id, measured_at: data.measuredAt, mw: s.mw }));
+      // Only the newest plan is kept, so an older event arriving late changes nothing.
+      await sql`
+        insert into station_output ${sql(rows)}
+        on conflict (station_id) do update set measured_at = excluded.measured_at, mw = excluded.mw
+        where excluded.measured_at >= station_output.measured_at`;
+    }),
+
+    ctx.consume(frequencyUpdated, async ({ data }) => {
+      const rows = data.samples.map((s) => ({ measured_at: s.measuredAt, hz: s.hz }));
+      await sql`
+        insert into frequency_reading ${sql(rows)}
+        on conflict (measured_at) do update set hz = excluded.hz`;
     }),
 
     ctx.consume(marketHouseholdUpdated, async ({ data }) => {

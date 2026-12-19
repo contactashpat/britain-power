@@ -11,6 +11,7 @@
   "dependencies": {
     "@britain-power/events": "workspace:*",
     "@britain-power/service-kit": "workspace:*",
+    "@britain-power/stations": "workspace:*",
     "zod": "^4.6.7"
   }
 }

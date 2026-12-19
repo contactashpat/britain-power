@@ -32,6 +32,9 @@ importers:
       '@britain-power/events':
         specifier: workspace:*
         version: link:../../packages/events
+      '@britain-power/stations':
+        specifier: workspace:*
+        version: link:../../packages/stations
       '@hono/node-server':
         specifier: ^2.1.13
         version: 2.1.13(hono@5.0.3)
@@ -139,6 +142,12 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/stations:
+    dependencies:
+      '@britain-power/events':
+        specifier: workspace:*
+        version: link:../events
+
   services/api:
     dependencies:
       '@britain-power/api-contract':
@@ -150,6 +159,9 @@ importers:
       '@britain-power/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
+      '@britain-power/stations':
+        specifier: workspace:*
+        version: link:../../packages/stations
       '@hono/node-server':
         specifier: ^2.1.13
         version: 2.1.13(hono@5.0.3)
@@ -171,6 +183,9 @@ importers:
       '@britain-power/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
+      '@britain-power/stations':
+        specifier: workspace:*
+        version: link:../../packages/stations
       zod:
         specifier: ^4.6.7
         version: 4.6.7

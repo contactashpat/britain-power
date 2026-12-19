@@ -91,3 +91,28 @@ export const statusSchema = z.object({
   ),
 });
 export type Status = z.infer<typeof statusSchema>;
+
+/** What each large station plans to be producing, largest first. Empty until the first reading. */
+export const stationOutputSchema = z.object({
+  measuredAt: z.iso.datetime().nullable(),
+  stations: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      fuel: fuelSchema,
+      capacityMw: z.number(),
+      /** Null when the station has no reading. Negative while pumping. */
+      mw: z.number().nullable(),
+    }),
+  ),
+});
+export type StationOutput = z.infer<typeof stationOutputSchema>;
+
+export const FREQUENCY_MAX_MINUTES = 24 * 60;
+
+/** Grid frequency samples, oldest first. */
+export const frequencySchema = z.object({
+  minutes: z.number(),
+  points: z.array(z.object({ measuredAt: z.iso.datetime(), hz: z.number() })),
+});
+export type Frequency = z.infer<typeof frequencySchema>;

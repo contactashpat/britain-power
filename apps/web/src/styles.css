@@ -589,3 +589,133 @@ thead th {
   color: var(--text-secondary);
   font-size: 13px;
 }
+
+/* ---- Flow diagram ---- */
+
+.flow text {
+  fill: var(--text);
+  font-size: 13px;
+}
+
+.flow .amount {
+  fill: var(--text-secondary);
+}
+
+.flow .ribbon {
+  opacity: 0.3;
+  transition: opacity 0.15s;
+}
+
+.flow-node:hover .ribbon {
+  opacity: 0.55;
+}
+
+.flow-middle {
+  fill: var(--text);
+}
+
+/* The halo keeps the title readable where a ribbon passes behind it. */
+.flow .flow-title {
+  font-weight: 600;
+  font-size: 14px;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* ---- Headline figures and the producers table ---- */
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.headline-figure {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+}
+
+.headline-figure strong {
+  color: var(--text);
+  font-size: 20px;
+}
+
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tabs button {
+  padding: 6px 12px;
+  border: 0;
+  border-right: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tabs button:last-child {
+  border-right: 0;
+}
+
+.tabs button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--page);
+  font-weight: 600;
+}
+
+.tabs button:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.producers .bar-cell {
+  width: 38%;
+}
+
+.meter {
+  height: 8px;
+  border-radius: 4px;
+  background: #262626;
+  overflow: hidden;
+}
+
+.meter div {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.producers .type {
+  white-space: nowrap;
+}
+
+.more {
+  margin: 8px 0;
+  padding: 6px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* On a phone the bar goes: the two numbers beside it say the same thing. */
+@media (max-width: 560px) {
+  .producers .bar-cell,
+  .producers .type {
+    display: none;
+  }
+}

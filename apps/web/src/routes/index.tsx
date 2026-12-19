@@ -1,19 +1,24 @@
 import type {
+  Frequency,
   GenerationHistory,
   LatestGeneration,
   LatestMarket,
   MarketHistory,
+  StationOutput,
   Status,
 } from "@britain-power/api-contract";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { formatGw, formatMw, formatPence, formatPercent, formatTime } from "../format";
+import { FlowChart } from "../charts/FlowChart";
 import { TimeChart } from "../charts/TimeChart";
+import { agoTicks, describeFrequency, frequencyTicks } from "../frequency";
+import { Producers } from "../Producers";
 import { GridMap } from "../map/GridMap";
 import { isStale, warnings } from "../freshness";
 import { priceHistory, toPencePerKwh } from "../prices";
 import { getDashboard } from "../server/api";
-import { supplyHistory, supplyMix, type SourceShare } from "../sources";
+import { supplyFlow, supplyHistory, supplyMix } from "../sources";
 
 const REFRESH_INTERVAL_MS = 60_000;
 
@@ -40,7 +45,8 @@ function Home() {
       ))}
       {latest ? (
         <>
-          <Dashboard latest={latest} market={market} asOf={asOf} />
+          <Dashboard latest={latest} market={market} stations={dashboard.stations} asOf={asOf} />
+          <Balance frequency={dashboard.frequency} supplyMw={latest.totals.supplyMw} />
           <History generation={generationHistory} market={marketHistory} />
         </>
       ) : (
@@ -111,7 +117,18 @@ function AutoRefresh() {
   return null;
 }
 
-function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market: LatestMarket; asOf: string }) {
+function Dashboard({
+  latest,
+  market,
+  stations,
+  asOf,
+}: {
+  latest: LatestGeneration;
+  market: LatestMarket;
+  stations: StationOutput;
+  asOf: string;
+}) {
+  const flow = supplyFlow(latest);
   const { price, carbon, household } = market;
   const hasSolar = latest.fuels.some((f) => f.fuel === "solar");
   const mix = supplyMix(latest);
@@ -169,7 +186,12 @@ function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market:
 
       <section>
         <h2>Where the electricity is coming from</h2>
-        <MixBar mix={mix} />
+        <FlowChart
+          sources={flow.sources}
+          uses={flow.uses}
+          middleLabel={`Great Britain · ${formatGw(latest.totals.supplyMw + latest.totals.exportMw)} GW`}
+          ariaLabel="Diagram of power flowing from each source, through Britain's grid, to use in Britain and export; figures are in the table below"
+        />
         <table>
           <thead>
             <tr>
@@ -202,7 +224,7 @@ function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market:
 
       <section>
         <h2>Power stations and undersea links</h2>
-        <GridMap interconnectors={latest.interconnectors} />
+        <GridMap interconnectors={latest.interconnectors} stations={stations} />
         <table>
           <thead>
             <tr>
@@ -224,7 +246,39 @@ function Dashboard({ latest, market, asOf }: { latest: LatestGeneration; market:
           </tbody>
         </table>
       </section>
+      <Producers output={stations} />
     </>
+  );
+}
+
+/** Grid frequency: the one number that shows whether supply is matching demand. */
+function Balance({ frequency, supplyMw }: { frequency: Frequency; supplyMw: number }) {
+  const { points } = frequency;
+  const latest = points.at(-1);
+  if (!latest || points.length < 2) return null;
+  const times = points.map((point) => Date.parse(point.measuredAt));
+  return (
+    <section>
+      <h2>Is supply keeping up with demand?</h2>
+      <p className="headline-figure">
+        <strong>{latest.hz.toFixed(3)} Hz</strong> {describeFrequency(latest.hz)} · Britain is using{" "}
+        <strong>{formatGw(supplyMw)} GW</strong>
+      </p>
+      <TimeChart
+        times={times}
+        series={[{ key: "frequency", label: "Frequency", color: "#338ced", values: points.map((p) => p.hz) }]}
+        formatValue={(hz) => `${hz.toFixed(3)} Hz`}
+        formatTick={(hz) => hz.toFixed(1)}
+        valueTicks={frequencyTicks(points)}
+        timeTicks={agoTicks(times[0]!, times.at(-1)!)}
+        ariaLabel="Line chart of grid frequency over the last hour"
+      />
+      <p className="note">
+        The grid runs at 50 Hz. A dip below 50 means Britain is briefly using a bit more than it's
+        generating; above 50, generating a bit more than it's using. Small dips are normal: the
+        control room keeps it between 49.8 and 50.2.
+      </p>
+    </section>
   );
 }
 
@@ -284,26 +338,6 @@ function Tile({ label, value, unit }: { label: string; value: string; unit: stri
         {value}
         <span className="unit">{unit}</span>
       </dd>
-    </div>
-  );
-}
-
-/** One bar split by source. The table beneath carries the same numbers as text. */
-function MixBar({ mix }: { mix: SourceShare[] }) {
-  return (
-    <div className="mixbar" role="img" aria-label="Share of supply by source; figures are in the table below">
-      {mix.map((source) => (
-        <div
-          key={source.key}
-          className="segment"
-          style={{ flexGrow: source.mw, background: source.color }}
-          tabIndex={0}
-        >
-          <span className="tooltip">
-            {source.label} · {formatPercent(source.share)}% · {formatGw(source.mw)} GW
-          </span>
-        </div>
-      ))}
     </div>
   );
 }

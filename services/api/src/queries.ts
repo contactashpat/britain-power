@@ -1,5 +1,8 @@
 import {
+  FREQUENCY_MAX_MINUTES,
   HISTORY_MAX_HOURS,
+  type Frequency,
+  type StationOutput,
   type GenerationHistory,
   type LatestGeneration,
   type LatestMarket,
@@ -7,6 +10,7 @@ import {
 } from "@britain-power/api-contract";
 import { CARBON_RATINGS, fuelSchema, INTERCONNECTORS } from "@britain-power/events";
 import { z } from "zod";
+import { STATIONS } from "@britain-power/stations";
 import type { Sql } from "postgres";
 import { SOLAR_HOLD_MS, solarAt, type SolarReading } from "./solar.ts";
 
@@ -160,4 +164,34 @@ export async function marketHistory(sql: Sql, requestedHours: number): Promise<M
       pencePerKwh: row.pence_per_kwh,
     })),
   };
+}
+
+/** A plan older than this no longer describes "right now". */
+const STATION_OUTPUT_MAX_AGE_MINUTES = 30;
+
+/** Every station on the register, largest output first, then those with no reading. */
+export async function stationOutput(sql: Sql): Promise<StationOutput> {
+  const rows = await sql<{ station_id: string; measured_at: Date; mw: number }[]>`
+    select station_id, measured_at, mw from station_output
+    where measured_at > now() - make_interval(mins => ${STATION_OUTPUT_MAX_AGE_MINUTES})`;
+  const mwById = new Map(rows.map((row) => [row.station_id, row.mw]));
+  const newest = rows.reduce((max, row) => Math.max(max, row.measured_at.getTime()), 0);
+  return {
+    measuredAt: newest ? new Date(newest).toISOString() : null,
+    stations: STATIONS.map(({ id, name, fuel, capacityMw }) => ({
+      id,
+      name,
+      fuel,
+      capacityMw,
+      mw: mwById.get(id) ?? null,
+    })).sort((a, b) => (b.mw ?? -Infinity) - (a.mw ?? -Infinity) || b.capacityMw - a.capacityMw),
+  };
+}
+
+export async function frequency(sql: Sql, requestedMinutes: number): Promise<Frequency> {
+  const minutes = Math.min(Math.max(requestedMinutes, 1), FREQUENCY_MAX_MINUTES);
+  const rows = await sql<{ measured_at: Date; hz: number }[]>`
+    select measured_at, hz from frequency_reading
+    where measured_at > now() - make_interval(mins => ${minutes}) order by measured_at`;
+  return { minutes, points: rows.map((row) => ({ measuredAt: row.measured_at.toISOString(), hz: row.hz })) };
 }

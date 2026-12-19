@@ -1,13 +1,17 @@
 import {
+  frequencySchema,
   generationHistorySchema,
   latestGenerationSchema,
   latestMarketSchema,
   marketHistorySchema,
+  stationOutputSchema,
   statusSchema,
+  type Frequency,
   type GenerationHistory,
   type LatestGeneration,
   type LatestMarket,
   type MarketHistory,
+  type StationOutput,
   type Status,
 } from "@britain-power/api-contract";
 import { createServerFn } from "@tanstack/react-start";
@@ -27,6 +31,9 @@ export interface Dashboard {
   market: LatestMarket;
   generationHistory: GenerationHistory;
   marketHistory: MarketHistory;
+  stations: StationOutput;
+  /** The last hour of grid frequency. */
+  frequency: Frequency;
   /** Null when the API cannot be asked. */
   status: Status | null;
 }
@@ -53,13 +60,15 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async (): 
   // Status comes from the API's memory, so it can succeed when the database is down.
   const status = get("/v1/status", statusSchema).catch(() => null);
   try {
-    const [latest, market, generationHistory, marketHistory] = await Promise.all([
+    const [latest, market, generationHistory, marketHistory, stations, frequency] = await Promise.all([
       get("/v1/generation/latest", latestGenerationSchema.nullable()),
       get("/v1/market/latest", latestMarketSchema),
       get("/v1/generation/history?hours=24", generationHistorySchema),
       get("/v1/market/history?hours=24", marketHistorySchema),
+      get("/v1/generation/stations", stationOutputSchema),
+      get("/v1/grid/frequency?minutes=60", frequencySchema),
     ]);
-    lastGood = { fetchedAt: asOf, latest, market, generationHistory, marketHistory };
+    lastGood = { fetchedAt: asOf, latest, market, generationHistory, marketHistory, stations, frequency };
     return { ...lastGood, asOf, live: true, status: await status };
   } catch (error) {
     if (!lastGood) throw error;

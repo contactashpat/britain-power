@@ -22,6 +22,10 @@ interface Props {
   formatTick?: (value: number) => string;
   /** Label for the sum of all series in the tooltip. Stacked charts only. */
   totalLabel?: string;
+  /** Values for the vertical axis, lowest first. Chosen automatically, from zero, when left out. */
+  valueTicks?: number[];
+  /** Labels for the time axis. Clock hours are used when left out. */
+  timeTicks?: { time: number; label: string }[];
   ariaLabel: string;
 }
 
@@ -35,6 +39,8 @@ export function TimeChart({
   formatValue,
   formatTick = formatValue,
   totalLabel,
+  valueTicks,
+  timeTicks,
   ariaLabel,
 }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>(680);
@@ -52,7 +58,7 @@ export function TimeChart({
     tops.push(values.map((value, i) => (stacked ? (tops[s - 1]?.[i] ?? 0) + value : value)));
   }
   const all = tops.flat();
-  const ticks = niceTicks(Math.min(0, ...all), Math.max(...all));
+  const ticks = valueTicks ?? niceTicks(Math.min(0, ...all), Math.max(...all));
   const yMin = ticks[0] ?? 0;
   const yMax = ticks.at(-1) ?? 1;
 
@@ -108,7 +114,10 @@ export function TimeChart({
             </text>
           </g>
         ))}
-        {hourTicks(first, last, width < 480 ? 6 : 3).map((time) => (
+        {(
+          timeTicks ??
+          hourTicks(first, last, width < 480 ? 6 : 3).map((time) => ({ time, label: formatTime(time) }))
+        ).map(({ time, label }) => (
           <text
             key={time}
             className="tick"
@@ -117,7 +126,7 @@ export function TimeChart({
             // A label at the right edge would be cut off if centred on its tick.
             textAnchor={x(time) > width - MARGIN.right - 20 ? "end" : "middle"}
           >
-            {formatTime(time)}
+            {label}
           </text>
         ))}
 

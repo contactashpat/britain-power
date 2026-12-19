@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { geoCentroid, geoConicConformal, geoGraticule, geoPath } from "d3-geo";
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
+import { STATIONS } from "@britain-power/stations";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 
@@ -32,24 +33,6 @@ interface Label {
   dy: number;
   anchor: "start" | "end";
 }
-
-/**
- * Britain's largest power stations and wind farms, 300 MW and above. The
- * list is curated by hand in stations.json: positions and groupings came
- * from the open Power Station Dictionary (github.com/OSUKED), capacities
- * from Elexon's register of generating units, with closed stations removed
- * and wind farms built since then added at approximate positions.
- */
-interface Station {
-  name: string;
-  fuel: string;
-  capacityMw: number;
-  lon: number;
-  lat: number;
-}
-const STATIONS = JSON.parse(
-  readFileSync(new URL("./stations.json", import.meta.url), "utf8"),
-) as Station[];
 
 const UK_ID = "826";
 
@@ -108,10 +91,10 @@ const data = {
   // Largest first, so smaller dots are drawn on top of the ones they overlap.
   stations: [...STATIONS]
     .sort((a, b) => b.capacityMw - a.capacityMw)
-    .map(({ name, fuel, capacityMw, lon, lat }) => {
+    .map(({ id, name, fuel, capacityMw, lon, lat }) => {
       const [x, y] = round(projection([lon, lat]));
       if (x < 0 || x > WIDTH || y < 0 || y > height) throw new Error(`${name} is outside the map`);
-      return { name, fuel, capacityMw, x, y };
+      return { id, name, fuel, capacityMw, x, y };
     }),
 };
 

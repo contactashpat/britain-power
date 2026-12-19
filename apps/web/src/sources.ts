@@ -1,5 +1,6 @@
 import type { GenerationHistory, LatestGeneration } from "@britain-power/api-contract";
 import type { Fuel } from "@britain-power/events";
+import { foldSmall, type FlowNode } from "./charts/flow";
 
 /**
  * What the page shows as one "source". Colour belongs to the source, not its
@@ -19,7 +20,7 @@ export const SOURCES = {
 export type SourceKey = keyof typeof SOURCES;
 
 /** Coal and oil are near zero on today's grid, so they are shown within Other. */
-const SOURCE_BY_FUEL: Record<Fuel, SourceKey> = {
+export const SOURCE_BY_FUEL: Record<Fuel, SourceKey> = {
   wind: "wind",
   solar: "solar",
   gas: "gas",
@@ -96,5 +97,42 @@ export function supplyHistory(history: GenerationHistory) {
     series: STACK_ORDER.map((key) => ({ key, ...SOURCES[key], values: values.get(key)! })).filter(
       (series) => series.values.some((value) => value > 0),
     ),
+  };
+}
+
+const EXPORT_COLOR = "#cfcfcf";
+
+/**
+ * The same supply as `supplyMix`, shaped for a flow diagram: imports are
+ * split by country on the way in, and on the way out power either crosses an
+ * undersea link or is used in Britain.
+ */
+export function supplyFlow(latest: LatestGeneration): { sources: FlowNode[]; uses: FlowNode[] } {
+  const byCountry = new Map<string, number>();
+  for (const link of latest.interconnectors) {
+    byCountry.set(link.country, (byCountry.get(link.country) ?? 0) + link.mw);
+  }
+  const countries = [...byCountry];
+
+  const sources = foldSmall(
+    [
+      ...supplyMix(latest)
+        .filter((source) => source.key !== "imports")
+        .map(({ key, label, color, mw }) => ({ key, label, color, mw })),
+      ...countries
+        .filter(([, mw]) => mw > 0)
+        .map(([country, mw]) => ({ key: `from ${country}`, label: `From ${country}`, color: SOURCES.imports.color, mw })),
+    ],
+    { key: "other", label: "Smaller sources", color: SOURCES.other.color },
+  );
+  const total = sources.reduce((sum, node) => sum + node.mw, 0);
+  const exports = countries
+    .filter(([, mw]) => mw < 0)
+    .map(([country, mw]) => ({ key: `to ${country}`, label: `To ${country}`, color: EXPORT_COLOR, mw: -mw }))
+    .sort((a, b) => b.mw - a.mw);
+  const exported = exports.reduce((sum, node) => sum + node.mw, 0);
+  return {
+    sources,
+    uses: [{ key: "used", label: "Used in Britain", color: "#9c9c9c", mw: Math.max(total - exported, 0) }, ...exports],
   };
 }

@@ -1,8 +1,10 @@
 import {
+  frequencySchema,
   generationHistorySchema,
   latestGenerationSchema,
   latestMarketSchema,
   marketHistorySchema,
+  stationOutputSchema,
   statusSchema,
 } from "@britain-power/api-contract";
 import { runService, SpanKind, traceFrom, withSpan } from "@britain-power/service-kit";
@@ -11,7 +13,14 @@ import { Hono } from "hono";
 import postgres from "postgres";
 import { z } from "zod";
 import { watchServices } from "./status.ts";
-import { generationHistory, latestGeneration, latestMarket, marketHistory } from "./queries.ts";
+import {
+  frequency,
+  generationHistory,
+  latestGeneration,
+  latestMarket,
+  marketHistory,
+  stationOutput,
+} from "./queries.ts";
 
 const config = z
   .object({
@@ -53,6 +62,13 @@ await runService("api", async (ctx) => {
   app.get("/v1/generation/history", async (c) => {
     const hours = hoursSchema.parse(c.req.query("hours"));
     return c.json(generationHistorySchema.parse(await generationHistory(sql, hours)));
+  });
+
+  app.get("/v1/generation/stations", async (c) => c.json(stationOutputSchema.parse(await stationOutput(sql))));
+
+  app.get("/v1/grid/frequency", async (c) => {
+    const minutes = z.coerce.number().int().positive().catch(60).parse(c.req.query("minutes"));
+    return c.json(frequencySchema.parse(await frequency(sql, minutes)));
   });
 
   app.get("/v1/market/latest", async (c) => c.json(latestMarketSchema.parse(await latestMarket(sql))));

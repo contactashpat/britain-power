@@ -352,10 +352,10 @@ thead th {
 
 /* The halo keeps labels readable where they cross a coastline. */
 .link text {
-  font-size: 13px;
+  font-size: calc(13px * var(--s, 1));
   paint-order: stroke;
   stroke: #101010;
-  stroke-width: 3px;
+  stroke-width: calc(3px * var(--s, 1));
   stroke-linejoin: round;
 }
 
@@ -384,7 +384,7 @@ thead th {
 /* The map scales down with the screen, so its text is scaled back up. */
 @media (max-width: 520px) {
   .link text {
-    font-size: 22px;
+    font-size: calc(22px * var(--s, 1));
   }
 }
 
@@ -439,19 +439,18 @@ thead th {
   stroke-width: 2;
 }
 
-.station-target {
+.map-target {
   fill: transparent;
   cursor: pointer;
   outline: none;
 }
 
 /* Never in the pointer's way, or it would flicker as the pointer crossed it. */
-.station-label {
-  font-size: 13px;
+.map-label {
   pointer-events: none;
 }
 
-.station-label rect {
+.map-label rect {
   fill: #262626;
   stroke: var(--hairline);
 }
@@ -592,21 +591,21 @@ thead th {
 
 /* ---- Flow diagram ---- */
 
-.flow text {
+.flowchart text {
   fill: var(--text);
   font-size: 13px;
 }
 
-.flow .amount {
+.flowchart .amount {
   fill: var(--text-secondary);
 }
 
-.flow .ribbon {
+.flowchart .ribbon {
   opacity: 0.3;
   transition: opacity 0.15s;
 }
 
-.flow-node:hover .ribbon {
+.flowchart-node:hover .ribbon {
   opacity: 0.55;
 }
 
@@ -615,7 +614,7 @@ thead th {
 }
 
 /* The halo keeps the title readable where a ribbon passes behind it. */
-.flow .flow-title {
+.flowchart .flow-title {
   font-weight: 600;
   font-size: 14px;
   paint-order: stroke;
@@ -718,4 +717,114 @@ thead th {
   .producers .type {
     display: none;
   }
+}
+
+/* ---- Map zoom and power cuts ---- */
+
+/* --s is one over the zoom. Sizes multiplied by it stay the same on screen. */
+.map-label text {
+  font-size: calc(13px * var(--s, 1));
+}
+
+.map svg path,
+.map svg circle,
+.map svg rect {
+  vector-effect: non-scaling-stroke;
+}
+
+.map svg.draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.map svg.draggable:active {
+  cursor: grabbing;
+}
+
+.map-frame {
+  position: relative;
+}
+
+.zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.zoom button {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: #262626;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.zoom button.wide {
+  font-size: 13px;
+}
+
+.zoom button:disabled {
+  color: var(--text-secondary);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.zoom button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* A fault is a filled diamond; planned work is a hollow one. Status colours, and a shape no station has. */
+.cut {
+  fill: #dc3c3d;
+  stroke: #101010;
+  stroke-width: 1;
+}
+
+.cut.planned {
+  fill: #101010;
+  stroke: #fbb315;
+  stroke-width: 2.5;
+}
+
+.cut.active {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.swatch.cut {
+  background: #dc3c3d;
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.85);
+}
+
+.swatch.cut.planned {
+  background: transparent;
+  box-shadow: inset 0 0 0 2.5px #fbb315;
+}
+
+.cuts .swatch,
+.producers .swatch {
+  margin-right: 8px;
+}
+
+@media (max-width: 560px) {
+  .cuts .when {
+    display: none;
+  }
+}
+
+/* Room between a right-aligned number and the left-aligned time after it. */
+.cuts .when {
+  padding-left: 24px;
 }

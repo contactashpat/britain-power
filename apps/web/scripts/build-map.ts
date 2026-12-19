@@ -35,6 +35,7 @@ interface Label {
 }
 
 const UK_ID = "826";
+const PARALLELS: [number, number] = [50, 58];
 
 const require = createRequire(import.meta.url);
 const world = JSON.parse(readFileSync(require.resolve("world-atlas/countries-50m.json"), "utf8")) as Topology;
@@ -67,7 +68,7 @@ for (const country of countries.features) {
 }
 
 const view = geoGraticule().extent(VIEW).outline();
-const projection = geoConicConformal().parallels([50, 58]).rotate([1, 0]).fitWidth(WIDTH, view);
+const projection = geoConicConformal().parallels(PARALLELS).rotate([1, 0]).fitWidth(WIDTH, view);
 const height = Math.ceil(geoPath(projection).bounds(view)[1][1]);
 projection.clipExtent([[0, 0], [WIDTH, height]]);
 const path = geoPath(projection).digits(1);
@@ -80,6 +81,13 @@ const round = (point: [number, number] | null): [number, number] => {
 const data = {
   width: WIDTH,
   height,
+  // Enough for the browser to place live points itself; see src/map/project.ts.
+  projection: {
+    scale: projection.scale(),
+    translate: projection.translate(),
+    rotate: projection.rotate()[0],
+    parallels: PARALLELS,
+  },
   britain: path(multi(britain)) ?? "",
   neighbours: path(multi(neighbours)) ?? "",
   links: Object.fromEntries(

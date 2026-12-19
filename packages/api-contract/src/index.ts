@@ -1,4 +1,4 @@
-import { CARBON_RATINGS, fuelSchema } from "@britain-power/events";
+import { CARBON_RATINGS, fuelSchema, outageSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -116,3 +116,23 @@ export const frequencySchema = z.object({
   points: z.array(z.object({ measuredAt: z.iso.datetime(), hz: z.number() })),
 });
 export type Frequency = z.infer<typeof frequencySchema>;
+
+/**
+ * Open power cuts, most customers affected first. Only some of Britain's
+ * network operators are covered: `operators` says which, and when each last
+ * reported. An operator that has gone quiet is listed with `current: false`
+ * and its cuts are left out, because they may have been restored since.
+ */
+export const outagesSchema = z.object({
+  operators: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      area: z.string(),
+      observedAt: z.iso.datetime().nullable(),
+      current: z.boolean(),
+    }),
+  ),
+  outages: z.array(outageSchema.extend({ operator: z.string() })),
+});
+export type Outages = z.infer<typeof outagesSchema>;

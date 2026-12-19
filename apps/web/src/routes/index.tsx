@@ -1,5 +1,6 @@
 import type {
   Frequency,
+  Outages as OutagesData,
   GenerationHistory,
   LatestGeneration,
   LatestMarket,
@@ -13,6 +14,7 @@ import { formatGw, formatMw, formatPence, formatPercent, formatTime } from "../f
 import { FlowChart } from "../charts/FlowChart";
 import { TimeChart } from "../charts/TimeChart";
 import { agoTicks, describeFrequency, frequencyTicks } from "../frequency";
+import { Outages } from "../Outages";
 import { Producers } from "../Producers";
 import { GridMap } from "../map/GridMap";
 import { isStale, warnings } from "../freshness";
@@ -45,7 +47,13 @@ function Home() {
       ))}
       {latest ? (
         <>
-          <Dashboard latest={latest} market={market} stations={dashboard.stations} asOf={asOf} />
+          <Dashboard
+            latest={latest}
+            market={market}
+            stations={dashboard.stations}
+            outages={dashboard.outages}
+            asOf={asOf}
+          />
           <Balance frequency={dashboard.frequency} supplyMw={latest.totals.supplyMw} />
           <History generation={generationHistory} market={marketHistory} />
         </>
@@ -61,6 +69,7 @@ function Home() {
 const SERVICE_LABELS: Record<string, string> = {
   "ingest-generation": "Fuel mix reader",
   "ingest-market": "Price and carbon reader",
+  "ingest-outages": "Power cut reader",
   recorder: "Recorder",
   api: "Data service",
 };
@@ -121,11 +130,13 @@ function Dashboard({
   latest,
   market,
   stations,
+  outages,
   asOf,
 }: {
   latest: LatestGeneration;
   market: LatestMarket;
   stations: StationOutput;
+  outages: OutagesData;
   asOf: string;
 }) {
   const flow = supplyFlow(latest);
@@ -223,8 +234,8 @@ function Dashboard({
       </section>
 
       <section>
-        <h2>Power stations and undersea links</h2>
-        <GridMap interconnectors={latest.interconnectors} stations={stations} />
+        <h2>Power stations, power cuts and undersea links</h2>
+        <GridMap interconnectors={latest.interconnectors} stations={stations} outages={outages} asOf={asOf} />
         <table>
           <thead>
             <tr>
@@ -246,6 +257,7 @@ function Dashboard({
           </tbody>
         </table>
       </section>
+      <Outages outages={outages} asOf={asOf} />
       <Producers output={stations} />
     </>
   );

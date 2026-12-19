@@ -1,4 +1,5 @@
 import {
+  type Outages,
   FREQUENCY_MAX_MINUTES,
   HISTORY_MAX_HOURS,
   type Frequency,
@@ -8,7 +9,14 @@ import {
   type LatestMarket,
   type MarketHistory,
 } from "@britain-power/api-contract";
-import { CARBON_RATINGS, fuelSchema, INTERCONNECTORS } from "@britain-power/events";
+import {
+  CARBON_RATINGS,
+  fuelSchema,
+  INTERCONNECTORS,
+  NETWORK_OPERATORS,
+  OUTAGE_KINDS,
+  type NetworkOperator,
+} from "@britain-power/events";
 import { z } from "zod";
 import { STATIONS } from "@britain-power/stations";
 import type { Sql } from "postgres";
@@ -194,4 +202,53 @@ export async function frequency(sql: Sql, requestedMinutes: number): Promise<Fre
     select measured_at, hz from frequency_reading
     where measured_at > now() - make_interval(mins => ${minutes}) order by measured_at`;
   return { minutes, points: rows.map((row) => ({ measuredAt: row.measured_at.toISOString(), hz: row.hz })) };
+}
+
+/** A list of cuts older than this may no longer be true. */
+const OUTAGES_MAX_AGE_MS = 30 * 60 * 1000;
+const outageKindSchema = z.enum(OUTAGE_KINDS);
+
+export async function outages(sql: Sql): Promise<Outages> {
+  const [reports, rows] = await Promise.all([
+    sql<{ operator: string; observed_at: Date }[]>`select operator, observed_at from outage_report`,
+    sql<
+      {
+        operator: string;
+        id: string;
+        kind: string;
+        started_at: Date | null;
+        estimated_restore_at: Date | null;
+        customers: number;
+        area: string | null;
+        lon: number | null;
+        lat: number | null;
+      }[]
+    >`select * from outage order by customers desc, id`,
+  ]);
+  const observedAt = new Map(reports.map((report) => [report.operator, report.observed_at]));
+  const operators = (Object.keys(NETWORK_OPERATORS) as NetworkOperator[]).map((id) => {
+    const observed = observedAt.get(id) ?? null;
+    return {
+      id,
+      ...NETWORK_OPERATORS[id],
+      observedAt: observed?.toISOString() ?? null,
+      current: observed !== null && Date.now() - observed.getTime() <= OUTAGES_MAX_AGE_MS,
+    };
+  });
+  const current = new Set(operators.filter((operator) => operator.current).map((operator) => operator.id as string));
+  return {
+    operators,
+    outages: rows
+      .filter((row) => current.has(row.operator))
+      .map((row) => ({
+        operator: row.operator,
+        id: row.id,
+        kind: outageKindSchema.parse(row.kind),
+        startedAt: row.started_at?.toISOString() ?? null,
+        estimatedRestoreAt: row.estimated_restore_at?.toISOString() ?? null,
+        customers: row.customers,
+        area: row.area,
+        position: row.lon !== null && row.lat !== null ? { lon: row.lon, lat: row.lat } : null,
+      })),
+  };
 }

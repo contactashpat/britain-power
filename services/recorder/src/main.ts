@@ -4,6 +4,7 @@ import {
   marketCarbonUpdated,
   marketHouseholdUpdated,
   marketPriceUpdated,
+  outagesUpdated,
   solarUpdated,
   stationsUpdated,
 } from "@britain-power/events";
@@ -89,6 +90,32 @@ await runService("recorder", async (ctx) => {
       await sql`
         insert into frequency_reading ${sql(rows)}
         on conflict (measured_at) do update set hz = excluded.hz`;
+    }),
+
+    ctx.consume(outagesUpdated, async ({ data }) => {
+      const rows = data.outages.map((o) => ({
+        operator: data.operator,
+        id: o.id,
+        kind: o.kind,
+        started_at: o.startedAt,
+        estimated_restore_at: o.estimatedRestoreAt,
+        customers: o.customers,
+        area: o.area,
+        lon: o.position?.lon ?? null,
+        lat: o.position?.lat ?? null,
+      }));
+      await sql.begin(async (tx) => {
+        // The report row is both the lock and the guard: an older list
+        // arriving late must not replace a newer one.
+        const claimed = await tx`
+          insert into outage_report (operator, observed_at) values (${data.operator}, ${data.observedAt})
+          on conflict (operator) do update set observed_at = excluded.observed_at
+          where excluded.observed_at >= outage_report.observed_at
+          returning operator`;
+        if (claimed.length === 0) return;
+        await tx`delete from outage where operator = ${data.operator}`;
+        if (rows.length > 0) await tx`insert into outage ${tx(rows)}`;
+      });
     }),
 
     ctx.consume(marketHouseholdUpdated, async ({ data }) => {

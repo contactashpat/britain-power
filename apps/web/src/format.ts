@@ -18,3 +18,11 @@ export const formatPercent = (fraction: number) =>
   fraction > 0 && fraction < 0.01 ? "<1" : String(Math.round(fraction * 100));
 /** UK clock time, fixed so the server and the browser render the same text. */
 export const formatTime = (when: string | number) => time.format(new Date(when));
+
+const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "Europe/London" });
+const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "short", timeZone: "Europe/London" });
+/** The time alone if it is on the same UK day as `asOf`, otherwise with the weekday: "Fri 23:10". */
+export const formatWhen = (when: string | number, asOf: string | number) =>
+  date.format(new Date(when)) === date.format(new Date(asOf))
+    ? formatTime(when)
+    : `${day.format(new Date(when))} ${formatTime(when)}`;

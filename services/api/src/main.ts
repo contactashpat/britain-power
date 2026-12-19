@@ -4,6 +4,7 @@ import {
   latestGenerationSchema,
   latestMarketSchema,
   marketHistorySchema,
+  outagesSchema,
   stationOutputSchema,
   statusSchema,
 } from "@britain-power/api-contract";
@@ -19,6 +20,7 @@ import {
   latestGeneration,
   latestMarket,
   marketHistory,
+  outages,
   stationOutput,
 } from "./queries.ts";
 
@@ -70,6 +72,8 @@ await runService("api", async (ctx) => {
     const minutes = z.coerce.number().int().positive().catch(60).parse(c.req.query("minutes"));
     return c.json(frequencySchema.parse(await frequency(sql, minutes)));
   });
+
+  app.get("/v1/outages", async (c) => c.json(outagesSchema.parse(await outages(sql))));
 
   app.get("/v1/market/latest", async (c) => c.json(latestMarketSchema.parse(await latestMarket(sql))));
 

@@ -41,10 +41,10 @@ export function FlowChart({ sources, uses, middleLabel, ariaLabel }: Props) {
 
   if (layout.total <= 0) return null;
   return (
-    <div className="chart flow" ref={ref}>
+    <div className="chart flowchart" ref={ref}>
       <svg width={width} height={HEIGHT} role="img" aria-label={ariaLabel}>
         {layout.sources.map((node) => (
-          <g key={node.key} className="flow-node">
+          <g key={node.key} className="flowchart-node">
             <path className="ribbon" d={ribbon(node, leftBar + BAR, middleBar)} fill={node.color}>
               <title>{`${node.label}: ${formatGw(node.mw)} GW`}</title>
             </path>
@@ -55,7 +55,7 @@ export function FlowChart({ sources, uses, middleLabel, ariaLabel }: Props) {
           </g>
         ))}
         {layout.uses.map((node) => (
-          <g key={node.key} className="flow-node">
+          <g key={node.key} className="flowchart-node">
             <path className="ribbon" d={ribbon(node, rightBar, middleBar + BAR)} fill={node.color}>
               <title>{`${node.label}: ${formatGw(node.mw)} GW`}</title>
             </path>

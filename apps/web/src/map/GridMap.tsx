@@ -1,8 +1,10 @@
-import type { LatestGeneration, StationOutput } from "@britain-power/api-contract";
-import { useState } from "react";
-import { formatMw, formatPower } from "../format";
+import type { LatestGeneration, Outages, StationOutput } from "@britain-power/api-contract";
+import { useRef, useState } from "react";
+import { formatMw, formatPower, formatWhen } from "../format";
 import { SOURCES, type SourceKey } from "../sources";
 import map from "./map-data.json";
+import { project } from "./project";
+import { clampView, MAX_ZOOM, viewAround, type View } from "./view";
 
 type Point = [number, number];
 interface LinkGeometry {
@@ -22,54 +24,151 @@ export interface Station {
 }
 /** Britain's largest power stations and wind farms, biggest first. */
 export const STATIONS = map.stations as Station[];
-/** The kinds of station on the map, in the order the key lists them. */
+/** The kinds of station on the map, in the order the buttons list them. */
 const STATION_FUELS = (["wind", "gas", "nuclear", "biomass", "pumpedStorage"] as const).filter((fuel) =>
   STATIONS.some((station) => station.fuel === fuel),
 );
 
-/** A dot's area, not its width, grows with capacity. */
+/** A dot's area, not its width, grows with what it stands for. */
 const stationRadius = (capacityMw: number) => 2 + Math.sqrt(capacityMw) / 9;
+const outageRadius = (customers: number) => Math.min(3 + Math.sqrt(customers) / 4, 9);
 
 /** Dots are small, so the area that responds to the pointer is at least this big. */
 const HIT_RADIUS = 9;
-
 /** Below this a link is shown as idle rather than flowing. */
 const IDLE_BELOW_MW = 5;
+const WHOLE_MAP: View = { zoom: 1, x: map.width / 2, y: map.height / 2 };
+
+/** Something on the map that can be pointed at: where it is, and what to say about it. */
+interface Marker {
+  key: string;
+  x: number;
+  y: number;
+  radius: number;
+  title: string;
+  detail: string;
+}
 
 /**
- * Britain and its neighbours, with a dot per large power station and one
- * line per connected country, and beneath it the stations as a table. The
- * buttons above choose which types of station both show. All links to a
- * country are added together; the page lists them one by one.
+ * Britain and its neighbours, with a dot per large power station, a mark per
+ * power cut and one line per connected country. The buttons above choose
+ * what is shown; the map can be zoomed and dragged. Marks keep their size on
+ * screen as the map zooms, so zooming in pulls a cluster apart. All links to
+ * a country are added together; the page lists them one by one.
  */
 export function GridMap({
   interconnectors,
   stations: output,
+  outages,
+  asOf,
 }: {
   interconnectors: LatestGeneration["interconnectors"];
   stations: StationOutput;
+  outages: Outages;
+  asOf: string;
 }) {
-  const outputMw = new Map(output.stations.map((station) => [station.id, station.mw]));
   const mwByCountry = new Map<string, number>();
   for (const link of interconnectors) {
     mwByCountry.set(link.country, (mwByCountry.get(link.country) ?? 0) + link.mw);
   }
+  const outputMw = new Map(output.stations.map((station) => [station.id, station.mw]));
 
-  // The station under the pointer, or focused with the keyboard.
-  const [active, setActive] = useState<Station | null>(null);
-  // Station types switched off with the filter buttons. All are shown to begin with.
-  const [hidden, setHidden] = useState<ReadonlySet<SourceKey>>(new Set());
-  const stations = STATIONS.filter((station) => !hidden.has(station.fuel));
-  const toggle = (fuel: SourceKey) => {
+  // The mark under the pointer, or focused with the keyboard.
+  const [active, setActive] = useState<Marker | null>(null);
+  // Layers switched off with the buttons. Everything is shown to begin with.
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (layer: string) => {
     const next = new Set(hidden);
-    if (!next.delete(fuel)) next.add(fuel);
+    if (!next.delete(layer)) next.add(layer);
     setHidden(next);
     setActive(null);
   };
 
+  const [view, setView] = useState(WHOLE_MAP);
+  const moveTo = (next: View) => {
+    setView(clampView(next, map.width, map.height));
+    setActive(null);
+  };
+  // One over the zoom: multiply a size by this to keep it constant on screen.
+  const s = 1 / view.zoom;
+  const viewBox = [
+    view.x - map.width / view.zoom / 2,
+    view.y - map.height / view.zoom / 2,
+    map.width / view.zoom,
+    map.height / view.zoom,
+  ];
+
+  // Dragging moves the map. Positions are tracked in map units per screen pixel.
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ pointer: number; x: number; y: number; view: View } | null>(null);
+  const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (view.zoom === 1 || event.button !== 0) return;
+    drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, view };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    const from = drag.current;
+    if (!from || from.pointer !== event.pointerId || !svg.current) return;
+    const perPixel = map.width / from.view.zoom / svg.current.getBoundingClientRect().width;
+    moveTo({
+      zoom: from.view.zoom,
+      x: from.view.x - (event.clientX - from.x) * perPixel,
+      y: from.view.y - (event.clientY - from.y) * perPixel,
+    });
+  };
+  const endDrag = () => {
+    drag.current = null;
+  };
+
+  const stations = STATIONS.filter((station) => !hidden.has(station.fuel));
+  const stationMarkers: (Marker & { color: string })[] = stations.map((station) => {
+    const mw = outputMw.get(station.id) ?? null;
+    const making = mw === null ? "" : mw < 0 ? `pumping ${formatPower(-mw)} · ` : `${formatPower(mw)} of `;
+    return {
+      key: station.id,
+      x: station.x,
+      y: station.y,
+      radius: stationRadius(station.capacityMw),
+      color: SOURCES[station.fuel].color,
+      title: station.name,
+      detail: `${SOURCES[station.fuel].label} · ${making}${formatPower(station.capacityMw)}`,
+    };
+  });
+
+  const located = outages.outages.filter((outage) => outage.position !== null);
+  // Largest first, so a small cut is drawn on top of a big one it overlaps.
+  const cutMarkers: (Marker & { kind: string })[] = (hidden.has("cuts") ? [] : located).map((outage) => {
+    const [x, y] = project(outage.position!.lon, outage.position!.lat);
+    const since = outage.startedAt ? ` since ${formatWhen(outage.startedAt, asOf)}` : "";
+    return {
+      key: `${outage.operator}:${outage.id}`,
+      x,
+      y,
+      radius: outageRadius(outage.customers),
+      kind: outage.kind,
+      title: `${outage.area ?? "Power cut"} · ${formatMw(outage.customers)} without power`,
+      detail: `${outage.kind === "planned" ? "Planned work" : "Unplanned cut"}${since}`,
+    };
+  });
+  const cutsView = viewAround(cutMarkers.map((cut) => [cut.x, cut.y]), map.width, map.height);
+
+  const hover = (marker: Marker) => ({
+    onPointerEnter: () => setActive(marker),
+    onPointerLeave: () => setActive((current) => (current?.key === marker.key ? null : current)),
+    onFocus: () => setActive(marker),
+    onBlur: () => setActive((current) => (current?.key === marker.key ? null : current)),
+  });
+
   return (
     <figure className="map">
-      <div className="filters" role="group" aria-label="Show power stations of these types">
+      <div className="filters" role="group" aria-label="Choose what the map shows">
+        {outages.operators.some((operator) => operator.current) && (
+          <button type="button" aria-pressed={!hidden.has("cuts")} onClick={() => toggle("cuts")}>
+            <span className="swatch cut" />
+            Power cuts
+            <span className="count">{located.length}</span>
+          </button>
+        )}
         {STATION_FUELS.map((fuel) => (
           <button key={fuel} type="button" aria-pressed={!hidden.has(fuel)} onClick={() => toggle(fuel)}>
             <span className="swatch round" style={{ background: SOURCES[fuel].color }} />
@@ -83,63 +182,111 @@ export function GridMap({
           </button>
         )}
       </div>
-      <svg viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label="Map of Britain's largest power stations and of power flowing between Britain and its neighbours; both are listed in the tables below">
-        <path className="neighbours" d={map.neighbours} />
-        <path className="britain" d={map.britain} />
-        {stations.map((station) => (
-          <circle
-            key={station.name}
-            className={`station${station === active ? " active" : ""}`}
-            cx={station.x}
-            cy={station.y}
-            r={stationRadius(station.capacityMw)}
-            fill={SOURCES[station.fuel].color}
-          />
-        ))}
-        {Object.entries(LINKS).map(([country, { from, to, label }]) => {
-          const mw = mwByCountry.get(country);
-          if (mw === undefined) return null;
-          const direction = Math.abs(mw) < IDLE_BELOW_MW ? "idle" : mw > 0 ? "in" : "out";
-          // Drawn from where the power starts, so the dashes always travel along the path.
-          const [start, end] = direction === "in" ? [to, from] : [from, to];
-          return (
-            <g key={country} className={`link ${direction}`}>
-              <path
-                className="flow"
-                d={`M${start[0]},${start[1]}L${end[0]},${end[1]}`}
-                strokeWidth={direction === "idle" ? 1 : 2 + Math.min(Math.abs(mw) / 500, 4)}
+      <div className="map-frame">
+        <svg
+          ref={svg}
+          viewBox={viewBox.join(" ")}
+          className={view.zoom > 1 ? "draggable" : undefined}
+          style={{ "--s": s } as React.CSSProperties}
+          role="img"
+          aria-label="Map of Britain's largest power stations, of power cuts, and of power flowing between Britain and its neighbours; all are listed in the tables below"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+        >
+          <path className="neighbours" d={map.neighbours} />
+          <path className="britain" d={map.britain} />
+          {stationMarkers.map((marker) => (
+            <circle
+              key={marker.key}
+              className={`station${marker.key === active?.key ? " active" : ""}`}
+              cx={marker.x}
+              cy={marker.y}
+              r={marker.radius * s}
+              fill={marker.color}
+            />
+          ))}
+          {Object.entries(LINKS).map(([country, { from, to, label }]) => {
+            const mw = mwByCountry.get(country);
+            if (mw === undefined) return null;
+            const direction = Math.abs(mw) < IDLE_BELOW_MW ? "idle" : mw > 0 ? "in" : "out";
+            // Drawn from where the power starts, so the dashes always travel along the path.
+            const [start, end] = direction === "in" ? [to, from] : [from, to];
+            const labelX = to[0] + label.dx * s;
+            return (
+              <g key={country} className={`link ${direction}`}>
+                <path
+                  className="flow"
+                  d={`M${start[0]},${start[1]}L${end[0]},${end[1]}`}
+                  strokeWidth={direction === "idle" ? 1 : 2 + Math.min(Math.abs(mw) / 500, 4)}
+                />
+                <circle cx={from[0]} cy={from[1]} r={3 * s} />
+                <circle cx={to[0]} cy={to[1]} r={3 * s} />
+                <text x={labelX} y={to[1] + label.dy * s} textAnchor={label.anchor}>
+                  <tspan className="place">{country}</tspan>
+                  <tspan className="amount" x={labelX} dy="1.25em">
+                    {direction === "idle" ? "Idle" : `${formatPower(Math.abs(mw))} ${direction}`}
+                  </tspan>
+                </text>
+              </g>
+            );
+          })}
+          {/* Shape as well as colour: stations are round, cuts are diamonds; planned work is hollow. */}
+          {cutMarkers.map((marker) => {
+            const half = marker.radius * s * 0.9;
+            return (
+              <rect
+                key={marker.key}
+                className={`cut ${marker.kind}${marker.key === active?.key ? " active" : ""}`}
+                x={marker.x - half}
+                y={marker.y - half}
+                width={half * 2}
+                height={half * 2}
+                transform={`rotate(45 ${marker.x} ${marker.y})`}
               />
-              <circle cx={from[0]} cy={from[1]} r={3} />
-              <circle cx={to[0]} cy={to[1]} r={3} />
-              <text x={to[0] + label.dx} y={to[1] + label.dy} textAnchor={label.anchor}>
-                <tspan className="place">{country}</tspan>
-                <tspan className="amount" x={to[0] + label.dx} dy="1.25em">
-                  {direction === "idle" ? "Idle" : `${formatPower(Math.abs(mw))} ${direction}`}
-                </tspan>
-              </text>
-            </g>
-          );
-        })}
-        {/* Above the links, so a dot under a line can still be reached. Smallest last, so it wins an overlap. */}
-        {stations.map((station) => (
-          <circle
-            key={station.name}
-            className="station-target"
-            cx={station.x}
-            cy={station.y}
-            r={Math.max(stationRadius(station.capacityMw), HIT_RADIUS)}
-            tabIndex={0}
-            role="img"
-            aria-label={`${station.name}, ${SOURCES[station.fuel].label}, ${formatPower(station.capacityMw)}`}
-            onPointerEnter={() => setActive(station)}
-            onPointerLeave={() => setActive((current) => (current === station ? null : current))}
-            onFocus={() => setActive(station)}
-            onBlur={() => setActive((current) => (current === station ? null : current))}
-          />
-        ))}
-        {active && <StationLabel station={active} mw={outputMw.get(active.id) ?? null} />}
-      </svg>
+            );
+          })}
+          {/* Above everything drawn, so a mark under a line can still be reached. */}
+          {[...stationMarkers, ...cutMarkers].map((marker) => (
+            <circle
+              key={marker.key}
+              className="map-target"
+              cx={marker.x}
+              cy={marker.y}
+              r={Math.max(marker.radius, HIT_RADIUS) * s}
+              tabIndex={0}
+              role="img"
+              aria-label={`${marker.title}, ${marker.detail}`}
+              {...hover(marker)}
+            />
+          ))}
+          {active && <MarkerLabel marker={active} s={s} viewBox={viewBox} />}
+        </svg>
+        <div className="zoom" role="group" aria-label="Zoom the map">
+          <button type="button" aria-label="Zoom in" disabled={view.zoom >= MAX_ZOOM} onClick={() => moveTo({ ...view, zoom: view.zoom * 2 })}>
+            +
+          </button>
+          <button type="button" aria-label="Zoom out" disabled={view.zoom <= 1} onClick={() => moveTo({ ...view, zoom: view.zoom / 2 })}>
+            −
+          </button>
+          {cutsView && (
+            <button type="button" className="wide" onClick={() => moveTo(cutsView)}>
+              Power cuts
+            </button>
+          )}
+          <button type="button" className="wide" disabled={view.zoom === 1} onClick={() => moveTo(WHOLE_MAP)}>
+            Reset
+          </button>
+        </div>
+      </div>
       <figcaption>
+        <span className="key-item">
+          <span className="swatch cut" /> Unplanned cut
+        </span>
+        <span className="key-item">
+          <span className="swatch cut planned" /> Planned work
+        </span>
         <span className="key-item">
           <span className="key in" /> Importing
         </span>
@@ -147,13 +294,18 @@ export function GridMap({
           <span className="key out" /> Exporting
         </span>
         <span className="caption-note">
-          Dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more. Point at one for its name and what it plans to be producing now.
-          Dashes move the way the power flows; thicker lines carry more.
+          Round dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more.
+          Point at any mark for details. Dashes move the way the power flows; thicker lines carry more.
+          Zoom in, then drag to move the map.
+        </span>
+        <span className="caption-note">
+          Power cuts are shown for {outages.operators.map((operator) => `${operator.name} (${operator.area})`).join(", ")} only.
+          The rest of Britain is not covered yet, so no mark there does not mean no cuts.
         </span>
       </figcaption>
       <details className="stations">
         <summary>
-          List the {stations.length} power stations {hidden.size > 0 ? "shown" : "on the map"}
+          List the {stations.length} power stations {STATION_FUELS.some((fuel) => hidden.has(fuel)) ? "shown" : "on the map"}
         </summary>
         <table>
           <thead>
@@ -188,23 +340,21 @@ export function GridMap({
 /** Roughly how wide one character of the 13px label is; SVG cannot size a box to its text. */
 const LABEL_CHAR_WIDTH = 7.2;
 
-/** A station's name and size on a plate beside its dot, on whichever side has room. */
-function StationLabel({ station, mw }: { station: Station; mw: number | null }) {
-  const making =
-    mw === null ? "" : mw < 0 ? `pumping ${formatPower(-mw)} · ` : `${formatPower(mw)} of `;
-  const detail = `${SOURCES[station.fuel].label} · ${making}${formatPower(station.capacityMw)}`;
-  const width = Math.max(station.name.length, detail.length) * LABEL_CHAR_WIDTH + 16;
-  const gap = stationRadius(station.capacityMw) + 6;
-  const onLeft = station.x + gap + width > map.width;
-  const left = onLeft ? station.x - gap - width : station.x + gap;
-  const top = Math.min(Math.max(station.y - 20, 2), map.height - 42);
+/** A mark's name and details on a plate beside it, on whichever side has room in the visible map. */
+function MarkerLabel({ marker, s, viewBox }: { marker: Marker; s: number; viewBox: number[] }) {
+  const [left, top, viewWidth, viewHeight] = viewBox as [number, number, number, number];
+  const width = (Math.max(marker.title.length, marker.detail.length) * LABEL_CHAR_WIDTH + 16) * s;
+  const gap = (marker.radius + 6) * s;
+  const onLeft = marker.x + gap + width > left + viewWidth;
+  const x = onLeft ? marker.x - gap - width : marker.x + gap;
+  const y = Math.min(Math.max(marker.y - 20 * s, top + 2 * s), top + viewHeight - 42 * s);
   return (
-    <g className="station-label">
-      <rect x={left} y={top} width={width} height={40} rx={4} />
-      <text x={left + 8} y={top + 16}>
-        <tspan className="place">{station.name}</tspan>
-        <tspan className="amount" x={left + 8} dy="1.25em">
-          {detail}
+    <g className="map-label">
+      <rect x={x} y={y} width={width} height={40 * s} rx={4 * s} />
+      <text x={x + 8 * s} y={y + 16 * s}>
+        <tspan className="place">{marker.title}</tspan>
+        <tspan className="amount" x={x + 8 * s} dy="1.25em">
+          {marker.detail}
         </tspan>
       </text>
     </g>

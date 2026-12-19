@@ -17,8 +17,10 @@ export interface PlacedNode extends FlowNode {
 /** Shares below this are folded into one "smaller" node, so labels have room. */
 const SMALL_SHARE = 0.02;
 /** Room a label needs, and the space between neighbouring nodes. */
-const MIN_SLOT = 18;
-const GAP = 6;
+const MIN_SLOT = 16;
+const GAP = 4;
+/** Height a node needs on average for the big ones to still look big. */
+const ROOM_PER_NODE = 30;
 
 /** Keep the big nodes, largest first, and add the rest up into one. */
 export function foldSmall(nodes: FlowNode[], smaller: Omit<FlowNode, "mw">): FlowNode[] {
@@ -30,6 +32,19 @@ export function foldSmall(nodes: FlowNode[], smaller: Omit<FlowNode, "mw">): Flo
   if (rest.length === 1) return [...big, rest[0]!];
   const restMw = rest.reduce((sum, node) => sum + node.mw, 0);
   return restMw > 0 ? [...big, { ...smaller, mw: restMw }] : big;
+}
+
+/**
+ * When there is not the height for every node, add the smallest ones into
+ * the "smaller" node (which is kept last) until what is left fits.
+ */
+export function capNodes(nodes: FlowNode[], height: number, smaller: Omit<FlowNode, "mw">): FlowNode[] {
+  const max = Math.max(Math.floor(height / ROOM_PER_NODE), 3);
+  if (nodes.length <= max) return nodes;
+  const named = nodes.filter((node) => node.key !== smaller.key).sort((a, b) => b.mw - a.mw);
+  const kept = named.slice(0, max - 1);
+  const folded = nodes.reduce((sum, node) => sum + node.mw, 0) - kept.reduce((sum, node) => sum + node.mw, 0);
+  return [...kept, { ...smaller, mw: folded }];
 }
 
 const stackedHeight = (nodes: FlowNode[], scale: number) =>

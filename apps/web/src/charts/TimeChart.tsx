@@ -26,10 +26,14 @@ interface Props {
   valueTicks?: number[];
   /** Labels for the time axis. Clock hours are used when left out. */
   timeTicks?: { time: number; label: string }[];
+  /** Pixels tall. */
+  height?: number;
+  /** Leave the legend out where the series are named beside the chart already. */
+  legend?: boolean;
   ariaLabel: string;
 }
 
-const HEIGHT = 220;
+const DEFAULT_HEIGHT = 220;
 const MARGIN = { top: 8, right: 8, bottom: 22, left: 44 };
 
 export function TimeChart({
@@ -41,6 +45,8 @@ export function TimeChart({
   totalLabel,
   valueTicks,
   timeTicks,
+  height: HEIGHT = DEFAULT_HEIGHT,
+  legend = true,
   ariaLabel,
 }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>(680);
@@ -88,7 +94,7 @@ export function TimeChart({
 
   return (
     <div className="chart" ref={ref}>
-      {series.length > 1 && (
+      {legend && series.length > 1 && (
         <ul className="legend">
           {series.map((s) => (
             <li key={s.key}>

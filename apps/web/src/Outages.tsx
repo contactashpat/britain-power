@@ -1,8 +1,9 @@
 import type { Outages as OutagesData } from "@britain-power/api-contract";
 import { useState } from "react";
+import { About } from "./About";
 import { formatMw, formatTime, formatWhen } from "./format";
 
-const ROWS_TO_START = 8;
+const ROWS_TO_START = 6;
 
 /**
  * Power cuts open right now, biggest first. Only some network operators are
@@ -19,16 +20,18 @@ export function Outages({ outages, asOf }: { outages: OutagesData; asOf: string 
   const coverage = outages.operators.map((operator) => `${operator.name} (${operator.area})`).join(", ");
 
   return (
-    <section>
+    <section className="card area-cuts">
       <div className="section-head">
         <h2>Power cuts right now</h2>
         {current.length > 0 && (
           <p className="headline-figure">
-            <strong>{formatMw(customers)}</strong> homes and businesses without power, in {cuts.length} cut
-            {cuts.length === 1 ? "" : "s"}
+            <strong>{formatMw(customers)}</strong> without power in {cuts.length} cut{cuts.length === 1 ? "" : "s"}
           </p>
         )}
       </div>
+      <div className="card-body">
+      {/* Always in view: without it an empty table would read as "no cuts in Britain". */}
+      <p className="coverage">{outages.operators.map((operator) => operator.name).join(", ")} area only</p>
       {quiet.map((operator) => (
         <p key={operator.id} className="note">
           {operator.name} {operator.observedAt
@@ -46,7 +49,7 @@ export function Outages({ outages, asOf }: { outages: OutagesData; asOf: string 
                 <th scope="col">Type</th>
                 <th scope="col" className="num">Without power</th>
                 <th scope="col" className="when">Since</th>
-                <th scope="col" className="when">Expected back</th>
+                <th scope="col" className="when back">Expected back</th>
               </tr>
             </thead>
             <tbody>
@@ -59,7 +62,7 @@ export function Outages({ outages, asOf }: { outages: OutagesData; asOf: string 
                   </td>
                   <td className="num">{formatMw(cut.customers)}</td>
                   <td className="when">{cut.startedAt ? formatWhen(cut.startedAt, asOf) : "Not given"}</td>
-                  <td className="when">
+                  <td className="when back">
                     {cut.estimatedRestoreAt ? formatWhen(cut.estimatedRestoreAt, asOf) : "No estimate yet"}
                   </td>
                 </tr>
@@ -73,11 +76,13 @@ export function Outages({ outages, asOf }: { outages: OutagesData; asOf: string 
           )}
         </>
       )}
-      <p className="note">
-        Covers {coverage} only; the rest of Britain isn't included yet. Areas are postcode districts.
+      <About>
+        Counts homes and businesses. Covers {coverage} only; the rest of Britain isn't included yet. Areas are
+        postcode districts.
         {current[0]?.observedAt && ` List as of ${formatTime(current[0].observedAt)}.`} Contains data from UK Power
         Networks, licensed CC BY 4.0.
-      </p>
+      </About>
+      </div>
     </section>
   );
 }

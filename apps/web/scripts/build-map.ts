@@ -24,7 +24,7 @@ const LINKS: Record<string, { from: [number, number]; to: [number, number]; labe
   Denmark: { from: [0.3, 53.3], to: [8.1, 55.55], label: { dx: 4, dy: -26, anchor: "end" } },
   Netherlands: { from: [0.8, 51.5], to: [4.0, 52.0], label: { dx: 0, dy: -30, anchor: "end" } },
   Belgium: { from: [1.4, 51.3], to: [3.1, 51.3], label: { dx: 10, dy: 22, anchor: "start" } },
-  France: { from: [-1.2, 50.8], to: [-0.4, 49.35], label: { dx: 12, dy: 0, anchor: "start" } },
+  France: { from: [-1.2, 50.8], to: [-0.4, 49.35], label: { dx: 12, dy: -14, anchor: "start" } },
   Ireland: { from: [-3.5, 53.3], to: [-6.1, 53.45], label: { dx: -10, dy: -4, anchor: "end" } },
   "Northern Ireland": { from: [-4.95, 55.0], to: [-5.9, 54.75], label: { dx: -10, dy: -22, anchor: "end" } },
 };

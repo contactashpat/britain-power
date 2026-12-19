@@ -1,15 +1,7 @@
-import type {
-  Frequency,
-  Outages as OutagesData,
-  GenerationHistory,
-  LatestGeneration,
-  LatestMarket,
-  MarketHistory,
-  StationOutput,
-  Status,
-} from "@britain-power/api-contract";
+import type { Frequency, LatestGeneration, LatestMarket, Status } from "@britain-power/api-contract";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { About } from "../About";
 import { formatGw, formatMw, formatPence, formatPercent, formatTime } from "../format";
 import { FlowChart } from "../charts/FlowChart";
 import { TimeChart } from "../charts/TimeChart";
@@ -19,8 +11,8 @@ import { Producers } from "../Producers";
 import { GridMap } from "../map/GridMap";
 import { isStale, warnings } from "../freshness";
 import { priceHistory, toPencePerKwh } from "../prices";
-import { getDashboard } from "../server/api";
-import { supplyFlow, supplyHistory, supplyMix } from "../sources";
+import { getDashboard, type Dashboard as DashboardData } from "../server/api";
+import { SMALLER_SOURCES, supplyFlow, supplyHistory, supplyMix } from "../sources";
 
 const REFRESH_INTERVAL_MS = 60_000;
 
@@ -37,7 +29,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const dashboard = Route.useLoaderData();
-  const { latest, market, generationHistory, marketHistory, asOf } = dashboard;
+  const { latest } = dashboard;
   return (
     <Shell>
       {warnings(dashboard).map((warning) => (
@@ -46,17 +38,7 @@ function Home() {
         </p>
       ))}
       {latest ? (
-        <>
-          <Dashboard
-            latest={latest}
-            market={market}
-            stations={dashboard.stations}
-            outages={dashboard.outages}
-            asOf={asOf}
-          />
-          <Balance frequency={dashboard.frequency} supplyMw={latest.totals.supplyMw} />
-          <History generation={generationHistory} market={marketHistory} />
-        </>
+        <Board dashboard={dashboard} latest={latest} />
       ) : (
         <p className="notice">No readings recorded yet. The first should arrive within a few minutes.</p>
       )}
@@ -83,7 +65,7 @@ const STATE_LABELS: Record<Status["services"][number]["state"], string> = {
 /** Which of the services behind the page are running. State is given in words, not colour alone. */
 function SystemStatus({ status }: { status: Status | null }) {
   return (
-    <section>
+    <section className="card">
       <h2>Behind the scenes</h2>
       {status ? (
         <ul className="services">
@@ -126,25 +108,171 @@ function AutoRefresh() {
   return null;
 }
 
-function Dashboard({
+/**
+ * The dashboard. On a wide screen the first screenful holds the headline
+ * figures, the flow of power, the map and the two live lists; the tables
+ * and slower-moving charts follow below for anyone who wants the detail.
+ */
+function Board({ dashboard, latest }: { dashboard: DashboardData; latest: LatestGeneration }) {
+  const { market, stations, outages, frequency, asOf } = dashboard;
+  const flow = supplyFlow(latest);
+  const mix = supplyMix(latest);
+  const supply = supplyHistory(dashboard.generationHistory);
+  const prices = priceHistory(dashboard.marketHistory);
+  const hasSolar = latest.fuels.some((f) => f.fuel === "solar");
+
+  return (
+    <>
+      <Headline latest={latest} market={market} frequency={frequency} asOf={asOf} />
+
+      <div className="board">
+        <section className="card area-flow">
+          <h2>Where the electricity is coming from</h2>
+          <FlowChart
+            sources={flow.sources}
+            uses={flow.uses}
+            middleLabel={`Britain ${formatGw(latest.totals.supplyMw + latest.totals.exportMw)} GW`}
+            smaller={SMALLER_SOURCES}
+            ariaLabel="Diagram of power flowing from each source, through Britain's grid, to use in Britain and export; figures are in the table of sources further down"
+          />
+          <About>
+            Large power stations and wind farms are metered, and imports are added.{" "}
+            {hasSolar
+              ? "Solar is an estimate from Sheffield Solar, about half an hour behind, because most panels sit on rooftops where the grid can't meter them."
+              : "No recent solar estimate is available, so solar is left out for now."}{" "}
+            Other small local generators aren't counted.
+          </About>
+        </section>
+
+        <section className="card area-map">
+          <h2>Power stations, power cuts and undersea links</h2>
+          <GridMap interconnectors={latest.interconnectors} stations={stations} outages={outages} asOf={asOf} />
+        </section>
+
+        <div className="area-side">
+          <Producers output={stations} />
+          <Outages outages={outages} asOf={asOf} />
+        </div>
+
+        <section className="card area-mix">
+          <h2>Last 24 hours, GW</h2>
+          <TimeChart
+            times={supply.times}
+            series={supply.series}
+            stacked
+            height={132}
+            legend={false}
+            formatValue={(megawatts) => `${formatGw(megawatts)} GW`}
+            formatTick={(megawatts) => String(megawatts / 1000)}
+            totalLabel="Total"
+            ariaLabel="Stacked area chart of supply by source over the last 24 hours, in the same colours as the diagram above"
+          />
+        </section>
+      </div>
+
+      <h2 className="detail-heading">More detail</h2>
+      <div className="detail">
+        <section className="card">
+          <h2>Price of electricity, pence per kWh</h2>
+          <TimeChart
+            times={prices.times}
+            series={prices.series}
+            formatValue={(pence) => `${formatPence(pence)}p`}
+            formatTick={(pence) => String(pence)}
+            ariaLabel="Line chart of the wholesale and household price of electricity over the last 24 hours"
+          />
+          {prices.series.length > 1 && (
+            <p className="note">
+              Household is Octopus Agile in London, VAT included. It follows the wholesale price,
+              with network charges and taxes on top.
+            </p>
+          )}
+        </section>
+        <section className="card">
+          <h2>Carbon intensity, g per kWh</h2>
+          <TimeChart
+            times={dashboard.marketHistory.carbon.map((point) => Date.parse(point.periodStart))}
+            series={[
+              {
+                key: "carbon",
+                label: "Carbon",
+                color: "#338ced",
+                values: dashboard.marketHistory.carbon.map((c) => c.gramsPerKwh),
+              },
+            ]}
+            formatValue={(grams) => String(Math.round(grams))}
+            ariaLabel="Line chart of carbon intensity over the last 24 hours"
+          />
+        </section>
+        <Balance frequency={frequency} supplyMw={latest.totals.supplyMw} />
+        <section className="card">
+          <h2>Sources</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Source</th>
+                <th scope="col" className="num">Share</th>
+                <th scope="col" className="num">GW</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mix.map((source) => (
+                <tr key={source.key}>
+                  <th scope="row">
+                    <span className="swatch" style={{ background: source.color }} />
+                    {source.label}
+                  </th>
+                  <td className="num">{formatPercent(source.share)}%</td>
+                  <td className="num">{formatGw(source.mw)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+        <section className="card">
+          <h2>Undersea links</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Link</th>
+                <th scope="col">To</th>
+                <th scope="col">Direction</th>
+                <th scope="col" className="num">MW</th>
+              </tr>
+            </thead>
+            <tbody>
+              {latest.interconnectors.map((link) => (
+                <tr key={link.id}>
+                  <th scope="row">{link.name}</th>
+                  <td>{link.country}</td>
+                  <td>{link.mw > 0 ? "Importing" : link.mw < 0 ? "Exporting" : "Idle"}</td>
+                  <td className="num">{formatMw(Math.abs(link.mw))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </>
+  );
+}
+
+/** The sentence and the row of figures that answer "what is happening right now?". */
+function Headline({
   latest,
   market,
-  stations,
-  outages,
+  frequency,
   asOf,
 }: {
   latest: LatestGeneration;
   market: LatestMarket;
-  stations: StationOutput;
-  outages: OutagesData;
+  frequency: Frequency;
   asOf: string;
 }) {
-  const flow = supplyFlow(latest);
   const { price, carbon, household } = market;
-  const hasSolar = latest.fuels.some((f) => f.fuel === "solar");
-  const mix = supplyMix(latest);
-  const biggest = mix[0];
+  const biggest = supplyMix(latest)[0];
   const net = latest.totals.importMw - latest.totals.exportMw;
+  const hz = frequency.points.at(-1)?.hz;
 
   return (
     <>
@@ -168,10 +296,10 @@ function Dashboard({
             )}
             .
           </>
-        )}
-      </p>
-      <p className="updated">
-        Reading from {formatTime(latest.measuredAt)} · checks for a new one every minute
+        )}{" "}
+        <span className="updated">
+          Reading from {formatTime(latest.measuredAt)} · checks for a new one every minute
+        </span>
       </p>
 
       <dl className="tiles">
@@ -193,72 +321,10 @@ function Dashboard({
             unit="g/kWh"
           />
         )}
+        {hz !== undefined && (
+          <Tile label={`Frequency · ${describeFrequency(hz).toLowerCase()}`} value={hz.toFixed(2)} unit="Hz" />
+        )}
       </dl>
-
-      <section>
-        <h2>Where the electricity is coming from</h2>
-        <FlowChart
-          sources={flow.sources}
-          uses={flow.uses}
-          middleLabel={`Great Britain · ${formatGw(latest.totals.supplyMw + latest.totals.exportMw)} GW`}
-          ariaLabel="Diagram of power flowing from each source, through Britain's grid, to use in Britain and export; figures are in the table below"
-        />
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Source</th>
-              <th scope="col" className="num">Share</th>
-              <th scope="col" className="num">GW</th>
-            </tr>
-          </thead>
-          <tbody>
-            {mix.map((source) => (
-              <tr key={source.key}>
-                <th scope="row">
-                  <span className="swatch" style={{ background: source.color }} />
-                  {source.label}
-                </th>
-                <td className="num">{formatPercent(source.share)}%</td>
-                <td className="num">{formatGw(source.mw)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="note">
-          Large power stations and wind farms are metered, and imports are added.{" "}
-          {hasSolar
-            ? "Solar is an estimate from Sheffield Solar, about half an hour behind, because most panels sit on rooftops where the grid can't meter them."
-            : "No recent solar estimate is available, so solar is left out for now."}{" "}
-          Other small local generators aren't counted.
-        </p>
-      </section>
-
-      <section>
-        <h2>Power stations, power cuts and undersea links</h2>
-        <GridMap interconnectors={latest.interconnectors} stations={stations} outages={outages} asOf={asOf} />
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Link</th>
-              <th scope="col">To</th>
-              <th scope="col">Direction</th>
-              <th scope="col" className="num">MW</th>
-            </tr>
-          </thead>
-          <tbody>
-            {latest.interconnectors.map((link) => (
-              <tr key={link.id}>
-                <th scope="row">{link.name}</th>
-                <td>{link.country}</td>
-                <td>{link.mw > 0 ? "Importing" : link.mw < 0 ? "Exporting" : "Idle"}</td>
-                <td className="num">{formatMw(Math.abs(link.mw))}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      <Outages outages={outages} asOf={asOf} />
-      <Producers output={stations} />
     </>
   );
 }
@@ -270,7 +336,7 @@ function Balance({ frequency, supplyMw }: { frequency: Frequency; supplyMw: numb
   if (!latest || points.length < 2) return null;
   const times = points.map((point) => Date.parse(point.measuredAt));
   return (
-    <section>
+    <section className="card">
       <h2>Is supply keeping up with demand?</h2>
       <p className="headline-figure">
         <strong>{latest.hz.toFixed(3)} Hz</strong> {describeFrequency(latest.hz)} · Britain is using{" "}
@@ -291,54 +357,6 @@ function Balance({ frequency, supplyMw }: { frequency: Frequency; supplyMw: numb
         control room keeps it between 49.8 and 50.2.
       </p>
     </section>
-  );
-}
-
-function History({ generation, market }: { generation: GenerationHistory; market: MarketHistory }) {
-  const supply = supplyHistory(generation);
-  const prices = priceHistory(market);
-  return (
-    <>
-      <section>
-        <h2>Where the electricity came from, last 24 hours, GW</h2>
-        <TimeChart
-          times={supply.times}
-          series={supply.series}
-          stacked
-          formatValue={(megawatts) => `${formatGw(megawatts)} GW`}
-          formatTick={(megawatts) => String(megawatts / 1000)}
-          totalLabel="Total"
-          ariaLabel="Stacked area chart of supply by source over the last 24 hours"
-        />
-      </section>
-      <div className="pair">
-        <section>
-          <h2>Price of electricity, pence per kWh</h2>
-          <TimeChart
-            times={prices.times}
-            series={prices.series}
-            formatValue={(pence) => `${formatPence(pence)}p`}
-            formatTick={(pence) => String(pence)}
-            ariaLabel="Line chart of the wholesale and household price of electricity over the last 24 hours"
-          />
-          {prices.series.length > 1 && (
-            <p className="note">
-              Household is Octopus Agile in London, VAT included. It follows the wholesale price,
-              with network charges and taxes on top.
-            </p>
-          )}
-        </section>
-        <section>
-          <h2>Carbon intensity, g per kWh</h2>
-          <TimeChart
-            times={market.carbon.map((point) => Date.parse(point.periodStart))}
-            series={[{ key: "carbon", label: "Carbon", color: "#338ced", values: market.carbon.map((c) => c.gramsPerKwh) }]}
-            formatValue={(grams) => String(Math.round(grams))}
-            ariaLabel="Line chart of carbon intensity over the last 24 hours"
-          />
-        </section>
-      </div>
-    </>
   );
 }
 

@@ -1,6 +1,8 @@
 import type { LatestGeneration, Outages, StationOutput } from "@britain-power/api-contract";
 import { useRef, useState } from "react";
+import { About } from "../About";
 import { formatMw, formatPower, formatWhen } from "../format";
+import { useSize } from "../charts/useWidth";
 import { SOURCES, type SourceKey } from "../sources";
 import map from "./map-data.json";
 import { project } from "./project";
@@ -31,7 +33,7 @@ const STATION_FUELS = (["wind", "gas", "nuclear", "biomass", "pumpedStorage"] as
 
 /** A dot's area, not its width, grows with what it stands for. */
 const stationRadius = (capacityMw: number) => 2 + Math.sqrt(capacityMw) / 9;
-const outageRadius = (customers: number) => Math.min(3 + Math.sqrt(customers) / 4, 9);
+const outageRadius = (customers: number) => Math.min(2.5 + Math.sqrt(customers) / 4, 8);
 
 /** Dots are small, so the area that responds to the pointer is at least this big. */
 const HIT_RADIUS = 9;
@@ -89,8 +91,14 @@ export function GridMap({
     setView(clampView(next, map.width, map.height));
     setActive(null);
   };
-  // One over the zoom: multiply a size by this to keep it constant on screen.
-  const s = 1 / view.zoom;
+  // The map is fitted inside its frame, so whichever side is tighter sets how
+  // many map units one screen pixel covers. Multiply a size by `s` and it
+  // stays that many pixels on screen, at any zoom and any size of frame.
+  const [frame, frameSize] = useSize<HTMLDivElement>({ width: map.width, height: map.height });
+  const fit = Math.max(map.width / frameSize.width, map.height / frameSize.height);
+  const s = fit / view.zoom;
+  // On a small map, marks drawn at full size would crowd each other out, so they shrink a little with it.
+  const markScale = Math.min(Math.max(1 / fit, 0.7), 1);
   const viewBox = [
     view.x - map.width / view.zoom / 2,
     view.y - map.height / view.zoom / 2,
@@ -109,7 +117,9 @@ export function GridMap({
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     const from = drag.current;
     if (!from || from.pointer !== event.pointerId || !svg.current) return;
-    const perPixel = map.width / from.view.zoom / svg.current.getBoundingClientRect().width;
+    // The map is fitted inside its frame, so whichever side is tighter sets the scale.
+    const box = svg.current.getBoundingClientRect();
+    const perPixel = Math.max(map.width / box.width, map.height / box.height) / from.view.zoom;
     moveTo({
       zoom: from.view.zoom,
       x: from.view.x - (event.clientX - from.x) * perPixel,
@@ -128,7 +138,7 @@ export function GridMap({
       key: station.id,
       x: station.x,
       y: station.y,
-      radius: stationRadius(station.capacityMw),
+      radius: stationRadius(station.capacityMw) * markScale,
       color: SOURCES[station.fuel].color,
       title: station.name,
       detail: `${SOURCES[station.fuel].label} · ${making}${formatPower(station.capacityMw)}`,
@@ -144,7 +154,7 @@ export function GridMap({
       key: `${outage.operator}:${outage.id}`,
       x,
       y,
-      radius: outageRadius(outage.customers),
+      radius: outageRadius(outage.customers) * markScale,
       kind: outage.kind,
       title: `${outage.area ?? "Power cut"} · ${formatMw(outage.customers)} without power`,
       detail: `${outage.kind === "planned" ? "Planned work" : "Unplanned cut"}${since}`,
@@ -182,7 +192,7 @@ export function GridMap({
           </button>
         )}
       </div>
-      <div className="map-frame">
+      <div className="map-frame" ref={frame}>
         <svg
           ref={svg}
           viewBox={viewBox.join(" ")}
@@ -219,7 +229,7 @@ export function GridMap({
                 <path
                   className="flow"
                   d={`M${start[0]},${start[1]}L${end[0]},${end[1]}`}
-                  strokeWidth={direction === "idle" ? 1 : 2 + Math.min(Math.abs(mw) / 500, 4)}
+                  strokeWidth={direction === "idle" ? 1 : 1.5 + Math.min(Math.abs(mw) / 700, 3)}
                 />
                 <circle cx={from[0]} cy={from[1]} r={3 * s} />
                 <circle cx={to[0]} cy={to[1]} r={3 * s} />
@@ -287,22 +297,21 @@ export function GridMap({
         <span className="key-item">
           <span className="swatch cut planned" /> Planned work
         </span>
+        <span className="key-item">(cuts: {outages.operators.map((operator) => operator.name).join(", ")} area only)</span>
         <span className="key-item">
           <span className="key in" /> Importing
         </span>
         <span className="key-item">
           <span className="key out" /> Exporting
         </span>
-        <span className="caption-note">
-          Round dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more.
-          Point at any mark for details. Dashes move the way the power flows; thicker lines carry more.
-          Zoom in, then drag to move the map.
-        </span>
-        <span className="caption-note">
-          Power cuts are shown for {outages.operators.map((operator) => `${operator.name} (${operator.area})`).join(", ")} only.
-          The rest of Britain is not covered yet, so no mark there does not mean no cuts.
-        </span>
       </figcaption>
+      <About label="About this map">
+        Round dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more.
+        Point at any mark for details. Dashes move the way the power flows; thicker lines carry more.
+        Zoom in, then drag to move the map. Power cuts are shown for{" "}
+        {outages.operators.map((operator) => `${operator.name} (${operator.area})`).join(", ")} only. The rest
+        of Britain is not covered yet, so no mark there does not mean no cuts.
+      </About>
       <details className="stations">
         <summary>
           List the {stations.length} power stations {STATION_FUELS.some((fuel) => hidden.has(fuel)) ? "shown" : "on the map"}

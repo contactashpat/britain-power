@@ -19,34 +19,42 @@ body {
 }
 
 main {
-  max-width: 760px;
+  max-width: 1680px;
   margin: 0 auto;
-  padding: 32px 20px 64px;
+  padding: 14px 16px 48px;
 }
 
 h1 {
-  margin: 0 0 12px;
-  font-size: clamp(28px, 6vw, 40px);
+  margin: 0 0 4px;
+  font-size: clamp(22px, 2.4vw, 28px);
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
 h2 {
-  margin: 0 0 16px;
-  font-size: 18px;
+  margin: 0 0 10px;
+  font-size: 15px;
 }
 
 .summary {
   margin: 0;
-  font-size: 18px;
-  max-width: 34em;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.summary strong {
+  color: var(--text);
 }
 
 .updated,
 .note {
   margin: 8px 0 0;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 13px;
+}
+
+.summary .updated {
+  white-space: nowrap;
 }
 
 .notice {
@@ -59,43 +67,172 @@ h2 {
 .tiles {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin: 24px 0;
+  gap: 10px;
+  margin: 10px 0;
 }
 
 .tile {
-  flex: 1 1 200px;
+  flex: 1 1 150px;
+  padding: 8px 14px;
 }
 
 .tile,
-section {
+.card {
   background: var(--surface);
   border-radius: 8px;
-  padding: 16px;
 }
 
-section {
-  margin-top: 12px;
-  padding: 20px;
+/* A card is a column: a heading, then a body that takes what height is left. */
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px;
+  container-type: inline-size;
+}
+
+/* Where a card has a fixed height, a long list scrolls inside it rather than stretching the page. */
+.card-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .tile dt {
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tile dd {
   margin: 0;
-  font-size: 32px;
+  font-size: 24px;
   font-weight: 600;
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
 
 .unit {
   margin-left: 4px;
   color: var(--text-secondary);
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 400;
+}
+
+/* ---- The board ---- */
+
+/* Small screens: one column, each card as tall as its contents. */
+.board,
+.area-side,
+.detail {
+  display: grid;
+  gap: 10px;
+}
+
+.board,
+.area-side {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.detail {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+}
+
+.detail-heading {
+  margin: 28px 0 10px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.area-flow .flowchart {
+  height: 380px;
+}
+
+.map-frame {
+  aspect-ratio: 720 / 599;
+}
+
+/*
+ * Wide screens: everything that matters in one screenful. The middle row
+ * takes whatever height is left after the title, the tiles and the strip of
+ * history, within limits that keep the charts readable.
+ */
+@media (min-width: 1180px) {
+  .board {
+    --low: 196px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: clamp(330px, calc(100vh - var(--low) - 190px), 620px) var(--low);
+  }
+
+  .area-flow {
+    grid-area: 1 / 1;
+  }
+
+  .area-mix {
+    grid-area: 2 / 1;
+  }
+
+  .area-map {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .area-side {
+    grid-area: 1 / 3 / 3 / 4;
+    grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .area-flow .flowchart {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .area-map .map {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .area-map .map-frame {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+}
+
+/* ---- Small print, folded away ---- */
+
+.about,
+.stations {
+  margin-top: 6px;
+}
+
+.about summary,
+.stations summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.about .note {
+  margin-top: 4px;
+}
+
+.coverage {
+  margin: 0 0 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
 /* The 2px gap lets the surface show between segments, so neighbours never touch. */
@@ -294,15 +431,20 @@ thead th {
 .map {
   --importing: #d28e05;
   --exporting: #cfcfcf;
-  margin: 0 0 16px;
+  margin: 0;
+}
+
+/* The frame's shape is set by the layout; the map is fitted inside it, on the same dark ground. */
+.map-frame {
+  border-radius: 6px;
+  background: #101010;
+  overflow: hidden;
 }
 
 .map svg {
   display: block;
   width: 100%;
-  height: auto;
-  border-radius: 6px;
-  background: #101010;
+  height: 100%;
 }
 
 .neighbours {
@@ -352,7 +494,7 @@ thead th {
 
 /* The halo keeps labels readable where they cross a coastline. */
 .link text {
-  font-size: calc(13px * var(--s, 1));
+  font-size: calc(12px * var(--s, 1));
   paint-order: stroke;
   stroke: #101010;
   stroke-width: calc(3px * var(--s, 1));
@@ -381,12 +523,6 @@ thead th {
   }
 }
 
-/* The map scales down with the screen, so its text is scaled back up. */
-@media (max-width: 520px) {
-  .link text {
-    font-size: calc(22px * var(--s, 1));
-  }
-}
 
 .map figcaption {
   display: flex;
@@ -455,39 +591,29 @@ thead th {
   stroke: var(--hairline);
 }
 
-.stations summary {
-  cursor: pointer;
-  color: var(--text-secondary);
-  font-size: 14px;
-}
-
 .stations[open] summary {
   margin-bottom: 8px;
-}
-
-.stations {
-  margin-top: 12px;
 }
 
 /* One row of on/off buttons above the map. */
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
 .filters button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 3px 10px;
   border: 1px solid var(--hairline);
   border-radius: 999px;
   background: #262626;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -634,8 +760,9 @@ thead th {
 }
 
 .headline-figure {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: var(--text-secondary);
+  font-size: 13px;
 }
 
 .headline-figure strong {
@@ -712,9 +839,16 @@ thead th {
 }
 
 /* On a phone the bar goes: the two numbers beside it say the same thing. */
-@media (max-width: 560px) {
-  .producers .bar-cell,
-  .producers .type {
+/* In a narrow card the type and capacity go; the bar's colour and length still say both. */
+@container (max-width: 520px) {
+  .producers .type,
+  .producers .cap {
+    display: none;
+  }
+}
+
+@container (max-width: 340px) {
+  .producers .bar-cell {
     display: none;
   }
 }
@@ -818,7 +952,13 @@ thead th {
   margin-right: 8px;
 }
 
-@media (max-width: 560px) {
+@container (max-width: 520px) {
+  .cuts .back {
+    display: none;
+  }
+}
+
+@container (max-width: 340px) {
   .cuts .when {
     display: none;
   }
@@ -827,4 +967,49 @@ thead th {
 /* Room between a right-aligned number and the left-aligned time after it. */
 .cuts .when {
   padding-left: 24px;
+}
+
+/* ---- Dense tables inside the board ---- */
+
+.card th,
+.card td {
+  padding: 5px 0;
+}
+
+.card table {
+  font-size: 14px;
+}
+
+.headline-figure strong {
+  font-size: 16px;
+}
+
+.tabs button {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.more,
+.zoom {
+  font-size: 12px;
+}
+
+.services {
+  margin-bottom: 0;
+}
+
+main > .card {
+  margin-top: 10px;
+}
+
+.flowchart.narrow text {
+  font-size: 12px;
+}
+
+.flowchart.narrow .flow-title {
+  font-size: 12px;
+}
+
+.flowchart.tight text {
+  font-size: 11px;
 }

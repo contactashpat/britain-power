@@ -1,6 +1,6 @@
 import { formatGw, formatPercent } from "../format";
-import { layoutFlow, type FlowNode, type PlacedNode } from "./flow";
-import { useWidth } from "./useWidth";
+import { capNodes, layoutFlow, type FlowNode, type PlacedNode } from "./flow";
+import { useSize } from "./useWidth";
 
 interface Props {
   /** Where the power comes from, top to bottom. */
@@ -8,10 +8,13 @@ interface Props {
   /** Where it goes, top to bottom. Must add up to the same total as `sources`. */
   uses: FlowNode[];
   middleLabel: string;
+  /** The node that small sources are added into when the diagram is short of height. */
+  smaller: Omit<FlowNode, "mw">;
   ariaLabel: string;
 }
 
-const HEIGHT = 380;
+/** Shorter than this and the labels collide. */
+const MIN_HEIGHT = 260;
 const TOP = 24;
 const BAR = 12;
 
@@ -20,15 +23,20 @@ const BAR = 12;
  * Every ribbon is as thick as the power it carries. Each node is labelled
  * with its share, so nothing depends on telling the colours apart.
  */
-export function FlowChart({ sources, uses, middleLabel, ariaLabel }: Props) {
-  const [ref, width] = useWidth<HTMLDivElement>(680);
+export function FlowChart({ sources, uses, middleLabel, smaller, ariaLabel }: Props) {
+  // The diagram takes the height its card has to give.
+  const [ref, size] = useSize<HTMLDivElement>({ width: 680, height: 380 });
+  const width = size.width;
+  const HEIGHT = Math.max(size.height, MIN_HEIGHT);
   const narrow = width < 520;
   // Room for the labels on each side.
-  const leftBar = narrow ? 118 : 190;
-  const rightBar = width - (narrow ? 124 : 190) - BAR;
+  const tight = width < 400;
+  const leftBar = tight ? 122 : narrow ? 136 : 190;
+  const rightBar = width - (tight ? 116 : narrow ? 148 : 190) - BAR;
   const middleBar = (leftBar + rightBar) / 2;
 
-  const layout = layoutFlow(sources, uses, HEIGHT - TOP - 4);
+  const room = HEIGHT - TOP - 4;
+  const layout = layoutFlow(capNodes(sources, room, smaller), uses, room);
   const share = (node: FlowNode) => `${formatPercent(node.mw / layout.total)}%`;
 
   /** A ribbon between a node's bar and its slice of the middle bar. */
@@ -41,7 +49,7 @@ export function FlowChart({ sources, uses, middleLabel, ariaLabel }: Props) {
 
   if (layout.total <= 0) return null;
   return (
-    <div className="chart flowchart" ref={ref}>
+    <div className={`chart flowchart${narrow ? " narrow" : ""}${tight ? " tight" : ""}`} ref={ref}>
       <svg width={width} height={HEIGHT} role="img" aria-label={ariaLabel}>
         {layout.sources.map((node) => (
           <g key={node.key} className="flowchart-node">

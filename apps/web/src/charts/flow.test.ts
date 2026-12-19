@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foldSmall, layoutFlow, type FlowNode } from "./flow";
+import { capNodes, foldSmall, layoutFlow, type FlowNode } from "./flow";
 
 const node = (key: string, mw: number): FlowNode => ({ key, label: key, color: "#fff", mw });
 const smaller = { key: "smaller", label: "Smaller sources", color: "#888" };
@@ -43,5 +43,22 @@ describe("layoutFlow", () => {
   it("draws each node in proportion to its power", () => {
     const [wind, gas] = layout.sources;
     expect(wind!.height / gas!.height).toBeCloseTo(600 / 380, 5);
+  });
+});
+
+describe("capNodes", () => {
+  const nodes = [node("a", 50), node("b", 30), node("c", 10), node("d", 6), node("smaller", 4)];
+
+  it("leaves the nodes alone when there is room", () => {
+    expect(capNodes(nodes, 400, smaller)).toBe(nodes);
+  });
+
+  it("adds the smallest into the smaller node, keeping the total", () => {
+    const capped = capNodes(nodes, 90, smaller);
+    expect(capped.map((n) => [n.key, n.mw])).toEqual([
+      ["a", 50],
+      ["b", 30],
+      ["smaller", 20],
+    ]);
   });
 });

@@ -101,6 +101,8 @@ export function supplyHistory(history: GenerationHistory) {
 }
 
 const EXPORT_COLOR = "#cfcfcf";
+/** Where the flow diagram puts sources too small to label one by one. */
+export const SMALLER_SOURCES = { key: "other", label: "Smaller sources", color: SOURCES.other.color };
 
 /**
  * The same supply as `supplyMix`, shaped for a flow diagram: imports are
@@ -123,7 +125,7 @@ export function supplyFlow(latest: LatestGeneration): { sources: FlowNode[]; use
         .filter(([, mw]) => mw > 0)
         .map(([country, mw]) => ({ key: `from ${country}`, label: `From ${country}`, color: SOURCES.imports.color, mw })),
     ],
-    { key: "other", label: "Smaller sources", color: SOURCES.other.color },
+    SMALLER_SOURCES,
   );
   const total = sources.reduce((sum, node) => sum + node.mw, 0);
   const exports = countries

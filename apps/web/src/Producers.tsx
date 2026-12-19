@@ -1,6 +1,7 @@
 import type { StationOutput } from "@britain-power/api-contract";
 import type { Fuel } from "@britain-power/events";
 import { useState } from "react";
+import { About } from "./About";
 import { formatGw, formatMw, formatTime } from "./format";
 import { SOURCES, SOURCE_BY_FUEL } from "./sources";
 
@@ -13,7 +14,7 @@ const GROUPS: { key: string; label: string; fuels: Fuel[] | null }[] = [
   { key: "biomass", label: "Biomass", fuels: ["biomass"] },
   { key: "water", label: "Hydro & storage", fuels: ["hydro", "pumpedStorage"] },
 ];
-const ROWS_TO_START = 10;
+const ROWS_TO_START = 8;
 
 /**
  * What each large station plans to be producing now, against the most it
@@ -30,18 +31,17 @@ export function Producers({ output }: { output: StationOutput }) {
   const producing = output.stations.reduce((sum, station) => sum + Math.max(station.mw ?? 0, 0), 0);
 
   return (
-    <section>
+    <section className="card area-producers">
       <div className="section-head">
         <h2>Biggest producers right now</h2>
         {output.measuredAt && (
           <p className="headline-figure">
-            <strong>{formatGw(producing)} GW</strong> planned from {output.stations.length} large stations and
-            wind farms
+            <strong>{formatGw(producing)} GW</strong> planned from {output.stations.length} large stations
           </p>
         )}
       </div>
       {output.measuredAt ? (
-        <>
+        <div className="card-body">
           <div className="tabs" role="group" aria-label="Show stations of this type">
             {GROUPS.map((g) => (
               <button
@@ -64,7 +64,7 @@ export function Producers({ output }: { output: StationOutput }) {
                 <th scope="col" className="type">Type</th>
                 <th scope="col" className="bar-cell">Output against capacity</th>
                 <th scope="col" className="num">MW</th>
-                <th scope="col" className="num">Capacity</th>
+                <th scope="col" className="num cap">Capacity</th>
               </tr>
             </thead>
             <tbody>
@@ -90,7 +90,7 @@ export function Producers({ output }: { output: StationOutput }) {
                           ? `Pumping ${formatMw(-station.mw)}`
                           : formatMw(station.mw)}
                     </td>
-                    <td className="num">{formatMw(station.capacityMw)}</td>
+                    <td className="num cap">{formatMw(station.capacityMw)}</td>
                   </tr>
                 );
               })}
@@ -101,12 +101,12 @@ export function Producers({ output }: { output: StationOutput }) {
               {showAll ? `Show the top ${ROWS_TO_START}` : `Show all ${matching.length}`}
             </button>
           )}
-          <p className="note">
+          <About>
             Stations of 300 MW or more, as of {formatTime(output.measuredAt)}. These are the plans operators
             give the grid for each half-hour, not meter readings: for wind farms they are forecasts, and
             last-minute instructions from the control room aren't included.
-          </p>
-        </>
+          </About>
+        </div>
       ) : (
         <p className="note">No station readings yet. The first should arrive within a few minutes.</p>
       )}

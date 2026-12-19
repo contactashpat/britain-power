@@ -1,12 +1,12 @@
 import type { LatestGeneration, Outages, StationOutput } from "@britain-power/api-contract";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { About } from "../About";
 import { formatMw, formatPower, formatWhen } from "../format";
 import { useSize } from "../charts/useWidth";
 import { SOURCES, type SourceKey } from "../sources";
 import map from "./map-data.json";
 import { project } from "./project";
-import { clampView, MAX_ZOOM, viewAround, type View } from "./view";
+import { clampView, MAX_ZOOM, viewAround, zoomAbout, type View } from "./view";
 
 type Point = [number, number];
 interface LinkGeometry {
@@ -106,29 +106,97 @@ export function GridMap({
     map.height / view.zoom,
   ];
 
-  // Dragging moves the map. Positions are tracked in map units per screen pixel.
   const svg = useRef<SVGSVGElement>(null);
-  const drag = useRef<{ pointer: number; x: number; y: number; view: View } | null>(null);
+  /** Where a screen position falls in the visible map, as fractions across and down it. */
+  const fractionAt = (clientX: number, clientY: number): [number, number] => {
+    const box = svg.current!.getBoundingClientRect();
+    // The map is fitted inside its frame and centred, so one side may have a margin.
+    const pixelsPerUnit = Math.min(box.width / map.width, box.height / map.height);
+    const [drawnWidth, drawnHeight] = [map.width * pixelsPerUnit, map.height * pixelsPerUnit];
+    return [
+      (clientX - box.left - (box.width - drawnWidth) / 2) / drawnWidth,
+      (clientY - box.top - (box.height - drawnHeight) / 2) / drawnHeight,
+    ];
+  };
+
+  // One finger or the mouse drags the map once it is zoomed in; two fingers pinch to zoom.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<
+    | { kind: "drag"; x: number; y: number; view: View }
+    | { kind: "pinch"; distance: number; fx: number; fy: number; view: View }
+    | null
+  >(null);
+  const fingers = () => [...pointers.current.values()];
+  const spread = () => {
+    const [a, b] = fingers();
+    return Math.hypot(a!.x - b!.x, a!.y - b!.y);
+  };
   const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (view.zoom === 1 || event.button !== 0) return;
-    drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, view };
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 2) {
+      const [a, b] = fingers();
+      const [fx, fy] = fractionAt((a!.x + b!.x) / 2, (a!.y + b!.y) / 2);
+      gesture.current = { kind: "pinch", distance: spread(), fx, fy, view };
+    } else if (pointers.current.size === 1 && view.zoom > 1) {
+      gesture.current = { kind: "drag", x: event.clientX, y: event.clientY, view };
+    } else {
+      return;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    const from = drag.current;
-    if (!from || from.pointer !== event.pointerId || !svg.current) return;
-    // The map is fitted inside its frame, so whichever side is tighter sets the scale.
-    const box = svg.current.getBoundingClientRect();
-    const perPixel = Math.max(map.width / box.width, map.height / box.height) / from.view.zoom;
-    moveTo({
-      zoom: from.view.zoom,
-      x: from.view.x - (event.clientX - from.x) * perPixel,
-      y: from.view.y - (event.clientY - from.y) * perPixel,
-    });
+    if (!pointers.current.has(event.pointerId) || !svg.current) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const from = gesture.current;
+    if (from?.kind === "pinch" && pointers.current.size === 2) {
+      const zoom = (from.view.zoom * spread()) / from.distance;
+      moveTo(zoomAbout(from.view, zoom, from.fx, from.fy, map.width, map.height));
+    } else if (from?.kind === "drag" && pointers.current.size === 1) {
+      const box = svg.current.getBoundingClientRect();
+      const perPixel = Math.max(map.width / box.width, map.height / box.height) / from.view.zoom;
+      moveTo({
+        zoom: from.view.zoom,
+        x: from.view.x - (event.clientX - from.x) * perPixel,
+        y: from.view.y - (event.clientY - from.y) * perPixel,
+      });
+    }
   };
-  const endDrag = () => {
-    drag.current = null;
+  const onPointerEnd = (event: React.PointerEvent<SVGSVGElement>) => {
+    pointers.current.delete(event.pointerId);
+    gesture.current = null;
   };
+
+  // The wheel zooms about the pointer, but only with Ctrl or ⌘ held, so that
+  // scrolling the page with the pointer over the map still scrolls the page.
+  // A trackpad pinch arrives as a wheel event with Ctrl set, so it just works.
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    const element = svg.current;
+    if (!element) return;
+    let hideHint: ReturnType<typeof setTimeout> | undefined;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) {
+        setHint(true);
+        clearTimeout(hideHint);
+        hideHint = setTimeout(() => setHint(false), 1500);
+        return;
+      }
+      event.preventDefault();
+      setHint(false);
+      const [fx, fy] = fractionAt(event.clientX, event.clientY);
+      // Pinch deltas are small and wheel notches large; this makes both feel even.
+      const factor = Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.01));
+      setView((current) => zoomAbout(current, current.zoom * factor, fx, fy, map.width, map.height));
+      setActive(null);
+    };
+    // Not passive, so the browser's own page zoom can be held off.
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      element.removeEventListener("wheel", onWheel);
+      clearTimeout(hideHint);
+    };
+  }, []);
 
   const stations = STATIONS.filter((station) => !hidden.has(station.fuel));
   const stationMarkers: (Marker & { color: string })[] = stations.map((station) => {
@@ -202,8 +270,8 @@ export function GridMap({
           aria-label="Map of Britain's largest power stations, of power cuts, and of power flowing between Britain and its neighbours; all are listed in the tables below"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
         >
           <path className="neighbours" d={map.neighbours} />
           <path className="britain" d={map.britain} />
@@ -273,6 +341,11 @@ export function GridMap({
           ))}
           {active && <MarkerLabel marker={active} s={s} viewBox={viewBox} />}
         </svg>
+        {hint && (
+          <p className="zoom-hint" role="status">
+            Hold Ctrl or ⌘ and scroll to zoom
+          </p>
+        )}
         <div className="zoom" role="group" aria-label="Zoom the map">
           <button type="button" aria-label="Zoom in" disabled={view.zoom >= MAX_ZOOM} onClick={() => moveTo({ ...view, zoom: view.zoom * 2 })}>
             +
@@ -308,7 +381,7 @@ export function GridMap({
       <About label="About this map">
         Round dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more.
         Point at any mark for details. Dashes move the way the power flows; thicker lines carry more.
-        Zoom in, then drag to move the map. Power cuts are shown for{" "}
+        Zoom with the buttons, by pinching, or by scrolling with Ctrl or ⌘ held; then drag to move the map. Power cuts are shown for{" "}
         {outages.operators.map((operator) => `${operator.name} (${operator.area})`).join(", ")} only. The rest
         of Britain is not covered yet, so no mark there does not mean no cuts.
       </About>

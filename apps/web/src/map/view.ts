@@ -29,3 +29,19 @@ export function viewAround(points: [number, number][], width: number, height: nu
   const zoom = Math.min(width / ((maxX - minX) * MARGIN || 1), height / ((maxY - minY) * MARGIN || 1));
   return clampView({ zoom, x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, width, height);
 }
+
+/**
+ * Zoom to `zoom` while keeping still the map point that sits at (fx, fy) of
+ * the way across and down the visible window: the point under the pointer,
+ * or between two fingers.
+ */
+export function zoomAbout(view: View, zoom: number, fx: number, fy: number, width: number, height: number): View {
+  const next = Math.min(Math.max(zoom, 1), MAX_ZOOM);
+  const anchorX = view.x + ((fx - 0.5) * width) / view.zoom;
+  const anchorY = view.y + ((fy - 0.5) * height) / view.zoom;
+  return clampView(
+    { zoom: next, x: anchorX - ((fx - 0.5) * width) / next, y: anchorY - ((fy - 0.5) * height) / next },
+    width,
+    height,
+  );
+}

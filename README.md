@@ -77,6 +77,16 @@ cp deploy/env.example .env      # set POSTGRES_PASSWORD, and SITE_ADDRESS to you
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-With `SITE_ADDRESS` set to a domain whose DNS points at the server, Caddy obtains and renews the certificate itself. To update, `git pull` and run the last command again. To try the stack on your own machine without clashing with development, use `HTTP_PORT=8080 HTTPS_PORT=8443`.
+With `SITE_ADDRESS` set to a domain whose DNS points at the server, Caddy obtains and renews the certificate itself. To update, `git pull` and run the last command again. To run the same stack on your own machine without clashing with development, add `HTTP_PORT=8080` and `HTTPS_PORT=8443` to `.env`, then:
+
+```sh
+pnpm prod:up      # build and start; the page is at http://localhost:8080
+pnpm prod:logs    # follow the logs
+pnpm prod:down    # stop; recorded data is kept
+```
+
+To show it to someone else, `pnpm prod:share` opens a temporary public address (a Cloudflare quick tunnel, which needs `cloudflared` installed but no account) and prints it. The address lasts until you press Ctrl+C and is different each time.
+
+While it is stopped nothing is recorded. On the next start the readers fetch about the last 24 hours again.
 
 Every push runs typecheck, tests and the image builds in GitHub Actions (`.github/workflows/ci.yml`).

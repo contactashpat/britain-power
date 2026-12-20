@@ -9,6 +9,10 @@
   "scripts": {
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down",
+    "prod:up": "docker compose -f docker-compose.prod.yml up -d --build --wait",
+    "prod:down": "docker compose -f docker-compose.prod.yml down",
+    "prod:logs": "docker compose -f docker-compose.prod.yml logs -f --tail 50",
+    "prod:share": "cloudflared tunnel --url http://localhost:8080",
     "dev": "pnpm -r --parallel dev",
     "events:tail": "node scripts/tail-events.ts",
     "typecheck": "pnpm -r typecheck && tsc -p scripts",

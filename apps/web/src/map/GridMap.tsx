@@ -6,6 +6,8 @@ import { useSize } from "../charts/useWidth";
 import { SOURCES, type SourceKey } from "../sources";
 import map from "./map-data.json";
 import { project } from "./project";
+import { Turbine, TurbineIcon } from "./Turbine";
+import { turnSeconds } from "./spin";
 import { clampView, MAX_ZOOM, viewAround, zoomAbout, type View } from "./view";
 
 type Point = [number, number];
@@ -33,6 +35,8 @@ const STATION_FUELS = (["wind", "gas", "nuclear", "biomass", "pumpedStorage"] as
 
 /** A dot's area, not its width, grows with what it stands for. */
 const stationRadius = (capacityMw: number) => 2 + Math.sqrt(capacityMw) / 9;
+/** A turbine is mostly empty space, so its blades reach further than a dot of the same weight. */
+const TURBINE_SCALE = 2.2;
 const outageRadius = (customers: number) => Math.min(2.5 + Math.sqrt(customers) / 4, 8);
 
 /** Dots are small, so the area that responds to the pointer is at least this big. */
@@ -49,6 +53,12 @@ interface Marker {
   radius: number;
   title: string;
   detail: string;
+}
+
+interface StationMarker extends Marker {
+  color: string;
+  /** For a wind farm: seconds per turn of its blades, `null` when still. Not set for other stations. */
+  turn?: number | null;
 }
 
 /**
@@ -199,7 +209,7 @@ export function GridMap({
   }, []);
 
   const stations = STATIONS.filter((station) => !hidden.has(station.fuel));
-  const stationMarkers: (Marker & { color: string })[] = stations.map((station) => {
+  const stationMarkers: StationMarker[] = stations.map((station) => {
     const mw = outputMw.get(station.id) ?? null;
     const making = mw === null ? "" : mw < 0 ? `pumping ${formatPower(-mw)} · ` : `${formatPower(mw)} of `;
     return {
@@ -210,6 +220,7 @@ export function GridMap({
       color: SOURCES[station.fuel].color,
       title: station.name,
       detail: `${SOURCES[station.fuel].label} · ${making}${formatPower(station.capacityMw)}`,
+      ...(station.fuel === "wind" && { turn: turnSeconds(mw, station.capacityMw) }),
     };
   });
 
@@ -249,7 +260,7 @@ export function GridMap({
         )}
         {STATION_FUELS.map((fuel) => (
           <button key={fuel} type="button" aria-pressed={!hidden.has(fuel)} onClick={() => toggle(fuel)}>
-            <span className="swatch round" style={{ background: SOURCES[fuel].color }} />
+            {fuel === "wind" ? <TurbineIcon /> : <span className="swatch round" style={{ background: SOURCES[fuel].color }} />}
             {SOURCES[fuel].label}
             <span className="count">{STATIONS.filter((station) => station.fuel === fuel).length}</span>
           </button>
@@ -275,16 +286,28 @@ export function GridMap({
         >
           <path className="neighbours" d={map.neighbours} />
           <path className="britain" d={map.britain} />
-          {stationMarkers.map((marker) => (
-            <circle
-              key={marker.key}
-              className={`station${marker.key === active?.key ? " active" : ""}`}
-              cx={marker.x}
-              cy={marker.y}
-              r={marker.radius * s}
-              fill={marker.color}
-            />
-          ))}
+          {stationMarkers.map((marker, index) =>
+            marker.turn !== undefined ? (
+              <Turbine
+                key={marker.key}
+                x={marker.x}
+                y={marker.y}
+                size={marker.radius * TURBINE_SCALE * s}
+                turn={marker.turn}
+                phase={(index * 0.37) % 1}
+                active={marker.key === active?.key}
+              />
+            ) : (
+              <circle
+                key={marker.key}
+                className={`station${marker.key === active?.key ? " active" : ""}`}
+                cx={marker.x}
+                cy={marker.y}
+                r={marker.radius * s}
+                fill={marker.color}
+              />
+            ),
+          )}
           {Object.entries(LINKS).map(([country, { from, to, label }]) => {
             const mw = mwByCountry.get(country);
             if (mw === undefined) return null;
@@ -370,6 +393,16 @@ export function GridMap({
         <span className="key-item">
           <span className="swatch cut planned" /> Planned work
         </span>
+        {!hidden.has("wind") && (
+          <>
+            <span className="key-item">
+              <TurbineIcon /> Wind farm, turning faster the more it makes
+            </span>
+            <span className="key-item">
+              <TurbineIcon still /> Not generating
+            </span>
+          </>
+        )}
         <span className="key-item">(cuts: {outages.operators.map((operator) => operator.name).join(", ")} area only)</span>
         <span className="key-item">
           <span className="key in" /> Importing

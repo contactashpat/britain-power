@@ -644,6 +644,31 @@ thead th {
   color: #8a8a8a;
 }
 
+/* The smaller farms sit back, so the stations with live readings stand out over them. */
+.farms g {
+  color: #7d8a87;
+  cursor: pointer;
+}
+
+.farms g:hover {
+  color: var(--text);
+}
+
+.farms path {
+  fill: currentColor;
+}
+
+/* Unseen: gives the pointer something bigger than three thin blades to land on. */
+.farms circle {
+  fill: transparent;
+}
+
+.map .turbine-icon.small {
+  width: 10px;
+  height: 12px;
+  color: #7d8a87;
+}
+
 .station.active {
   stroke: var(--text);
   stroke-width: 2;

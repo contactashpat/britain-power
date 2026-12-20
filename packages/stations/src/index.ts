@@ -1,5 +1,6 @@
 import type { Fuel } from "@britain-power/events";
 import list from "./stations.json" with { type: "json" };
+import windFarms from "./wind-farms.json" with { type: "json" };
 
 /**
  * Britain's largest power stations and wind farms, 300 MW and above:
@@ -25,3 +26,19 @@ export interface Station {
 }
 
 export const STATIONS = list as Station[];
+
+/**
+ * Every other working wind farm in Great Britain, mostly too small to report
+ * its output to the grid one by one. Built by scripts/build-wind-farms.ts
+ * from the government's Renewable Energy Planning Database, which contains
+ * public sector information licensed under the Open Government Licence v3.0.
+ */
+export interface WindFarm {
+  name: string;
+  capacityMw: number;
+  lon: number;
+  lat: number;
+  offshore?: boolean;
+}
+
+export const WIND_FARMS = windFarms as WindFarm[];

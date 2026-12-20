@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { geoCentroid, geoConicConformal, geoGraticule, geoPath } from "d3-geo";
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
-import { STATIONS } from "@britain-power/stations";
+import { STATIONS, WIND_FARMS } from "@britain-power/stations";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 
@@ -104,8 +104,15 @@ const data = {
       if (x < 0 || x > WIDTH || y < 0 || y > height) throw new Error(`${name} is outside the map`);
       return { id, name, fuel, capacityMw, x, y };
     }),
+  // Smallest last, as for stations. One or two may fall off the edge of the map; those are left out.
+  windFarms: WIND_FARMS.map(({ name, capacityMw, lon, lat }) => {
+    const [x, y] = round(projection([lon, lat]));
+    return { name, capacityMw, x, y };
+  }).filter(({ x, y }) => x >= 0 && x <= WIDTH && y >= 0 && y <= height),
 };
 
 const out = new URL("../src/map/map-data.json", import.meta.url);
 writeFileSync(out, `${JSON.stringify(data)}\n`);
-console.log(`map ${WIDTH}x${height}, ${Math.round(JSON.stringify(data).length / 1024)} KB`);
+console.log(
+  `map ${WIDTH}x${height}, ${data.windFarms.length} of ${WIND_FARMS.length} smaller wind farms, ${Math.round(JSON.stringify(data).length / 1024)} KB`,
+);

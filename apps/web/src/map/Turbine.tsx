@@ -35,9 +35,9 @@ export function Turbine({ x, y, size, turn, phase, active }: Props) {
 }
 
 /** The same turbine, small and still, for buttons and the key. */
-export function TurbineIcon({ still = false }: { still?: boolean }) {
+export function TurbineIcon({ still = false, small = false }: { still?: boolean; small?: boolean }) {
   return (
-    <svg className={`turbine-icon${still ? " still" : ""}`} viewBox="-1.1 -1.1 2.2 2.6" aria-hidden="true">
+    <svg className={`turbine-icon${still ? " still" : ""}${small ? " small" : ""}`} viewBox="-1.1 -1.1 2.2 2.6" aria-hidden="true">
       <line className="mast" x1={0} y1={0} x2={0} y2={1.35} />
       {[0, 120, 240].map((angle) => (
         <path key={angle} d={BLADE} transform={`rotate(${angle + 20})`} />
@@ -45,3 +45,18 @@ export function TurbineIcon({ still = false }: { still?: boolean }) {
     </svg>
   );
 }
+
+/** Three blades and a mast as one outline, for drawing hundreds at once. */
+export const TURBINE_OUTLINE = [
+  ...[20, 140, 260].map((angle) => {
+    const [sin, cos] = [Math.sin((angle * Math.PI) / 180), Math.cos((angle * Math.PI) / 180)];
+    const points = [
+      [0, 0],
+      [-0.15, -0.3],
+      [0, -1],
+      [0.15, -0.3],
+    ].map(([x, y]) => `${(x! * cos - y! * sin).toFixed(3)},${(x! * sin + y! * cos).toFixed(3)}`);
+    return `M${points.join("L")}Z`;
+  }),
+  "M-0.06,0L0.06,0L0.06,1.35L-0.06,1.35Z",
+].join("");

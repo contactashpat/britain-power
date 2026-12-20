@@ -1,12 +1,12 @@
 import type { LatestGeneration, Outages, StationOutput } from "@britain-power/api-contract";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { About } from "../About";
 import { formatMw, formatPower, formatWhen } from "../format";
 import { useSize } from "../charts/useWidth";
 import { SOURCES, type SourceKey } from "../sources";
 import map from "./map-data.json";
 import { project } from "./project";
-import { Turbine, TurbineIcon } from "./Turbine";
+import { Turbine, TURBINE_OUTLINE, TurbineIcon } from "./Turbine";
 import { turnSeconds } from "./spin";
 import { clampView, MAX_ZOOM, viewAround, zoomAbout, type View } from "./view";
 
@@ -28,6 +28,15 @@ export interface Station {
 }
 /** Britain's largest power stations and wind farms, biggest first. */
 export const STATIONS = map.stations as Station[];
+/** Every other working wind farm: too small to report its output one by one, so drawn without a reading. */
+const WIND_FARMS = map.windFarms.map((farm, index): Marker => ({
+  key: `farm-${index}`,
+  x: farm.x,
+  y: farm.y,
+  radius: 2.6 + Math.sqrt(farm.capacityMw) / 4,
+  title: farm.name,
+  detail: `Wind · ${formatPower(farm.capacityMw)} · no live reading`,
+}));
 /** The kinds of station on the map, in the order the buttons list them. */
 const STATION_FUELS = (["wind", "gas", "nuclear", "biomass", "pumpedStorage"] as const).filter((fuel) =>
   STATIONS.some((station) => station.fuel === fuel),
@@ -62,7 +71,7 @@ interface StationMarker extends Marker {
 }
 
 /**
- * Britain and its neighbours, with a dot per large power station, a mark per
+ * Britain and its neighbours, with a mark per power station and wind farm, one per
  * power cut and one line per connected country. The buttons above choose
  * what is shown; the map can be zoomed and dragged. Marks keep their size on
  * screen as the map zooms, so zooming in pulls a cluster apart. All links to
@@ -241,6 +250,9 @@ export function GridMap({
   });
   const cutsView = viewAround(cutMarkers.map((cut) => [cut.x, cut.y]), map.width, map.height);
 
+  const hoverFarm = useCallback((marker: Marker | null) => {
+    setActive((current) => marker ?? (current?.key.startsWith("farm-") ? null : current));
+  }, []);
   const hover = (marker: Marker) => ({
     onPointerEnter: () => setActive(marker),
     onPointerLeave: () => setActive((current) => (current?.key === marker.key ? null : current)),
@@ -262,7 +274,9 @@ export function GridMap({
           <button key={fuel} type="button" aria-pressed={!hidden.has(fuel)} onClick={() => toggle(fuel)}>
             {fuel === "wind" ? <TurbineIcon /> : <span className="swatch round" style={{ background: SOURCES[fuel].color }} />}
             {SOURCES[fuel].label}
-            <span className="count">{STATIONS.filter((station) => station.fuel === fuel).length}</span>
+            <span className="count">
+              {(STATIONS.filter((station) => station.fuel === fuel).length + (fuel === "wind" ? WIND_FARMS.length : 0)).toLocaleString("en-GB")}
+            </span>
           </button>
         ))}
         {hidden.size > 0 && (
@@ -276,7 +290,13 @@ export function GridMap({
           ref={svg}
           viewBox={viewBox.join(" ")}
           className={view.zoom > 1 ? "draggable" : undefined}
-          style={{ "--s": s } as React.CSSProperties}
+          style={
+            {
+              "--s": s,
+              // Small farms are packed tight on the whole map, so they start small and grow a little as zooming makes room.
+              "--farm": markScale * view.zoom ** 0.4,
+            } as React.CSSProperties
+          }
           role="img"
           aria-label="Map of Britain's largest power stations, of power cuts, and of power flowing between Britain and its neighbours; all are listed in the tables below"
           onPointerDown={onPointerDown}
@@ -286,13 +306,14 @@ export function GridMap({
         >
           <path className="neighbours" d={map.neighbours} />
           <path className="britain" d={map.britain} />
+          {!hidden.has("wind") && <WindFarms onHover={hoverFarm} />}
           {stationMarkers.map((marker, index) =>
             marker.turn !== undefined ? (
               <Turbine
                 key={marker.key}
                 x={marker.x}
                 y={marker.y}
-                size={marker.radius * TURBINE_SCALE * s}
+                size={marker.radius * TURBINE_SCALE * s * view.zoom ** 0.4}
                 turn={marker.turn}
                 phase={(index * 0.37) % 1}
                 active={marker.key === active?.key}
@@ -401,6 +422,9 @@ export function GridMap({
             <span className="key-item">
               <TurbineIcon still /> Not generating
             </span>
+            <span className="key-item">
+              <TurbineIcon small /> Smaller wind farm, no live reading
+            </span>
           </>
         )}
         <span className="key-item">(cuts: {outages.operators.map((operator) => operator.name).join(", ")} area only)</span>
@@ -412,7 +436,10 @@ export function GridMap({
         </span>
       </figcaption>
       <About label="About this map">
-        Round dots are power stations and wind farms of 300 MW or more; a bigger dot can produce more.
+        Round dots are power stations of 300 MW or more; a bigger dot can produce more. Wind farms of
+        that size are turbines that turn with their planned output. The small grey turbines are every
+        other working wind farm in Great Britain, from the government's Renewable Energy Planning
+        Database (Open Government Licence v3.0); they don't report output one by one, so they stand still.
         Point at any mark for details. Dashes move the way the power flows; thicker lines carry more.
         Zoom with the buttons, by pinching, or by scrolling with Ctrl or ⌘ held; then drag to move the map. Power cuts are shown for{" "}
         {outages.operators.map((operator) => `${operator.name} (${operator.area})`).join(", ")} only. The rest
@@ -456,6 +483,34 @@ export function GridMap({
 const LABEL_CHAR_WIDTH = 7.2;
 
 /** A mark's name and details on a plate beside it, on whichever side has room in the visible map. */
+/**
+ * The smaller wind farms. There are hundreds, so they are drawn once and
+ * left alone: their size follows the zoom through CSS, and one pair of
+ * listeners on the group serves them all.
+ */
+const WindFarms = memo(function WindFarms({ onHover }: { onHover: (marker: Marker | null) => void }) {
+  const farmAt = (event: React.PointerEvent) => {
+    const index = (event.target as Element).closest<SVGGElement>("[data-farm]")?.dataset.farm;
+    return index === undefined ? null : (WIND_FARMS[Number(index)] ?? null);
+  };
+  return (
+    <g className="farms" onPointerOver={(event) => onHover(farmAt(event))} onPointerOut={() => onHover(null)}>
+      {WIND_FARMS.map((farm, index) => (
+        <g
+          key={farm.key}
+          data-farm={index}
+          style={{
+            transform: `translate(${farm.x}px, ${farm.y}px) scale(calc(var(--s) * var(--farm) * ${farm.radius.toFixed(2)}))`,
+          }}
+        >
+          <circle r={1.1} />
+          <path d={TURBINE_OUTLINE} />
+        </g>
+      ))}
+    </g>
+  );
+});
+
 function MarkerLabel({ marker, s, viewBox }: { marker: Marker; s: number; viewBox: number[] }) {
   const [left, top, viewWidth, viewHeight] = viewBox as [number, number, number, number];
   const width = (Math.max(marker.title.length, marker.detail.length) * LABEL_CHAR_WIDTH + 16) * s;

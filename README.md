@@ -38,7 +38,7 @@ Elexon, NESO, Octopus ───poll──▶ ingest-market ──────mar
 | `services/api` | Read-only HTTP API on port 4000: `/v1/generation/latest`, `/v1/generation/history`, `/v1/generation/stations`, `/v1/grid/frequency` (`?minutes=`, default 60), `/v1/outages`, `/v1/market/latest`, `/v1/market/history` (history takes `?hours=`, default 24), and `/v1/status`. |
 | `apps/web` | TanStack Start page on port 3000, laid out as a one-screen dashboard on wide screens and a single column on narrow ones. Its server calls the API; the browser never does. The map outline and power station positions are generated ahead of time by `pnpm --filter @britain-power/web build:map`; the station list comes from `packages/stations`. |
 | `packages/events` | The bus contract: every event's name, subject and schema. |
-| `packages/stations` | Reference data: Britain's large power stations, with their positions, capacities and Elexon unit codes. Curated by hand in `src/stations.json`. |
+| `packages/stations` | Reference data: Britain's large power stations, with their positions, capacities and Elexon unit codes. Curated by hand in `src/stations.json`. Every other working wind farm is in `src/wind-farms.json`, built from the government's Renewable Energy Planning Database (Open Government Licence v3.0) by `scripts/build-wind-farms.ts`; rerun it with a newer download to refresh the list. |
 | `packages/api-contract` | The HTTP contract between `api` and `web`. |
 | `packages/service-kit` | What every service does the same way: connect, heartbeat, publish, consume, shut down cleanly. |
 | `docker-compose.yml` | NATS (4222, monitoring on 8222), Postgres with TimescaleDB (5432) and Jaeger (UI on 16686). |

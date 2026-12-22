@@ -1,4 +1,5 @@
 import type { Outage } from "@britain-power/events";
+import { fromLondonTime } from "@britain-power/service-kit";
 import { z } from "zod";
 
 /**
@@ -47,30 +48,6 @@ export async function fetchUkpnFaults(signal?: AbortSignal): Promise<UkpnRecord[
     if (records.length >= total_count || results.length === 0) return records;
   }
   throw new Error("UK Power Networks returned more pages of faults than expected");
-}
-
-const londonParts = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/London",
-  hourCycle: "h23",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-});
-
-/** A UK clock time with no zone, such as "2026-06-01T14:30:00", as an instant. Null if unreadable. */
-export function fromLondonTime(local: string | null): string | null {
-  if (!local) return null;
-  const asUtc = Date.parse(`${local.replace(/Z$/, "")}Z`);
-  if (Number.isNaN(asUtc)) return null;
-  // What London's clocks showed at that instant tells us how far ahead of UTC they were.
-  const shown = Object.fromEntries(londonParts.formatToParts(asUtc).map((part) => [part.type, part.value]));
-  const offset =
-    Date.UTC(+shown.year!, +shown.month! - 1, +shown.day!, +shown.hour!, +shown.minute!, +shown.second!) -
-    Math.floor(asUtc / 1000) * 1000;
-  return new Date(asUtc - offset).toISOString();
 }
 
 /** The first part of a list such as "N15 4, N17 9": enough to say where, without naming a street. */

@@ -66,6 +66,10 @@ services:
     <<: *backend
     build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-outages } }
 
+  ingest-gas:
+    <<: *backend
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-gas } }
+
   nats:
     image: nats:2-alpine
     restart: unless-stopped

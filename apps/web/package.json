@@ -13,6 +13,7 @@
   "dependencies": {
     "@britain-power/api-contract": "workspace:*",
     "@britain-power/events": "workspace:*",
+    "@britain-power/gas-network": "workspace:*",
     "@britain-power/stations": "workspace:*",
     "@hono/node-server": "^2.1.13",
     "@tanstack/react-router": "^1.171.0",

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { formatGw, formatPercent, formatTime } from "../format";
 import { AutoRefresh, Page, SystemStatus } from "../page";
 import { getOverview } from "../server/api";
+import { formatMcm, GAS_SOURCE_PHRASES, gasByGroup } from "../gas";
 import { supplyMix } from "../sources";
 import { SITE_NAME, SYSTEMS, type SystemPath } from "../systems";
 
@@ -23,6 +24,8 @@ interface Summary {
 function Home() {
   const overview = Route.useLoaderData();
   const { generation } = overview;
+  const gasFlows = overview.gas?.flows;
+  const biggestGas = gasFlows && gasByGroup(gasFlows)[0];
   const biggest = generation && supplyMix(generation)[0];
 
   const summaries: Record<SystemPath, Summary | null> = {
@@ -34,6 +37,16 @@ function Home() {
         : "being supplied",
       at: generation.measuredAt,
     },
+    "/gas": gasFlows
+      ? {
+          figure: formatMcm(gasFlows.supplyMcmPerDay),
+          unit: "million m³ a day",
+          line: biggestGas
+            ? `coming in; the biggest source is ${GAS_SOURCE_PHRASES[biggestGas.key]} at ${formatPercent(biggestGas.mcmPerDay / gasFlows.supplyMcmPerDay)}%`
+            : "coming in",
+          at: gasFlows.measuredAt,
+        }
+      : null,
   };
 
   return (

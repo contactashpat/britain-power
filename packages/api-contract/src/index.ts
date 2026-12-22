@@ -136,3 +136,59 @@ export const outagesSchema = z.object({
   outages: z.array(outageSchema.extend({ operator: z.string() })),
 });
 export type Outages = z.infer<typeof outagesSchema>;
+
+/**
+ * Gas. Rates are in millions of cubic metres a day ("mcm a day"), the unit
+ * the network is run in; linepack, the gas in the pipes, is a volume in mcm.
+ */
+const gasFlowsSchema = z.object({
+  measuredAt: z.iso.datetime(),
+  supplyMcmPerDay: z.number(),
+  demandMcmPerDay: z.number(),
+  linepackMcm: z.number(),
+  /** Where the gas is coming in. `group` says where it is from. */
+  entries: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      group: z.string(),
+      lon: z.number(),
+      lat: z.number(),
+      mcmPerDay: z.number(),
+    }),
+  ),
+  demand: z.object({
+    local: z.number(),
+    powerStations: z.number(),
+    industry: z.number(),
+    storage: z.number(),
+    exports: z.number(),
+  }),
+});
+
+export const gasLatestSchema = z.object({
+  /** Null while no reading has been recorded. */
+  flows: gasFlowsSchema.nullable(),
+  /** The once-a-day figures, each for the gas day it was last published for. */
+  price: z.object({ gasDay: z.iso.date(), pencePerKwh: z.number() }).nullable(),
+  storage: z.object({ gasDay: z.iso.date(), stockKwh: z.number(), spaceKwh: z.number() }).nullable(),
+  linepack: z.object({ gasDay: z.iso.date(), openingMcm: z.number(), predictedClosingMcm: z.number().nullable() }).nullable(),
+  /** True when the network operator has asked for more gas today. */
+  balancingNotice: z.boolean().nullable(),
+});
+export type GasLatest = z.infer<typeof gasLatestSchema>;
+
+export const gasHistorySchema = z.object({
+  hours: z.number().int().positive(),
+  /** Oldest first. `groups` is supply by where the gas is from, keyed by group. */
+  points: z.array(
+    z.object({
+      measuredAt: z.iso.datetime(),
+      supplyMcmPerDay: z.number(),
+      demandMcmPerDay: z.number(),
+      linepackMcm: z.number(),
+      groups: z.record(z.string(), z.number()),
+    }),
+  ),
+});
+export type GasHistory = z.infer<typeof gasHistorySchema>;

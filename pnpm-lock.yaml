@@ -32,6 +32,9 @@ importers:
       '@britain-power/events':
         specifier: workspace:*
         version: link:../../packages/events
+      '@britain-power/gas-network':
+        specifier: workspace:*
+        version: link:../../packages/gas-network
       '@britain-power/stations':
         specifier: workspace:*
         version: link:../../packages/stations
@@ -112,6 +115,8 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/gas-network: {}
+
   packages/service-kit:
     dependencies:
       '@britain-power/events':
@@ -156,6 +161,9 @@ importers:
       '@britain-power/events':
         specifier: workspace:*
         version: link:../../packages/events
+      '@britain-power/gas-network':
+        specifier: workspace:*
+        version: link:../../packages/gas-network
       '@britain-power/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
@@ -171,6 +179,21 @@ importers:
       postgres:
         specifier: ^4.3.0
         version: 4.3.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  services/ingest-gas:
+    dependencies:
+      '@britain-power/events':
+        specifier: workspace:*
+        version: link:../../packages/events
+      '@britain-power/gas-network':
+        specifier: workspace:*
+        version: link:../../packages/gas-network
+      '@britain-power/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
       zod:
         specifier: ^4.6.7
         version: 4.6.7

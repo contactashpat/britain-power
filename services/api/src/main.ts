@@ -1,5 +1,7 @@
 import {
   frequencySchema,
+  gasHistorySchema,
+  gasLatestSchema,
   generationHistorySchema,
   latestGenerationSchema,
   latestMarketSchema,
@@ -16,6 +18,8 @@ import { z } from "zod";
 import { watchServices } from "./status.ts";
 import {
   frequency,
+  gasHistory,
+  gasLatest,
   generationHistory,
   latestGeneration,
   latestMarket,
@@ -71,6 +75,13 @@ await runService("api", async (ctx) => {
   app.get("/v1/grid/frequency", async (c) => {
     const minutes = z.coerce.number().int().positive().catch(60).parse(c.req.query("minutes"));
     return c.json(frequencySchema.parse(await frequency(sql, minutes)));
+  });
+
+  app.get("/v1/gas/latest", async (c) => c.json(gasLatestSchema.parse(await gasLatest(sql))));
+
+  app.get("/v1/gas/history", async (c) => {
+    const hours = hoursSchema.parse(c.req.query("hours"));
+    return c.json(gasHistorySchema.parse(await gasHistory(sql, hours)));
   });
 
   app.get("/v1/outages", async (c) => c.json(outagesSchema.parse(await outages(sql))));

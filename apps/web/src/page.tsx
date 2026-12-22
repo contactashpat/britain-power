@@ -49,6 +49,7 @@ const SERVICE_LABELS: Record<string, string> = {
   "ingest-generation": "Fuel mix reader",
   "ingest-market": "Price and carbon reader",
   "ingest-outages": "Power cut reader",
+  "ingest-gas": "Gas reader",
   recorder: "Recorder",
   api: "Data service",
 };

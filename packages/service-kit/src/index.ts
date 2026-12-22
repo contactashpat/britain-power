@@ -10,6 +10,7 @@ import { consumeEvents, lastEvent, openEventStream, type Durable, type Log } fro
 import { currentTraceId, SpanKind, startTracing, traceHeaders, withSpan } from "./tracing.ts";
 
 export { pollEvery } from "./poll.ts";
+export { fromLondonTime } from "./time.ts";
 export { SpanKind, traceFrom, withSpan } from "./tracing.ts";
 export type { Log };
 

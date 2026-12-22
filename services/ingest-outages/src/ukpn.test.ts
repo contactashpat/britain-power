@@ -1,7 +1,8 @@
 import { outageSchema } from "@britain-power/events";
 import { describe, expect, it } from "vitest";
 import fixture from "./fixtures/ukpn-live-faults.json" with { type: "json" };
-import { fromLondonTime, toOutages, type UkpnRecord } from "./ukpn.ts";
+import { fromLondonTime } from "@britain-power/service-kit";
+import { toOutages, type UkpnRecord } from "./ukpn.ts";
 
 const record = (overrides: Partial<UkpnRecord>): UkpnRecord => ({
   incidentreference: "INCD-1",

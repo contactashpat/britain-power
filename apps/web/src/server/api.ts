@@ -1,5 +1,7 @@
 import {
   frequencySchema,
+  gasHistorySchema,
+  gasLatestSchema,
   generationHistorySchema,
   latestGenerationSchema,
   latestMarketSchema,
@@ -8,6 +10,8 @@ import {
   stationOutputSchema,
   statusSchema,
   type Frequency,
+  type GasHistory,
+  type GasLatest,
   type GenerationHistory,
   type LatestGeneration,
   type LatestMarket,
@@ -84,14 +88,37 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async (): 
 export interface Overview {
   /** Null when there is no reading, or the API can't be reached. */
   generation: LatestGeneration | null;
+  gas: GasLatest | null;
   status: Status | null;
 }
 
 /** The headline figure for each system, for the front page. A system that can't be read is left out, never an error. */
 export const getOverview = createServerFn({ method: "GET" }).handler(async (): Promise<Overview> => {
-  const [generation, status] = await Promise.all([
+  const [generation, gas, status] = await Promise.all([
+    get("/v1/generation/latest", latestGenerationSchema.nullable()).catch(() => null),
+    get("/v1/gas/latest", gasLatestSchema).catch(() => null),
+    get("/v1/status", statusSchema).catch(() => null),
+  ]);
+  return { generation, gas, status };
+});
+
+export interface GasPage {
+  asOf: string;
+  gas: GasLatest;
+  history: GasHistory;
+  /** For the link to electricity: how much power gas is making. Null when not known. */
+  generation: LatestGeneration | null;
+  status: Status | null;
+}
+
+/** Everything the gas page shows. Throws when the gas figures themselves can't be read. */
+export const getGas = createServerFn({ method: "GET" }).handler(async (): Promise<GasPage> => {
+  const asOf = new Date().toISOString();
+  const [gas, history, generation, status] = await Promise.all([
+    get("/v1/gas/latest", gasLatestSchema),
+    get("/v1/gas/history?hours=24", gasHistorySchema),
     get("/v1/generation/latest", latestGenerationSchema.nullable()).catch(() => null),
     get("/v1/status", statusSchema).catch(() => null),
   ]);
-  return { generation, status };
+  return { asOf, gas, history, generation, status };
 });

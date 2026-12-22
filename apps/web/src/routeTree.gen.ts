@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as GasRouteImport } from './routes/gas'
 import { Route as PowerRouteImport } from './routes/power'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GasRoute = GasRouteImport.update({
+  id: '/gas',
+  path: '/gas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PowerRoute = PowerRouteImport.update({
@@ -25,27 +31,31 @@ const PowerRoute = PowerRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/gas': typeof GasRoute
   '/power': typeof PowerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/gas': typeof GasRoute
   '/power': typeof PowerRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/gas': typeof GasRoute
   '/power': typeof PowerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/power'
+  fullPaths: '/' | '/gas' | '/power'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/power'
-  id: '__root__' | '/' | '/power'
+  to: '/' | '/gas' | '/power'
+  id: '__root__' | '/' | '/gas' | '/power'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  GasRoute: typeof GasRoute
   PowerRoute: typeof PowerRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gas': {
+      id: '/gas'
+      path: '/gas'
+      fullPath: '/gas'
+      preLoaderRoute: typeof GasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/power': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  GasRoute: GasRoute,
   PowerRoute: PowerRoute,
 }
 export const routeTree = rootRouteImport

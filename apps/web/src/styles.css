@@ -1234,3 +1234,80 @@ main > .card {
 .system:hover .go {
   color: var(--text);
 }
+
+/* ---- Gas ---- */
+
+.entry {
+  fill: var(--color);
+  stroke: #101010;
+  stroke-width: 1;
+}
+
+.entry.idle {
+  fill: #101010;
+  stroke: var(--color);
+  stroke-width: 1.5;
+}
+
+.entry.active {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.swatch.hollow {
+  background: none;
+  border: 1.5px solid var(--text-secondary);
+}
+
+.entries .swatch {
+  margin-right: 8px;
+}
+
+.entries .idle th,
+.entries .idle td {
+  color: var(--text-secondary);
+}
+
+.entries th[scope="row"] {
+  font-weight: 400;
+}
+
+/* A bar that is filled as far as the stores are full. */
+.meter {
+  height: 12px;
+  margin: 4px 0 8px;
+  border-radius: 6px;
+  background: linear-gradient(to right, #338ced calc(var(--fill) * 100%), #2c2c2c calc(var(--fill) * 100%));
+}
+
+.glossary {
+  margin: 0;
+  font-size: 14px;
+}
+
+.glossary dt {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.glossary dt:first-child {
+  margin-top: 0;
+}
+
+.glossary dd {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.emergency {
+  margin: 14px 0 0;
+  padding: 8px 12px;
+  border: 1px solid #6b2a2a;
+  border-radius: 6px;
+  background: #2a1616;
+  font-size: 14px;
+}
+
+.summary a {
+  color: inherit;
+}

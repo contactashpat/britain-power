@@ -1,5 +1,7 @@
 import {
   frequencyUpdated,
+  gasDailyUpdated,
+  gasFlowsUpdated,
   generationUpdated,
   marketCarbonUpdated,
   marketHouseholdUpdated,
@@ -90,6 +92,59 @@ await runService("recorder", async (ctx) => {
       await sql`
         insert into frequency_reading ${sql(rows)}
         on conflict (measured_at) do update set hz = excluded.hz`;
+    }),
+
+    ctx.consume(gasFlowsUpdated, async ({ data }) => {
+      const reading = {
+        measured_at: data.measuredAt,
+        supply: data.supplyMcmPerDay,
+        demand: data.demandMcmPerDay,
+        linepack: data.linepackMcm,
+        local: data.demand.local,
+        power_stations: data.demand.powerStations,
+        industry: data.demand.industry,
+        storage: data.demand.storage,
+        exports: data.demand.exports,
+      };
+      const entries = data.entries.map((e) => ({ measured_at: data.measuredAt, entry_id: e.id, mcm_per_day: e.mcmPerDay }));
+      await sql.begin(async (tx) => {
+        await tx`
+          insert into gas_flow_reading ${tx(reading)}
+          on conflict (measured_at) do update set
+            supply = excluded.supply, demand = excluded.demand, linepack = excluded.linepack,
+            local = excluded.local, power_stations = excluded.power_stations, industry = excluded.industry,
+            storage = excluded.storage, exports = excluded.exports`;
+        await tx`
+          insert into gas_entry_flow ${tx(entries)}
+          on conflict (measured_at, entry_id) do update set mcm_per_day = excluded.mcm_per_day`;
+      });
+    }),
+
+    ctx.consume(gasDailyUpdated, async ({ data }) => {
+      const row = {
+        observed_at: data.observedAt,
+        price_gas_day: data.price?.gasDay ?? null,
+        price_pence_per_kwh: data.price?.pencePerKwh ?? null,
+        storage_gas_day: data.storage?.gasDay ?? null,
+        storage_stock_kwh: data.storage?.stockKwh ?? null,
+        storage_space_kwh: data.storage?.spaceKwh ?? null,
+        linepack_gas_day: data.linepack?.gasDay ?? null,
+        linepack_opening: data.linepack?.openingMcm ?? null,
+        linepack_predicted_close: data.linepack?.predictedClosingMcm ?? null,
+        balancing_notice: data.balancingNotice,
+      };
+      // One row, replaced whole; an older event arriving late changes nothing.
+      await sql`
+        insert into gas_daily ${sql(row)}
+        on conflict (only_row) do update set
+          observed_at = excluded.observed_at,
+          price_gas_day = excluded.price_gas_day, price_pence_per_kwh = excluded.price_pence_per_kwh,
+          storage_gas_day = excluded.storage_gas_day, storage_stock_kwh = excluded.storage_stock_kwh,
+          storage_space_kwh = excluded.storage_space_kwh,
+          linepack_gas_day = excluded.linepack_gas_day, linepack_opening = excluded.linepack_opening,
+          linepack_predicted_close = excluded.linepack_predicted_close,
+          balancing_notice = excluded.balancing_notice
+        where excluded.observed_at >= gas_daily.observed_at`;
     }),
 
     ctx.consume(outagesUpdated, async ({ data }) => {

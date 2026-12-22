@@ -18,7 +18,9 @@ import {
   type NetworkOperator,
 } from "@britain-power/events";
 import { z } from "zod";
+import { GAS_ENTRY_POINTS } from "@britain-power/gas-network";
 import { STATIONS } from "@britain-power/stations";
+import type { GasHistory, GasLatest } from "@britain-power/api-contract";
 import type { Sql } from "postgres";
 import { SOLAR_HOLD_MS, solarAt, type SolarReading } from "./solar.ts";
 
@@ -250,5 +252,115 @@ export async function outages(sql: Sql): Promise<Outages> {
         area: row.area,
         position: row.lon !== null && row.lat !== null ? { lon: row.lon, lat: row.lat } : null,
       })),
+  };
+}
+
+const entryPointById = new Map(GAS_ENTRY_POINTS.map((point) => [point.id, point]));
+
+export async function gasLatest(sql: Sql): Promise<GasLatest> {
+  const [[reading], [daily]] = await Promise.all([
+    sql<
+      {
+        measured_at: Date;
+        supply: number;
+        demand: number;
+        linepack: number;
+        local: number;
+        power_stations: number;
+        industry: number;
+        storage: number;
+        exports: number;
+      }[]
+    >`select * from gas_flow_reading order by measured_at desc limit 1`,
+    // Days are read as text: a date has no time zone to be shifted by.
+    sql<
+      {
+        price_gas_day: string | null;
+        price_pence_per_kwh: number | null;
+        storage_gas_day: string | null;
+        storage_stock_kwh: number | null;
+        storage_space_kwh: number | null;
+        linepack_gas_day: string | null;
+        linepack_opening: number | null;
+        linepack_predicted_close: number | null;
+        balancing_notice: boolean | null;
+      }[]
+    >`
+      select price_gas_day::text, price_pence_per_kwh, storage_gas_day::text, storage_stock_kwh, storage_space_kwh,
+             linepack_gas_day::text, linepack_opening, linepack_predicted_close, balancing_notice
+      from gas_daily`,
+  ]);
+  const entries = reading
+    ? await sql<{ entry_id: string; mcm_per_day: number }[]>`
+        select entry_id, mcm_per_day from gas_entry_flow where measured_at = ${reading.measured_at}`
+    : [];
+
+  return {
+    flows: reading
+      ? {
+          measuredAt: reading.measured_at.toISOString(),
+          supplyMcmPerDay: reading.supply,
+          demandMcmPerDay: reading.demand,
+          linepackMcm: reading.linepack,
+          // An entry point since dropped from the reference list is left out.
+          entries: entries.flatMap((row) => {
+            const point = entryPointById.get(row.entry_id);
+            return point
+              ? [{ id: point.id, label: point.label, group: point.group, lon: point.lon, lat: point.lat, mcmPerDay: row.mcm_per_day }]
+              : [];
+          }),
+          demand: {
+            local: reading.local,
+            powerStations: reading.power_stations,
+            industry: reading.industry,
+            storage: reading.storage,
+            exports: reading.exports,
+          },
+        }
+      : null,
+    price:
+      daily?.price_gas_day && daily.price_pence_per_kwh !== null
+        ? { gasDay: daily.price_gas_day, pencePerKwh: daily.price_pence_per_kwh }
+        : null,
+    storage:
+      daily?.storage_gas_day && daily.storage_stock_kwh !== null && daily.storage_space_kwh !== null
+        ? { gasDay: daily.storage_gas_day, stockKwh: daily.storage_stock_kwh, spaceKwh: daily.storage_space_kwh }
+        : null,
+    linepack:
+      daily?.linepack_gas_day && daily.linepack_opening !== null
+        ? { gasDay: daily.linepack_gas_day, openingMcm: daily.linepack_opening, predictedClosingMcm: daily.linepack_predicted_close }
+        : null,
+    balancingNotice: daily?.balancing_notice ?? null,
+  };
+}
+
+export async function gasHistory(sql: Sql, hours: number): Promise<GasHistory> {
+  const bounded = Math.min(Math.max(hours, 1), HISTORY_MAX_HOURS);
+  const [readings, entries] = await Promise.all([
+    sql<{ measured_at: Date; supply: number; demand: number; linepack: number }[]>`
+      select measured_at, supply, demand, linepack from gas_flow_reading
+      where measured_at > now() - make_interval(hours => ${bounded}) order by measured_at`,
+    sql<{ measured_at: Date; entry_id: string; mcm_per_day: number }[]>`
+      select measured_at, entry_id, mcm_per_day from gas_entry_flow
+      where measured_at > now() - make_interval(hours => ${bounded})`,
+  ]);
+  const groups = new Map<number, Record<string, number>>();
+  for (const row of entries) {
+    const group = entryPointById.get(row.entry_id)?.group;
+    if (!group) continue;
+    const at = row.measured_at.getTime();
+    const totals = groups.get(at) ?? {};
+    totals[group] = (totals[group] ?? 0) + row.mcm_per_day;
+    groups.set(at, totals);
+  }
+  return {
+    hours: bounded,
+    points: readings.map((row) => ({
+      measuredAt: row.measured_at.toISOString(),
+      supplyMcmPerDay: row.supply,
+      demandMcmPerDay: row.demand,
+      linepackMcm: row.linepack,
+      groups: groups.get(row.measured_at.getTime()) ?? {},
+    })),
   };
 }

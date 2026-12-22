@@ -80,3 +80,18 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async (): 
     return { ...lastGood, asOf, live: false, status: await status };
   }
 });
+
+export interface Overview {
+  /** Null when there is no reading, or the API can't be reached. */
+  generation: LatestGeneration | null;
+  status: Status | null;
+}
+
+/** The headline figure for each system, for the front page. A system that can't be read is left out, never an error. */
+export const getOverview = createServerFn({ method: "GET" }).handler(async (): Promise<Overview> => {
+  const [generation, status] = await Promise.all([
+    get("/v1/generation/latest", latestGenerationSchema.nullable()).catch(() => null),
+    get("/v1/status", statusSchema).catch(() => null),
+  ]);
+  return { generation, status };
+});

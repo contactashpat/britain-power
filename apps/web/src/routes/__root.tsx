@@ -1,13 +1,14 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import appCss from "../styles.css?url";
+import { SITE_NAME, SYSTEMS } from "../systems";
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Britain's power, right now" },
+      { title: SITE_NAME },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
   }),
@@ -16,7 +17,7 @@ export const Route = createRootRoute({
     <main>
       <h1>Page not found</h1>
       <p>
-        <a href="/">Go to Britain's power, right now</a>
+        <Link to="/">Go to the front page</Link>
       </p>
     </main>
   ),
@@ -25,7 +26,23 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <RootDocument>
+      <header className="site-bar">
+        <Link to="/" className="site-name">
+          {SITE_NAME}
+        </Link>
+        <nav aria-label="Systems">
+          {SYSTEMS.map((system) => (
+            <Link key={system.path} to={system.path} activeProps={{ "aria-current": "page" }}>
+              {system.name}
+            </Link>
+          ))}
+        </nav>
+      </header>
       <Outlet />
+      <footer className="site-foot">
+        Built from open public data: Elexon, the Carbon Intensity API, Sheffield Solar, Octopus Energy, UK Power
+        Networks and the government's Renewable Energy Planning Database. Not affiliated with any of them.
+      </footer>
     </RootDocument>
   );
 }

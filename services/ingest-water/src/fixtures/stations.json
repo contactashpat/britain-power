@@ -1,0 +1,612 @@
+{
+ "items": [
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1029TH",
+   "RLOIid": "7041",
+   "catchmentName": "Cotswolds",
+   "dateOpened": "1994-01-01",
+   "easting": 417990,
+   "label": "Bourton Dickler",
+   "lat": 51.874767,
+   "long": -1.740083,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/1029TH-level-downstage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Downstream Stage",
+     "unitName": "mASD"
+    },
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/1029TH-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 219610,
+   "notation": "1029TH",
+   "riverName": "River Dikler",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1029TH/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1029TH/stageScale/highestRecent",
+     "dateTime": "2014-01-04T19:00:00",
+     "value": 0.602
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1029TH/stageScale/maxOnRecord",
+     "dateTime": "2007-07-20T20:00:00",
+     "value": 0.82
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1029TH/stageScale/minOnRecord",
+     "dateTime": "2003-09-17T20:00:00",
+     "value": 0.05
+    },
+    "scaleMax": 3,
+    "typicalRangeHigh": 0.42,
+    "typicalRangeLow": 0.068
+   },
+   "stationReference": "1029TH",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Little Rissington",
+   "wiskiID": "1029TH"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E2043",
+   "RLOIid": "6022",
+   "catchmentName": "Welland",
+   "dateOpened": "1992-01-01",
+   "datumOffset": 2,
+   "easting": 528000,
+   "label": "Surfleet Sluice",
+   "lat": 52.845991,
+   "long": -0.100848,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E2043-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 329300,
+   "notation": "E2043",
+   "riverName": "River Glen",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E2043/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E2043/stageScale/highestRecent",
+     "dateTime": "2013-01-28T07:45:00",
+     "value": 1.51
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E2043/stageScale/maxOnRecord",
+     "dateTime": "2019-12-13T10:00:00",
+     "value": 1.77
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E2043/stageScale/minOnRecord",
+     "dateTime": "1993-03-10T05:16:00",
+     "value": 0.15
+    },
+    "scaleMax": 2,
+    "typicalRangeHigh": 0.895,
+    "typicalRangeLow": 0.15
+   },
+   "stationReference": "E2043",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Surfleet Seas End",
+   "wiskiID": "L31004"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/52119",
+   "RLOIid": "3072",
+   "catchmentName": "Parrett, Brue and West Somerset Streams",
+   "dateOpened": "1997-01-01",
+   "datumOffset": 10,
+   "easting": 344383,
+   "label": "Gaw Bridge",
+   "lat": 50.976043,
+   "long": -2.793549,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/52119-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 119926,
+   "notation": "52119",
+   "riverName": "River Parrett",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/52119/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/52119/stageScale/highestRecent",
+     "dateTime": "2013-12-24T05:45:00",
+     "value": 3.172
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/52119/stageScale/maxOnRecord",
+     "dateTime": "1999-09-13T11:15:00",
+     "value": 3.843
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/52119/stageScale/minOnRecord",
+     "dateTime": "2009-05-15T16:30:00",
+     "value": 0.16
+    },
+    "scaleMax": 5,
+    "typicalRangeHigh": 2.8,
+    "typicalRangeLow": 0.231
+   },
+   "stationReference": "52119",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Kingsbury Episcopi",
+   "wiskiID": "520320_FW"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E21136",
+   "RLOIid": "6177",
+   "catchmentName": "Upper and Bedford Ouse",
+   "dateOpened": "1996-10-01",
+   "datumOffset": 6.3,
+   "easting": 529500,
+   "gridReference": "TL2947271118",
+   "label": "Hemingford",
+   "lat": 52.323618,
+   "long": -0.101287,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E21136-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 271200,
+   "notation": "E21136",
+   "riverName": "River Great Ouse",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E21136/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E21136/stageScale/highestRecent",
+     "dateTime": "2012-12-24T12:45:00",
+     "value": 1.212
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E21136/stageScale/maxOnRecord",
+     "dateTime": "2012-12-24T12:45:00",
+     "value": 1.212
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E21136/stageScale/minOnRecord",
+     "dateTime": "2007-05-19T23:00:00",
+     "value": 0.024
+    },
+    "scaleMax": 2,
+    "typicalRangeHigh": 0.32,
+    "typicalRangeLow": 0.141
+   },
+   "stationReference": "E21136",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Hemingford Grey",
+   "wiskiID": "L33865"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/2067",
+   "RLOIid": "2032",
+   "catchmentName": "Worcestershire Middle Severn",
+   "dateOpened": "1976-04-06",
+   "easting": 386120,
+   "label": "Swindon",
+   "lat": 52.51274,
+   "long": -2.205945,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/2067-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 290560,
+   "notation": "2067",
+   "riverName": "Smestow Brook",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/2067/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/2067/stageScale/highestRecent",
+     "dateTime": "2014-07-19T14:30:00",
+     "value": 2.527
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/2067/stageScale/maxOnRecord",
+     "dateTime": "2020-02-16T11:45:00",
+     "value": 3.058
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/2067/stageScale/minOnRecord",
+     "dateTime": "1976-07-06T18:30:00",
+     "value": 0.083
+    },
+    "scaleMax": 3,
+    "typicalRangeHigh": 1.336,
+    "typicalRangeLow": 1.044
+   },
+   "stationReference": "2067",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Swindon",
+   "wiskiID": "2067"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/48143",
+   "RLOIid": "3158",
+   "catchmentName": "Fal and St Austell Streams",
+   "dateOpened": "2000-01-28",
+   "datumOffset": 13,
+   "easting": 178065,
+   "label": "Penryn Trelawney Park",
+   "lat": 50.172659,
+   "long": -5.109416,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/48143-level-downstage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Downstream Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 34920,
+   "notation": "48143",
+   "riverName": "Praze Stream",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/48143/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/48143/stageScale/highestRecent",
+     "dateTime": "2009-11-29T08:00:00",
+     "value": 1.836
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/48143/stageScale/maxOnRecord",
+     "dateTime": "2000-12-07T18:15:00",
+     "value": 2.24
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/48143/stageScale/minOnRecord",
+     "dateTime": "2009-03-02T15:30:00",
+     "value": 0.06
+    },
+    "scaleMax": 3,
+    "typicalRangeHigh": 1.56,
+    "typicalRangeLow": 0.81
+   },
+   "stationReference": "48143",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Penryn",
+   "wiskiID": "S19726_FW"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/720215",
+   "RLOIid": "5022",
+   "catchmentName": "Lune and Wyre",
+   "dateOpened": "1977-01-01",
+   "easting": 351210,
+   "label": "A6 Bridge",
+   "lat": 53.858854,
+   "long": -2.743276,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/720215-level-stage-i-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "m"
+    }
+   ],
+   "northing": 440550,
+   "notation": "720215",
+   "riverName": "River Brock",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/720215/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/720215/stageScale/highestRecent",
+     "dateTime": "2011-09-06T09:45:00",
+     "value": 1.316
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/720215/stageScale/maxOnRecord",
+     "dateTime": "1987-08-21T23:00:00",
+     "value": 1.67
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/720215/stageScale/minOnRecord",
+     "dateTime": "1995-08-22T16:30:00",
+     "value": 0.04
+    },
+    "scaleMax": 2,
+    "typicalRangeHigh": 1.3,
+    "typicalRangeLow": 0.103
+   },
+   "stationReference": "720215",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Bilsborrow",
+   "wiskiID": "720215"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/F1906",
+   "RLOIid": "8276",
+   "catchmentName": "Wharfe and Lower Ouse",
+   "dateOpened": "2001-07-11",
+   "easting": 398476,
+   "gridReference": "SD9847664978",
+   "label": "Netherside Hall",
+   "lat": 54.080705,
+   "long": -2.024779,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/F1906-level-stage-i-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "m"
+    }
+   ],
+   "northing": 464978,
+   "notation": "F1906",
+   "riverName": "River Wharfe",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/F1906/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/F1906/stageScale/highestRecent",
+     "dateTime": "2010-11-04T21:00:00",
+     "value": 3.659
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/F1906/stageScale/maxOnRecord",
+     "dateTime": "2020-11-02T02:45:00",
+     "value": 4.223
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/F1906/stageScale/minOnRecord",
+     "dateTime": "2010-06-28T15:00:00",
+     "value": 0.206
+    },
+    "scaleMax": 4,
+    "typicalRangeHigh": 2.2,
+    "typicalRangeLow": 0.3
+   },
+   "stationReference": "F1906",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Netherside Hall",
+   "wiskiID": "F1906"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E8266",
+   "RLOIid": "1152",
+   "catchmentName": "Ouse",
+   "dateOpened": "1981-05-01",
+   "easting": 533288,
+   "gridReference": "TQ3328828283",
+   "label": "Ardingly",
+   "lat": 51.038451,
+   "long": -0.100268,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E8266-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 128283,
+   "notation": "E8266",
+   "riverName": "River Ouse",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E8266/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E8266/stageScale/highestRecent",
+     "dateTime": "2000-11-06T05:00:00",
+     "value": 1.828
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E8266/stageScale/maxOnRecord",
+     "dateTime": "2008-01-15T22:00:00",
+     "value": 1.893
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E8266/stageScale/minOnRecord",
+     "dateTime": "1989-10-25T10:00:00",
+     "value": 0.3
+    },
+    "scaleMax": 2,
+    "typicalRangeHigh": 1.053,
+    "typicalRangeLow": 0.061
+   },
+   "stationReference": "E8266",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Ardingly",
+   "wiskiID": "352835027"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1771TH",
+   "RLOIid": "7080",
+   "catchmentName": "Vale of White Horse",
+   "dateOpened": "1991-01-01",
+   "easting": 438260,
+   "label": "Letcombe Regis",
+   "lat": 51.571482,
+   "long": -1.449342,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/1771TH-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 185990,
+   "notation": "1771TH",
+   "riverName": "Letcombe Brook",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1771TH/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1771TH/stageScale/highestRecent",
+     "dateTime": "2007-07-20T13:00:00",
+     "value": 0.187
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1771TH/stageScale/maxOnRecord",
+     "dateTime": "2007-07-20T04:45:00",
+     "value": 0.188
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1771TH/stageScale/minOnRecord",
+     "dateTime": "1994-09-26T22:00:00",
+     "value": -0.127
+    },
+    "scaleMax": 2,
+    "typicalRangeHigh": 0.71,
+    "typicalRangeLow": 0.02
+   },
+   "stationReference": "1771TH",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Letcombe Regis",
+   "wiskiID": "1771TH"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/531118",
+   "RLOIid": "3411",
+   "catchmentName": "Bristol Avon Little Avon Axe and North Somerset St",
+   "dateOpened": "2009-07-24",
+   "easting": 363940,
+   "gridReference": "ST6394080460",
+   "label": "Bradley Bridge",
+   "lat": 51.521892,
+   "long": -2.521122,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/531118-level-stage-i-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "m"
+    },
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/531118-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 180460,
+   "notation": "531118",
+   "riverName": "Bradley Brook",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/531118/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/531118/stageScale/highestRecent",
+     "dateTime": "2015-02-09T18:00:00",
+     "value": 2.591
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/531118/stageScale/maxOnRecord",
+     "dateTime": "2024-11-24T22:30:00",
+     "value": 2.71
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/531118/stageScale/minOnRecord",
+     "dateTime": "2012-05-14T22:30:00",
+     "value": 0.003
+    },
+    "scaleMax": 3,
+    "typicalRangeHigh": 0.543,
+    "typicalRangeLow": 0
+   },
+   "stationReference": "531118",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Winterbourne",
+   "wiskiID": "530260"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/52207",
+   "RLOIid": "3057",
+   "catchmentName": "Parrett, Brue and West Somerset Streams",
+   "dateOpened": "1964-10-01",
+   "easting": 358984,
+   "label": "Lovington",
+   "lat": 51.083697,
+   "long": -2.586936,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/52207-level-stage-i-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "m"
+    },
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/52207-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 131762,
+   "notation": "52207",
+   "riverName": "River Brue",
+   "stageScale": {
+    "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/52207/stageScale",
+    "highestRecent": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/52207/stageScale/highestRecent",
+     "dateTime": "2014-01-04T16:45:00",
+     "value": 3.643
+    },
+    "maxOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/52207/stageScale/maxOnRecord",
+     "dateTime": "1979-05-30T18:15:00",
+     "value": 4.451
+    },
+    "minOnRecord": {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/52207/stageScale/minOnRecord",
+     "dateTime": "1977-08-24T11:50:00",
+     "value": 0.03
+    },
+    "scaleMax": 5,
+    "typicalRangeHigh": 2.16,
+    "typicalRangeLow": 0.074
+   },
+   "stationReference": "52207",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Lovington",
+   "wiskiID": "520920"
+  }
+ ]
+}

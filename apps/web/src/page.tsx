@@ -50,6 +50,7 @@ const SERVICE_LABELS: Record<string, string> = {
   "ingest-market": "Price and carbon reader",
   "ingest-outages": "Power cut reader",
   "ingest-gas": "Gas reader",
+  "ingest-water": "Flood and river reader",
   recorder: "Recorder",
   api: "Data service",
 };

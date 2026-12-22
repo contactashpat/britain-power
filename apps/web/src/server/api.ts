@@ -2,6 +2,10 @@ import {
   frequencySchema,
   gasHistorySchema,
   gasLatestSchema,
+  rainHistorySchema,
+  waterLatestSchema,
+  type RainHistory,
+  type WaterLatest,
   generationHistorySchema,
   latestGenerationSchema,
   latestMarketSchema,
@@ -89,17 +93,20 @@ export interface Overview {
   /** Null when there is no reading, or the API can't be reached. */
   generation: LatestGeneration | null;
   gas: GasLatest | null;
+  /** Without the positions of rivers within their usual range: the front page has no map. */
+  water: WaterLatest | null;
   status: Status | null;
 }
 
 /** The headline figure for each system, for the front page. A system that can't be read is left out, never an error. */
 export const getOverview = createServerFn({ method: "GET" }).handler(async (): Promise<Overview> => {
-  const [generation, gas, status] = await Promise.all([
+  const [generation, gas, water, status] = await Promise.all([
     get("/v1/generation/latest", latestGenerationSchema.nullable()).catch(() => null),
     get("/v1/gas/latest", gasLatestSchema).catch(() => null),
+    get("/v1/water/latest", waterLatestSchema).catch(() => null),
     get("/v1/status", statusSchema).catch(() => null),
   ]);
-  return { generation, gas, status };
+  return { generation, gas, water: water && { ...water, rivers: { ...water.rivers, notable: [], normal: [] } }, status };
 });
 
 export interface GasPage {
@@ -121,4 +128,22 @@ export const getGas = createServerFn({ method: "GET" }).handler(async (): Promis
     get("/v1/status", statusSchema).catch(() => null),
   ]);
   return { asOf, gas, history, generation, status };
+});
+
+export interface WaterPage {
+  asOf: string;
+  water: WaterLatest;
+  rain: RainHistory;
+  status: Status | null;
+}
+
+/** Everything the water page shows. Throws when the water figures themselves can't be read. */
+export const getWater = createServerFn({ method: "GET" }).handler(async (): Promise<WaterPage> => {
+  const asOf = new Date().toISOString();
+  const [water, rain, status] = await Promise.all([
+    get("/v1/water/latest", waterLatestSchema),
+    get("/v1/water/rain?hours=24", rainHistorySchema),
+    get("/v1/status", statusSchema).catch(() => null),
+  ]);
+  return { asOf, water, rain, status };
 });

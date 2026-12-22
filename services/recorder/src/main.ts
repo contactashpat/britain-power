@@ -1,4 +1,5 @@
 import {
+  floodsUpdated,
   frequencyUpdated,
   gasDailyUpdated,
   gasFlowsUpdated,
@@ -7,6 +8,9 @@ import {
   marketHouseholdUpdated,
   marketPriceUpdated,
   outagesUpdated,
+  rainfallUpdated,
+  riverLevelsUpdated,
+  riverStationsUpdated,
   solarUpdated,
   stationsUpdated,
 } from "@britain-power/events";
@@ -92,6 +96,64 @@ await runService("recorder", async (ctx) => {
       await sql`
         insert into frequency_reading ${sql(rows)}
         on conflict (measured_at) do update set hz = excluded.hz`;
+    }),
+
+    ctx.consume(floodsUpdated, async ({ data }) => {
+      const rows = data.warnings.map((w) => ({
+        id: w.id,
+        severity: w.severity,
+        area: w.area,
+        county: w.county,
+        river_or_sea: w.riverOrSea,
+        raised_at: w.raisedAt,
+        lon: w.position?.lon ?? null,
+        lat: w.position?.lat ?? null,
+      }));
+      await sql.begin(async (tx) => {
+        // The report row is both the lock and the guard, as for power cuts.
+        const claimed = await tx`
+          insert into flood_report (observed_at) values (${data.observedAt})
+          on conflict (only_row) do update set observed_at = excluded.observed_at
+          where excluded.observed_at >= flood_report.observed_at
+          returning only_row`;
+        if (claimed.length === 0) return;
+        await tx`delete from flood_warning`;
+        if (rows.length > 0) await tx`insert into flood_warning ${tx(rows)}`;
+      });
+    }),
+
+    ctx.consume(riverStationsUpdated, async ({ data }) => {
+      const rows = data.stations.map((s) => ({
+        id: s.id,
+        name: s.name,
+        river: s.river,
+        lon: s.lon,
+        lat: s.lat,
+        typical_low: s.typicalLow,
+        typical_high: s.typicalHigh,
+      }));
+      await sql`
+        insert into river_station ${sql(rows)}
+        on conflict (id) do update set
+          name = excluded.name, river = excluded.river, lon = excluded.lon, lat = excluded.lat,
+          typical_low = excluded.typical_low, typical_high = excluded.typical_high`;
+    }),
+
+    ctx.consume(riverLevelsUpdated, async ({ data }) => {
+      const rows = data.readings.map((r) => ({ station_id: r.id, level: r.level, measured_at: r.measuredAt }));
+      // Only the newest reading is kept, so an older event arriving late changes nothing.
+      await sql`
+        insert into river_level ${sql(rows)}
+        on conflict (station_id) do update set level = excluded.level, measured_at = excluded.measured_at
+        where excluded.measured_at >= river_level.measured_at`;
+    }),
+
+    ctx.consume(rainfallUpdated, async ({ data }) => {
+      const row = { measured_at: data.measuredAt, gauges: data.gauges, raining: data.raining, mean_mm: data.meanMm, max_mm: data.maxMm };
+      await sql`
+        insert into rainfall_reading ${sql(row)}
+        on conflict (measured_at) do update set
+          gauges = excluded.gauges, raining = excluded.raining, mean_mm = excluded.mean_mm, max_mm = excluded.max_mm`;
     }),
 
     ctx.consume(gasFlowsUpdated, async ({ data }) => {

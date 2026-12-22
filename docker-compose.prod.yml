@@ -70,6 +70,10 @@ services:
     <<: *backend
     build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-gas } }
 
+  ingest-water:
+    <<: *backend
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-water } }
+
   nats:
     image: nats:2-alpine
     restart: unless-stopped

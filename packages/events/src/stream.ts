@@ -4,7 +4,7 @@
  */
 export const EVENT_STREAM = {
   name: "POWER_EVENTS",
-  subjects: ["power.generation.>", "power.market.>", "power.grid.>", "power.outages.>", "power.gas.>"],
+  subjects: ["power.generation.>", "power.market.>", "power.grid.>", "power.outages.>", "power.gas.>", "power.water.>"],
   /** The database is the long-term record; the stream only needs to cover outages. */
   maxAgeMs: 7 * 24 * 60 * 60 * 1000,
   /** How long the server remembers a de-duplication key. */

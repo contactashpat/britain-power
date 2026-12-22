@@ -1311,3 +1311,74 @@ main > .card {
 .summary a {
   color: inherit;
 }
+
+/* ---- Water ---- */
+
+/* Rivers within their usual range: one path of zero-length strokes, so round caps make the dots. */
+.rivers-normal {
+  fill: none;
+  stroke: #858585;
+  stroke-width: calc(2.4px * var(--s));
+  stroke-linecap: round;
+}
+
+.river,
+.flood {
+  fill: var(--color);
+  stroke: #101010;
+  stroke-width: calc(1px * var(--s));
+}
+
+.flood {
+  stroke-width: calc(1.5px * var(--s));
+  stroke-linejoin: round;
+}
+
+.river.active,
+.flood.active {
+  stroke: var(--text);
+  stroke-width: calc(2px * var(--s));
+}
+
+/* A small warning triangle, for keys and lists. */
+.swatch.triangle {
+  background: var(--color);
+  border-radius: 0;
+  clip-path: polygon(50% 5%, 100% 95%, 0 95%);
+}
+
+.floods {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.floods li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.floods .swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.floods strong,
+.floods .note {
+  display: block;
+}
+
+.floods strong {
+  font-size: 14px;
+}
+
+/* England is taller than it is wide, unlike the whole of Britain with its neighbours. */
+@media (max-width: 1179px) {
+  .water-map .map-frame {
+    aspect-ratio: 1 / 1.05;
+  }
+}

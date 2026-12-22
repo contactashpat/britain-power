@@ -7,6 +7,7 @@ export const SITE_NAME = "How Britain runs";
 export const SYSTEMS = [
   { path: "/power", name: "Power", question: "Where is the electricity coming from?" },
   { path: "/gas", name: "Gas", question: "Where is the gas coming from, and how full are the stores?" },
+  { path: "/water", name: "Water", question: "Is anywhere flooding, and how high are the rivers?" },
 ] as const;
 
 export type SystemPath = (typeof SYSTEMS)[number]["path"];

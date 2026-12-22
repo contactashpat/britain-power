@@ -14,13 +14,14 @@ import {
   fuelSchema,
   INTERCONNECTORS,
   NETWORK_OPERATORS,
+  FLOOD_SEVERITIES,
   OUTAGE_KINDS,
   type NetworkOperator,
 } from "@britain-power/events";
 import { z } from "zod";
 import { GAS_ENTRY_POINTS } from "@britain-power/gas-network";
 import { STATIONS } from "@britain-power/stations";
-import type { GasHistory, GasLatest } from "@britain-power/api-contract";
+import type { GasHistory, GasLatest, RainHistory, RiverState, WaterLatest } from "@britain-power/api-contract";
 import type { Sql } from "postgres";
 import { SOLAR_HOLD_MS, solarAt, type SolarReading } from "./solar.ts";
 
@@ -362,5 +363,114 @@ export async function gasHistory(sql: Sql, hours: number): Promise<GasHistory> {
       linepackMcm: row.linepack,
       groups: groups.get(row.measured_at.getTime()) ?? {},
     })),
+  };
+}
+
+/** A list of warnings older than this may no longer be true. */
+const FLOODS_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+/** A station that has not reported for this long says nothing about now. */
+const RIVER_MAX_AGE_HOURS = 24;
+const floodSeveritySchema = z.enum(FLOOD_SEVERITIES);
+
+export async function waterLatest(sql: Sql): Promise<WaterLatest> {
+  const [[report], warnings, rivers, [rain]] = await Promise.all([
+    sql<{ observed_at: Date }[]>`select observed_at from flood_report`,
+    sql<
+      {
+        id: string;
+        severity: string;
+        area: string;
+        county: string | null;
+        river_or_sea: string | null;
+        raised_at: Date | null;
+        lon: number | null;
+        lat: number | null;
+      }[]
+    >`select * from flood_warning`,
+    sql<
+      {
+        id: string;
+        name: string;
+        river: string | null;
+        lon: number;
+        lat: number;
+        typical_low: number;
+        typical_high: number;
+        level: number;
+        measured_at: Date;
+      }[]
+    >`
+      select s.id, s.name, s.river, s.lon, s.lat, s.typical_low, s.typical_high, l.level, l.measured_at
+      from river_level l join river_station s on s.id = l.station_id
+      where l.measured_at > now() - make_interval(hours => ${RIVER_MAX_AGE_HOURS})`,
+    sql<{ measured_at: Date; gauges: number; raining: number; mean_mm: number; max_mm: number }[]>`
+      select * from rainfall_reading order by measured_at desc limit 1`,
+  ]);
+
+  const current = report !== undefined && Date.now() - report.observed_at.getTime() <= FLOODS_MAX_AGE_MS;
+  const stateOf = (row: (typeof rivers)[number]): RiverState =>
+    row.level > row.typical_high ? "high" : row.level < row.typical_low ? "low" : "normal";
+  /** How far above the top of the usual range, as a share of that range, so big and small rivers compare. */
+  const excess = (row: (typeof rivers)[number]) => (row.level - row.typical_high) / (row.typical_high - row.typical_low);
+  const counts = { low: 0, normal: 0, high: 0 };
+  for (const row of rivers) counts[stateOf(row)]++;
+
+  return {
+    floods: {
+      observedAt: report?.observed_at.toISOString() ?? null,
+      current,
+      // Warnings that may have been lifted since are not shown as if in force.
+      warnings: (current ? warnings : [])
+        .map((row) => ({
+          id: row.id,
+          severity: floodSeveritySchema.parse(row.severity),
+          area: row.area,
+          county: row.county,
+          riverOrSea: row.river_or_sea,
+          raisedAt: row.raised_at?.toISOString() ?? null,
+          position: row.lon !== null && row.lat !== null ? { lon: row.lon, lat: row.lat } : null,
+        }))
+        .sort(
+          (a, b) =>
+            FLOOD_SEVERITIES.indexOf(a.severity) - FLOOD_SEVERITIES.indexOf(b.severity) ||
+            (b.raisedAt ?? "").localeCompare(a.raisedAt ?? ""),
+        ),
+    },
+    rivers: {
+      measuredAt: rivers.length ? new Date(Math.max(...rivers.map((row) => row.measured_at.getTime()))).toISOString() : null,
+      counts,
+      notable: rivers
+        .filter((row) => stateOf(row) !== "normal")
+        .sort((a, b) => excess(b) - excess(a))
+        .map((row) => ({
+          id: row.id,
+          name: row.name,
+          river: row.river,
+          lon: row.lon,
+          lat: row.lat,
+          level: row.level,
+          typicalLow: row.typical_low,
+          typicalHigh: row.typical_high,
+          state: stateOf(row),
+          measuredAt: row.measured_at.toISOString(),
+        })),
+      normal: rivers
+        .filter((row) => stateOf(row) === "normal")
+        .map((row): [number, number] => [Math.round(row.lon * 1000) / 1000, Math.round(row.lat * 1000) / 1000]),
+    },
+    rain: rain
+      ? { measuredAt: rain.measured_at.toISOString(), gauges: rain.gauges, raining: rain.raining, meanMm: rain.mean_mm, maxMm: rain.max_mm }
+      : null,
+  };
+}
+
+export async function rainHistory(sql: Sql, hours: number): Promise<RainHistory> {
+  const bounded = Math.min(Math.max(hours, 1), HISTORY_MAX_HOURS);
+  const rows = await sql<{ measured_at: Date; gauges: number; raining: number; mean_mm: number }[]>`
+    select measured_at, gauges, raining, mean_mm from rainfall_reading
+    where measured_at > now() - make_interval(hours => ${bounded}) order by measured_at`;
+  return {
+    hours: bounded,
+    points: rows.map((row) => ({ measuredAt: row.measured_at.toISOString(), gauges: row.gauges, raining: row.raining, meanMm: row.mean_mm })),
   };
 }

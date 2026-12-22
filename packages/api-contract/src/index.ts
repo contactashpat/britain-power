@@ -1,4 +1,4 @@
-import { CARBON_RATINGS, fuelSchema, outageSchema } from "@britain-power/events";
+import { CARBON_RATINGS, floodWarningSchema, fuelSchema, outageSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -192,3 +192,60 @@ export const gasHistorySchema = z.object({
   ),
 });
 export type GasHistory = z.infer<typeof gasHistorySchema>;
+
+/**
+ * Water: flood warnings, rivers and rain, from the Environment Agency, so
+ * England only. River levels are in metres on each station's own scale, so
+ * they only mean something against that station's usual range.
+ */
+const riverStateSchema = z.enum(["low", "normal", "high"]);
+export type RiverState = z.infer<typeof riverStateSchema>;
+
+export const waterLatestSchema = z.object({
+  floods: z.object({
+    /** Null when the list has never been read. `current` is false once it is too old to trust. */
+    observedAt: z.iso.datetime().nullable(),
+    current: z.boolean(),
+    /** Most severe first. */
+    warnings: z.array(floodWarningSchema),
+  }),
+  rivers: z.object({
+    /** The newest reading among all stations. Stations that have gone quiet are left out. */
+    measuredAt: z.iso.datetime().nullable(),
+    counts: z.object({ low: z.number().int(), normal: z.number().int(), high: z.number().int() }),
+    /** Stations outside their usual range, furthest above it first. */
+    notable: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        river: z.string().nullable(),
+        lon: z.number(),
+        lat: z.number(),
+        level: z.number(),
+        typicalLow: z.number(),
+        typicalHigh: z.number(),
+        state: riverStateSchema,
+        measuredAt: z.iso.datetime(),
+      }),
+    ),
+    /** Positions only, as [longitude, latitude], of the stations within their usual range. */
+    normal: z.array(z.tuple([z.number(), z.number()])),
+  }),
+  rain: z
+    .object({
+      measuredAt: z.iso.datetime(),
+      gauges: z.number().int(),
+      raining: z.number().int(),
+      meanMm: z.number(),
+      maxMm: z.number(),
+    })
+    .nullable(),
+});
+export type WaterLatest = z.infer<typeof waterLatestSchema>;
+
+export const rainHistorySchema = z.object({
+  hours: z.number().int().positive(),
+  /** Oldest first, one per 15 minutes. */
+  points: z.array(z.object({ measuredAt: z.iso.datetime(), gauges: z.number().int(), raining: z.number().int(), meanMm: z.number() })),
+});
+export type RainHistory = z.infer<typeof rainHistorySchema>;

@@ -7,8 +7,10 @@ import {
   latestMarketSchema,
   marketHistorySchema,
   outagesSchema,
+  rainHistorySchema,
   stationOutputSchema,
   statusSchema,
+  waterLatestSchema,
 } from "@britain-power/api-contract";
 import { runService, SpanKind, traceFrom, withSpan } from "@britain-power/service-kit";
 import { serve } from "@hono/node-server";
@@ -25,7 +27,9 @@ import {
   latestMarket,
   marketHistory,
   outages,
+  rainHistory,
   stationOutput,
+  waterLatest,
 } from "./queries.ts";
 
 const config = z
@@ -82,6 +86,13 @@ await runService("api", async (ctx) => {
   app.get("/v1/gas/history", async (c) => {
     const hours = hoursSchema.parse(c.req.query("hours"));
     return c.json(gasHistorySchema.parse(await gasHistory(sql, hours)));
+  });
+
+  app.get("/v1/water/latest", async (c) => c.json(waterLatestSchema.parse(await waterLatest(sql))));
+
+  app.get("/v1/water/rain", async (c) => {
+    const hours = hoursSchema.parse(c.req.query("hours"));
+    return c.json(rainHistorySchema.parse(await rainHistory(sql, hours)));
   });
 
   app.get("/v1/outages", async (c) => c.json(outagesSchema.parse(await outages(sql))));

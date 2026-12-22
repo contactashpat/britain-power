@@ -41,7 +41,7 @@ function RootComponent() {
       <Outlet />
       <footer className="site-foot">
         Built from open public data: Elexon, the Carbon Intensity API, Sheffield Solar, Octopus Energy, UK Power
-        Networks, National Gas Transmission and the government's Renewable Energy Planning Database. Not affiliated with any of them.
+        Networks, National Gas Transmission, the Environment Agency and the government's Renewable Energy Planning Database. Not affiliated with any of them.
       </footer>
     </RootDocument>
   );

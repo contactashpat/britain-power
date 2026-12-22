@@ -1,0 +1,46 @@
+{
+ "items": {
+  "@id": "http://environment.data.gov.uk/flood-monitoring/id/floodAreas/031WAF116",
+  "county": "Herefordshire",
+  "currentWarning": {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/floods/031WAF116",
+   "description": "River Lugg south of Leominster",
+   "eaAreaName": "West Midlands",
+   "eaRegionName": "No longer used",
+   "floodArea": "http://environment.data.gov.uk/flood-monitoring/id/floodAreas/031WAF116",
+   "floodAreaID": "031WAF116",
+   "isTidal": false,
+   "message": "River levels remain high but steady. Flooding is possible on Tuesday 22nd December . Flooding may affect low lying land and roads adjacent to the River Lugg south of Leominster from Stoke Prior to Mordiford. Other locations that may be affected include Bodenham, Lugwardine and Hampton Bishop. We are closely monitoring the situation . Take care and avoid walking, cycling or driving through flood water. This message will be updated by 11:00AM on Wednesday 23rd December or as the situation changes.\n",
+   "severity": "Flood alert",
+   "severityLevel": 3,
+   "timeMessageChanged": "2026-12-22T10:47:00",
+   "timeRaised": "2026-12-22T10:47:47",
+   "timeSeverityChanged": "2026-12-19T07:57:00",
+   "type": "http://environment.data.gov.uk/flood-monitoring/def/core/FloodAlertOrWarning"
+  },
+  "description": "River Lugg south of Leominster",
+  "eaAreaName": "West Midlands",
+  "envelope": {
+   "lowerCorner": {
+    "x": 343820,
+    "y": 236297
+   },
+   "upperCorner": {
+    "x": 360450,
+    "y": 260265
+   }
+  },
+  "fwdCode": "031WAF116",
+  "label": "River Lugg south of Leominster",
+  "lat": 52.11056,
+  "long": -2.68563,
+  "notation": "031WAF116",
+  "polygon": "http://environment.data.gov.uk/flood-monitoring/id/floodAreas/031WAF116/polygon",
+  "quickDialNumber": "209011",
+  "riverOrSea": "River Lugg",
+  "type": [
+   "http://environment.data.gov.uk/flood-monitoring/def/core/FloodAlertArea",
+   "http://environment.data.gov.uk/flood-monitoring/def/core/FloodArea"
+  ]
+ }
+}

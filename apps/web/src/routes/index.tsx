@@ -4,6 +4,7 @@ import { AutoRefresh, Page, SystemStatus } from "../page";
 import { getOverview } from "../server/api";
 import { formatMcm, GAS_SOURCE_PHRASES, gasByGroup } from "../gas";
 import { supplyMix } from "../sources";
+import { countOf, floodCounts, formatCount } from "../water";
 import { SITE_NAME, SYSTEMS, type SystemPath } from "../systems";
 
 export const Route = createFileRoute("/")({
@@ -25,6 +26,7 @@ function Home() {
   const overview = Route.useLoaderData();
   const { generation } = overview;
   const gasFlows = overview.gas?.flows;
+  const floods = overview.water?.floods;
   const biggestGas = gasFlows && gasByGroup(gasFlows)[0];
   const biggest = generation && supplyMix(generation)[0];
 
@@ -45,6 +47,14 @@ function Home() {
             ? `coming in; the biggest source is ${GAS_SOURCE_PHRASES[biggestGas.key]} at ${formatPercent(biggestGas.mcmPerDay / gasFlows.supplyMcmPerDay)}%`
             : "coming in",
           at: gasFlows.measuredAt,
+        }
+      : null,
+    "/water": floods?.observedAt && floods.current
+      ? {
+          figure: formatCount(floods.warnings.length),
+          unit: floods.warnings.length === 1 ? "flood warning or alert" : "flood warnings and alerts",
+          line: `in force in England, ${countOf(floodCounts(floods.warnings).severe, "severe")}; ${formatCount(overview.water!.rivers.counts.high)} rivers above their usual range`,
+          at: floods.observedAt,
         }
       : null,
   };

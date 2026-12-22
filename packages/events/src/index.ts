@@ -6,3 +6,4 @@ export * from "./heartbeat.ts";
 export * from "./market.ts";
 export * from "./outages.ts";
 export * from "./stream.ts";
+export * from "./water.ts";

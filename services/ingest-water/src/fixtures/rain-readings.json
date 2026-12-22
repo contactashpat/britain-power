@@ -1,0 +1,244 @@
+{
+ "items": [
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E7050-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E7050-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/4163-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/4163-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/3680-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T13-45-00Z",
+   "dateTime": "2026-12-22T13:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/3680-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/3275-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T13-45-00Z",
+   "dateTime": "2026-12-22T13:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/3275-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/3167-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T13-45-00Z",
+   "dateTime": "2026-12-22T13:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/3167-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/3307-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/3307-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/3404-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/3404-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/3014-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T13-45-00Z",
+   "dateTime": "2026-12-22T13:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/3014-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/3901-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/3901-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/3999-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T13-45-00Z",
+   "dateTime": "2026-12-22T13:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/3999-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E6380-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E6380-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/1412-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T13-45-00Z",
+   "dateTime": "2026-12-22T13:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/1412-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E13600-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E13600-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/242534TP-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T13-45-00Z",
+   "dateTime": "2026-12-22T13:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/242534TP-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E8520-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E8520-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/276316TP-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/276316TP-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E10130-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T13-45-00Z",
+   "dateTime": "2026-12-22T13:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E10130-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E24238-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E24238-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/000181TP-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/000181TP-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/238605TP-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/238605TP-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/52210-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/52210-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/47161-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T13-45-00Z",
+   "dateTime": "2026-12-22T13:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/47161-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E1039-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E1039-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E8770-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E8770-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/244569TP-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/244569TP-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/595273-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/595273-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/46104-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/46104-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/077066-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/077066-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E24195-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E24195-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/000900-rainfall-tipping_bucket_raingauge-i-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/000900-rainfall-tipping_bucket_raingauge-i-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/038179-rainfall-tipping_bucket_raingauge-i-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/038179-rainfall-tipping_bucket_raingauge-i-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/242819TP-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/242819TP-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/1113-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/1113-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/43202-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/43202-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/48148-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/48148-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/037292-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/037292-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/086575-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T13-45-00Z",
+   "dateTime": "2026-12-22T13:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/086575-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E1179-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E1179-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E4753-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E4753-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E24847-rainfall-tipping_bucket_raingauge-t-15_min-mm/2026-12-22T14-00-00Z",
+   "dateTime": "2026-12-22T14:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E24847-rainfall-tipping_bucket_raingauge-t-15_min-mm",
+   "value": 0.0
+  }
+ ]
+}

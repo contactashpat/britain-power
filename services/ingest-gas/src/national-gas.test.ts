@@ -17,6 +17,11 @@ describe("toFlows", () => {
     expect(flows.demandMcmPerDay).toBeCloseTo(239.6, 1);
     expect(flows.linepackMcm).toBeCloseTo(349.6, 1);
     expect(flows.demand.local).toBeCloseTo(167.4, 1);
+    expect(flows.exportRoutes?.ireland).toBeCloseTo(15.43, 2);
+    expect(flows.exportRoutes?.belgium).toBeCloseTo(18.96, 2);
+    // The routes are the same exports, counted another way.
+    const routes = flows.exportRoutes!;
+    expect(routes.ireland + routes.belgium + routes.netherlands).toBeCloseTo(flows.demand.exports, 0);
   });
 
   it("knows every entry point the file lists, and they add up to the total", () => {

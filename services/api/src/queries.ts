@@ -272,6 +272,9 @@ export async function gasLatest(sql: Sql): Promise<GasLatest> {
         industry: number;
         storage: number;
         exports: number;
+        export_ireland: number | null;
+        export_belgium: number | null;
+        export_netherlands: number | null;
       }[]
     >`select * from gas_flow_reading order by measured_at desc limit 1`,
     // Days are read as text: a date has no time zone to be shifted by.
@@ -318,6 +321,10 @@ export async function gasLatest(sql: Sql): Promise<GasLatest> {
             storage: reading.storage,
             exports: reading.exports,
           },
+          exportRoutes:
+            reading.export_ireland !== null && reading.export_belgium !== null && reading.export_netherlands !== null
+              ? { ireland: reading.export_ireland, belgium: reading.export_belgium, netherlands: reading.export_netherlands }
+              : null,
         }
       : null,
     price:

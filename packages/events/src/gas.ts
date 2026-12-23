@@ -29,6 +29,11 @@ export const gasFlowsUpdated = defineEvent(
       /** Leaving by pipeline for Ireland and the continent. */
       exports: rate,
     }),
+    /**
+     * The exports again, split by the pipeline they leave through. Readings
+     * published before this was added don't have it.
+     */
+    exportRoutes: z.object({ ireland: rate, belgium: rate, netherlands: rate }).optional(),
     supplyMcmPerDay: rate,
     demandMcmPerDay: rate,
     linepackMcm: z.number().positive(),

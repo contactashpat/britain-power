@@ -58,6 +58,8 @@ const DEMAND_NAMES = {
   storage: "Storage Demand Flow",
   exports: "Interconnector Export Demand Flow",
 } as const satisfies Record<keyof Flows["demand"], string>;
+/** The pipelines gas leaves through: to Ireland from Moffat, and to Belgium and the Netherlands from Bacton. */
+const EXPORT_NAMES = { ireland: "Moffat Export", belgium: "Bacton INT Export", netherlands: "Bacton BBL Export" } as const;
 const TOTAL_SUPPLY = "TOTAL SUPPLY";
 const TOTAL_DEMAND = "NTS Demand Flow";
 const LINEPACK = "NTS Actual Linepack";
@@ -94,6 +96,7 @@ export function toFlows(csv: string, entryPoints: GasEntryPoint[]): Flows | null
     measuredAt,
     entries: entryPoints.map((point) => ({ id: point.id, mcmPerDay: at(point.feedName) })),
     demand,
+    exportRoutes: { ireland: at(EXPORT_NAMES.ireland), belgium: at(EXPORT_NAMES.belgium), netherlands: at(EXPORT_NAMES.netherlands) },
     supplyMcmPerDay: at(TOTAL_SUPPLY),
     demandMcmPerDay: at(TOTAL_DEMAND),
     linepackMcm: at(LINEPACK),

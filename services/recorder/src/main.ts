@@ -202,6 +202,9 @@ await runService("recorder", async (ctx) => {
         industry: data.demand.industry,
         storage: data.demand.storage,
         exports: data.demand.exports,
+        export_ireland: data.exportRoutes?.ireland ?? null,
+        export_belgium: data.exportRoutes?.belgium ?? null,
+        export_netherlands: data.exportRoutes?.netherlands ?? null,
       };
       const entries = data.entries.map((e) => ({ measured_at: data.measuredAt, entry_id: e.id, mcm_per_day: e.mcmPerDay }));
       await sql.begin(async (tx) => {
@@ -210,7 +213,9 @@ await runService("recorder", async (ctx) => {
           on conflict (measured_at) do update set
             supply = excluded.supply, demand = excluded.demand, linepack = excluded.linepack,
             local = excluded.local, power_stations = excluded.power_stations, industry = excluded.industry,
-            storage = excluded.storage, exports = excluded.exports`;
+            storage = excluded.storage, exports = excluded.exports,
+            export_ireland = excluded.export_ireland, export_belgium = excluded.export_belgium,
+            export_netherlands = excluded.export_netherlands`;
         await tx`
           insert into gas_entry_flow ${tx(entries)}
           on conflict (measured_at, entry_id) do update set mcm_per_day = excluded.mcm_per_day`;

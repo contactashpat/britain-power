@@ -1394,3 +1394,67 @@ main > .card {
   width: 12px;
   height: 12px;
 }
+
+/* ---- Gas pipelines ---- */
+
+/* The pipe itself: a faint line that is there whether or not anything is moving. */
+.pipe {
+  fill: none;
+  stroke: #cfcfcf;
+  stroke-opacity: 0.16;
+  stroke-width: calc(1px * var(--s));
+  stroke-linejoin: round;
+}
+
+.pipe.shipping {
+  stroke-dasharray: calc(3px * var(--s)) calc(4px * var(--s));
+}
+
+/* The gas: round dots, made from zero-length dashes, sliding along the pipe. */
+.pipe-flow {
+  fill: none;
+  stroke: var(--color);
+  stroke-width: var(--dot);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0 var(--gap);
+  animation: pipe-run var(--time) linear infinite;
+  pointer-events: none;
+}
+
+@keyframes pipe-run {
+  from {
+    stroke-dashoffset: var(--gap);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pipe-flow {
+    animation: none;
+  }
+}
+
+.pipe-label {
+  fill: var(--text);
+  font-size: calc(11px * var(--s));
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #101010;
+  stroke-width: calc(3px * var(--s));
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.pipe-label .amount {
+  fill: var(--color);
+  font-variant-numeric: tabular-nums;
+}
+
+.key-note {
+  flex-basis: 100%;
+  color: var(--text-secondary);
+  font-size: 12px;
+}

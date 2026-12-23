@@ -130,8 +130,8 @@ function Board({ page, flows }: { page: GasPage; flows: NonNullable<GasLatest["f
         </section>
 
         <section className="card area-map">
-          <h2>Where gas is entering the network</h2>
-          <GasMap entries={flows.entries} />
+          <h2>Gas moving in, across and out</h2>
+          <GasMap flows={flows} />
         </section>
 
         <div className="area-side">

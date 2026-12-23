@@ -164,6 +164,8 @@ const gasFlowsSchema = z.object({
     storage: z.number(),
     exports: z.number(),
   }),
+  /** The exports split by pipeline. Null for a reading recorded before the split was kept. */
+  exportRoutes: z.object({ ireland: z.number(), belgium: z.number(), netherlands: z.number() }).nullable(),
 });
 
 export const gasLatestSchema = z.object({

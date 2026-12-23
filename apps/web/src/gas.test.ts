@@ -10,6 +10,7 @@ const flows = (overrides: Partial<NonNullable<GasLatest["flows"]>> = {}): NonNul
   linepackMcm: 350,
   entries: [entry("a", "northSea", 60), entry("b", "northSea", 30), entry("c", "norway", 70), entry("d", "lng", 40)],
   demand: { local: 120, powerStations: 50, industry: 5, storage: 0, exports: 15 },
+  exportRoutes: null,
   ...overrides,
 });
 const total = (nodes: { mw: number }[]) => nodes.reduce((sum, node) => sum + node.mw, 0);

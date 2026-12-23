@@ -11,6 +11,7 @@ import {
   stationOutputSchema,
   statusSchema,
   waterLatestSchema,
+  weatherLatestSchema,
 } from "@britain-power/api-contract";
 import { runService, SpanKind, traceFrom, withSpan } from "@britain-power/service-kit";
 import { serve } from "@hono/node-server";
@@ -30,6 +31,7 @@ import {
   rainHistory,
   stationOutput,
   waterLatest,
+  weatherLatest,
 } from "./queries.ts";
 
 const config = z
@@ -87,6 +89,8 @@ await runService("api", async (ctx) => {
     const hours = hoursSchema.parse(c.req.query("hours"));
     return c.json(gasHistorySchema.parse(await gasHistory(sql, hours)));
   });
+
+  app.get("/v1/weather/latest", async (c) => c.json(weatherLatestSchema.parse(await weatherLatest(sql))));
 
   app.get("/v1/water/latest", async (c) => c.json(waterLatestSchema.parse(await waterLatest(sql))));
 

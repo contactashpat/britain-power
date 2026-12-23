@@ -4,6 +4,8 @@ import {
   gasLatestSchema,
   rainHistorySchema,
   waterLatestSchema,
+  weatherLatestSchema,
+  type WeatherLatest,
   type RainHistory,
   type WaterLatest,
   generationHistorySchema,
@@ -134,16 +136,19 @@ export interface WaterPage {
   asOf: string;
   water: WaterLatest;
   rain: RainHistory;
+  /** Null when the weather can't be read; the rest of the page still stands. */
+  weather: WeatherLatest | null;
   status: Status | null;
 }
 
 /** Everything the water page shows. Throws when the water figures themselves can't be read. */
 export const getWater = createServerFn({ method: "GET" }).handler(async (): Promise<WaterPage> => {
   const asOf = new Date().toISOString();
-  const [water, rain, status] = await Promise.all([
+  const [water, rain, weather, status] = await Promise.all([
     get("/v1/water/latest", waterLatestSchema),
     get("/v1/water/rain?hours=24", rainHistorySchema),
+    get("/v1/weather/latest", weatherLatestSchema).catch(() => null),
     get("/v1/status", statusSchema).catch(() => null),
   ]);
-  return { asOf, water, rain, status };
+  return { asOf, water, rain, weather, status };
 });

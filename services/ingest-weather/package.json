@@ -1,0 +1,16 @@
+{
+  "name": "@britain-power/ingest-weather",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@britain-power/events": "workspace:*",
+    "@britain-power/service-kit": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

@@ -11,6 +11,8 @@ import {
   rainfallUpdated,
   riverLevelsUpdated,
   riverStationsUpdated,
+  weatherObserved,
+  weatherWarningsUpdated,
   solarUpdated,
   stationsUpdated,
 } from "@britain-power/events";
@@ -154,6 +156,39 @@ await runService("recorder", async (ctx) => {
         insert into rainfall_reading ${sql(row)}
         on conflict (measured_at) do update set
           gauges = excluded.gauges, raining = excluded.raining, mean_mm = excluded.mean_mm, max_mm = excluded.max_mm`;
+    }),
+
+    ctx.consume(weatherObserved, async ({ data }) => {
+      const rows = data.places.map((p) => ({
+        measured_at: data.measuredAt,
+        place_id: p.id,
+        name: p.name,
+        lon: p.lon,
+        lat: p.lat,
+        temperature_c: p.temperatureC,
+        wind_mph: p.windMph,
+        gust_mph: p.gustMph,
+        rain_mm: p.rainMm,
+        code: p.code,
+      }));
+      await sql`
+        insert into weather_reading ${sql(rows)}
+        on conflict (place_id, measured_at) do update set
+          name = excluded.name, lon = excluded.lon, lat = excluded.lat, temperature_c = excluded.temperature_c,
+          wind_mph = excluded.wind_mph, gust_mph = excluded.gust_mph, rain_mm = excluded.rain_mm, code = excluded.code`;
+    }),
+
+    ctx.consume(weatherWarningsUpdated, async ({ data }) => {
+      await sql.begin(async (tx) => {
+        const claimed = await tx`
+          insert into weather_warning_report (observed_at) values (${data.observedAt})
+          on conflict (only_row) do update set observed_at = excluded.observed_at
+          where excluded.observed_at >= weather_warning_report.observed_at
+          returning only_row`;
+        if (claimed.length === 0) return;
+        await tx`delete from weather_warning`;
+        if (data.warnings.length > 0) await tx`insert into weather_warning ${tx(data.warnings)} on conflict (id) do nothing`;
+      });
     }),
 
     ctx.consume(gasFlowsUpdated, async ({ data }) => {

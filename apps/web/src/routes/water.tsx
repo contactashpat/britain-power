@@ -4,12 +4,13 @@ import { About } from "../About";
 import { TimeChart } from "../charts/TimeChart";
 import { formatPercent, formatTime, formatWhen } from "../format";
 import { formatAge } from "../freshness";
+import { extremes, formatDegrees, formatMph, WARNING_COLORS, weatherWords } from "../weather";
 import { WaterMap } from "../map/WaterMap";
 import { AutoRefresh, Page, SystemStatus, Tile, Warnings } from "../page";
 import { getWater, type WaterPage } from "../server/api";
 import { countOf, floodCounts, FLOODS, formatCount, formatMetres, formatMm, outsideBy, rainSeries, riverName, RIVERS, riversMeasured, type River } from "../water";
 
-const TITLE = "England's rivers and floods, right now";
+const TITLE = "Floods, rivers and weather, right now";
 /** River stations report every 15 minutes to a few hours; a long silence from all of them is worth saying. */
 const RIVERS_STALE_AFTER_MS = 6 * 60 * 60 * 1000;
 /** How many rivers a list shows before it stops. */
@@ -54,7 +55,8 @@ function Water() {
 }
 
 function Board({ page }: { page: WaterPage }) {
-  const { water, rain: rainHistory, asOf } = page;
+  const { water, rain: rainHistory, weather, asOf } = page;
+  const range = weather && extremes(weather.places);
   const { floods, rivers, rain } = water;
   const counts = floodCounts(floods.warnings);
   const measured = riversMeasured(rivers);
@@ -86,10 +88,30 @@ function Board({ page }: { page: WaterPage }) {
             Rain is falling at <strong>{formatPercent(rain.raining / rain.gauges)}%</strong> of rain gauges.{" "}
           </>
         )}
+        {range && (
+          <>
+            Across the UK it is between <strong>{formatDegrees(range.coldest.temperatureC)}°C</strong> in {range.coldest.name} and{" "}
+            <strong>{formatDegrees(range.warmest.temperatureC)}°C</strong> in {range.warmest.name}.{" "}
+          </>
+        )}
         <span className="updated">
-          {floods.observedAt && <>Warnings read at {formatTime(floods.observedAt)} · </>}checks for new readings every minute · England only
+          {floods.observedAt && <>Warnings read at {formatTime(floods.observedAt)} · </>}checks for new readings every minute · floods and rivers are England only
         </span>
       </p>
+
+      {weather?.warnings.items.map((warning) => (
+        <p key={warning.id} className="warning weather-warning" role="status">
+          <span className="swatch triangle" style={{ "--color": WARNING_COLORS[warning.level] } as React.CSSProperties} />
+          <span>
+            <strong>Met Office: {warning.title}.</strong>{" "}
+            {warning.link && (
+              <a href={warning.link} rel="noreferrer">
+                Read the warning
+              </a>
+            )}
+          </span>
+        </p>
+      ))}
 
       <dl className="tiles">
         <Tile label="Flood warnings · flooding expected" value={floods.current ? formatCount(counts.severe + counts.warning) : "–"} unit="in force" />
@@ -197,6 +219,44 @@ function Board({ page }: { page: WaterPage }) {
 
       <h2 className="detail-heading">More detail</h2>
       <div className="detail">
+        <section className="card">
+          <h2>Weather across the UK{weather?.measuredAt ? `, ${formatTime(weather.measuredAt)}` : ""}</h2>
+          {weather && weather.places.length > 0 ? (
+            <>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Place</th>
+                    <th scope="col">Weather</th>
+                    <th scope="col" className="num">°C</th>
+                    <th scope="col" className="num">Wind, mph</th>
+                    <th scope="col" className="num">Gusts</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {weather.places.map((place) => (
+                    <tr key={place.id}>
+                      <th scope="row">{place.name}</th>
+                      <td>{weatherWords(place.code)}</td>
+                      <td className="num">{formatDegrees(place.temperatureC)}</td>
+                      <td className="num">{formatMph(place.windMph)}</td>
+                      <td className="num">{place.gustMph === null ? "–" : formatMph(place.gustMph)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="note">
+                North to south. From Open-Meteo, which works these out from weather services' forecast models rather
+                than a thermometer in each city.{" "}
+                {weather.warnings.current
+                  ? weather.warnings.items.length === 0 && "The Met Office has no severe weather warnings in force."
+                  : "The Met Office's weather warnings can't be read at the moment."}
+              </p>
+            </>
+          ) : (
+            <p className="note">No weather readings yet.</p>
+          )}
+        </section>
         <section className="card">
           <h2>Rivers furthest below their usual range</h2>
           <RiverTable rivers={low} empty="No measured river is below its usual range." />

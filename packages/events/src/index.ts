@@ -7,3 +7,4 @@ export * from "./market.ts";
 export * from "./outages.ts";
 export * from "./stream.ts";
 export * from "./water.ts";
+export * from "./weather.ts";

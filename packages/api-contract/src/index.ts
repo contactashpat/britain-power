@@ -1,4 +1,4 @@
-import { CARBON_RATINGS, floodWarningSchema, fuelSchema, outageSchema } from "@britain-power/events";
+import { CARBON_RATINGS, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -249,3 +249,30 @@ export const rainHistorySchema = z.object({
   points: z.array(z.object({ measuredAt: z.iso.datetime(), gauges: z.number().int(), raining: z.number().int(), meanMm: z.number() })),
 });
 export type RainHistory = z.infer<typeof rainHistorySchema>;
+
+/** Weather across the UK right now, and the Met Office's severe weather warnings. */
+export const weatherLatestSchema = z.object({
+  /** The newest reading. Null when none is recent enough to call "now". */
+  measuredAt: z.iso.datetime().nullable(),
+  places: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      lon: z.number(),
+      lat: z.number(),
+      temperatureC: z.number(),
+      windMph: z.number(),
+      gustMph: z.number().nullable(),
+      rainMm: z.number(),
+      code: z.number().int(),
+    }),
+  ),
+  warnings: z.object({
+    observedAt: z.iso.datetime().nullable(),
+    /** False once the list is too old to trust; it is then given empty. */
+    current: z.boolean(),
+    /** Most serious first. */
+    items: z.array(weatherWarningSchema),
+  }),
+});
+export type WeatherLatest = z.infer<typeof weatherLatestSchema>;

@@ -15,13 +15,14 @@ import {
   INTERCONNECTORS,
   NETWORK_OPERATORS,
   FLOOD_SEVERITIES,
+  WEATHER_WARNING_LEVELS,
   OUTAGE_KINDS,
   type NetworkOperator,
 } from "@britain-power/events";
 import { z } from "zod";
 import { GAS_ENTRY_POINTS } from "@britain-power/gas-network";
 import { STATIONS } from "@britain-power/stations";
-import type { GasHistory, GasLatest, RainHistory, RiverState, WaterLatest } from "@britain-power/api-contract";
+import type { GasHistory, GasLatest, RainHistory, RiverState, WaterLatest, WeatherLatest } from "@britain-power/api-contract";
 import type { Sql } from "postgres";
 import { SOLAR_HOLD_MS, solarAt, type SolarReading } from "./solar.ts";
 
@@ -370,6 +371,9 @@ export async function gasHistory(sql: Sql, hours: number): Promise<GasHistory> {
 const FLOODS_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 /** A station that has not reported for this long says nothing about now. */
 const RIVER_MAX_AGE_HOURS = 24;
+/** No river falls this far below, or rises this far above, the range it usually keeps to. */
+const RIVER_IMPLAUSIBLE_BELOW_M = 3;
+const RIVER_IMPLAUSIBLE_ABOVE_M = 10;
 const floodSeveritySchema = z.enum(FLOOD_SEVERITIES);
 
 export async function waterLatest(sql: Sql): Promise<WaterLatest> {
@@ -402,7 +406,9 @@ export async function waterLatest(sql: Sql): Promise<WaterLatest> {
     >`
       select s.id, s.name, s.river, s.lon, s.lat, s.typical_low, s.typical_high, l.level, l.measured_at
       from river_level l join river_station s on s.id = l.station_id
-      where l.measured_at > now() - make_interval(hours => ${RIVER_MAX_AGE_HOURS})`,
+      where l.measured_at > now() - make_interval(hours => ${RIVER_MAX_AGE_HOURS})
+        -- A reading this far outside the range means the station's scale has changed, not the river.
+        and l.level between s.typical_low - ${RIVER_IMPLAUSIBLE_BELOW_M} and s.typical_high + ${RIVER_IMPLAUSIBLE_ABOVE_M}`,
     sql<{ measured_at: Date; gauges: number; raining: number; mean_mm: number; max_mm: number }[]>`
       select * from rainfall_reading order by measured_at desc limit 1`,
   ]);
@@ -472,5 +478,57 @@ export async function rainHistory(sql: Sql, hours: number): Promise<RainHistory>
   return {
     hours: bounded,
     points: rows.map((row) => ({ measuredAt: row.measured_at.toISOString(), gauges: row.gauges, raining: row.raining, meanMm: row.mean_mm })),
+  };
+}
+
+/** Weather older than this is no longer "now". */
+const WEATHER_MAX_AGE_HOURS = 3;
+const WEATHER_WARNINGS_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+const weatherLevelSchema = z.enum(WEATHER_WARNING_LEVELS);
+
+export async function weatherLatest(sql: Sql): Promise<WeatherLatest> {
+  const [places, [report], warnings] = await Promise.all([
+    sql<
+      {
+        place_id: string;
+        name: string;
+        lon: number;
+        lat: number;
+        temperature_c: number;
+        wind_mph: number;
+        gust_mph: number | null;
+        rain_mm: number;
+        code: number;
+        measured_at: Date;
+      }[]
+    >`
+      select * from weather_reading
+      where measured_at = (select max(measured_at) from weather_reading)
+        and measured_at > now() - make_interval(hours => ${WEATHER_MAX_AGE_HOURS})
+      order by lat desc`,
+    sql<{ observed_at: Date }[]>`select observed_at from weather_warning_report`,
+    sql<{ id: string; level: string; title: string; detail: string | null; link: string | null }[]>`select * from weather_warning`,
+  ]);
+  const current = report !== undefined && Date.now() - report.observed_at.getTime() <= WEATHER_WARNINGS_MAX_AGE_MS;
+  return {
+    measuredAt: places[0]?.measured_at.toISOString() ?? null,
+    places: places.map((row) => ({
+      id: row.place_id,
+      name: row.name,
+      lon: row.lon,
+      lat: row.lat,
+      temperatureC: row.temperature_c,
+      windMph: row.wind_mph,
+      gustMph: row.gust_mph,
+      rainMm: row.rain_mm,
+      code: row.code,
+    })),
+    warnings: {
+      observedAt: report?.observed_at.toISOString() ?? null,
+      current,
+      items: (current ? warnings : [])
+        .map((row) => ({ ...row, level: weatherLevelSchema.parse(row.level) }))
+        .sort((a, b) => WEATHER_WARNING_LEVELS.indexOf(b.level) - WEATHER_WARNING_LEVELS.indexOf(a.level)),
+    },
   };
 }

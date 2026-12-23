@@ -126,3 +126,40 @@ export const SHADES = [
   { from: 0.8, label: "Over 80%", color: "#55e6c8" },
 ] as const;
 export const shadeOf = (lowCarbon: number) => SHADES.findLast((shade) => lowCarbon >= shade.from) ?? SHADES[0];
+
+/** Below this a border is as good as idle: meters wobble around zero. */
+const IDLE_MW = 50;
+
+export interface BorderFlow {
+  key: string;
+  from: string;
+  to: string;
+  mw: number;
+  measuredAt: string;
+  /** The line to draw, in map units, from the sender towards the receiver. */
+  line: { x1: number; y1: number; x2: number; y2: number; length: number };
+}
+
+/**
+ * The borders with electricity moving across them, biggest first, each with
+ * a line between the middles of its two countries. The line stops short of
+ * both ends, so it doesn't run under the figure written on each country.
+ */
+export function borderFlows(flows: EuropeLatest["flows"], places: Record<string, { x: number; y: number }>, clearance = 15): BorderFlow[] {
+  return flows
+    .flatMap((flow) => {
+      const [a, b] = [places[flow.from], places[flow.to]];
+      if (!a || !b || flow.mw < IDLE_MW) return [];
+      const full = Math.hypot(b.x - a.x, b.y - a.y);
+      if (full === 0) return [];
+      // Neighbours whose middles are close together still get a line worth seeing.
+      const trim = Math.min(clearance, full * 0.3) / full;
+      const [dx, dy] = [(b.x - a.x) * trim, (b.y - a.y) * trim];
+      const line = { x1: a.x + dx, y1: a.y + dy, x2: b.x - dx, y2: b.y - dy, length: full * (1 - 2 * trim) };
+      return [{ key: `${flow.from}-${flow.to}`, from: flow.from, to: flow.to, mw: flow.mw, measuredAt: flow.measuredAt, line }];
+    })
+    .sort((x, y) => y.mw - x.mw);
+}
+
+/** Dot width in screen pixels: bigger for a busier border, on a square-root scale so the dot's area follows the flow. */
+export const flowDotPx = (mw: number) => Math.min(7, Math.max(2.5, 2.5 * Math.sqrt(mw / 500)));

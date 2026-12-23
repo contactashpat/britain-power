@@ -1,4 +1,5 @@
 import {
+  europeFlowsUpdated,
   europeGenerationUpdated,
   europePriceUpdated,
   floodsUpdated,
@@ -168,6 +169,19 @@ await runService("recorder", async (ctx) => {
           nuclear = excluded.nuclear, wind = excluded.wind, solar = excluded.solar, hydro = excluded.hydro,
           biomass = excluded.biomass, gas = excluded.gas, coal = excluded.coal, oil = excluded.oil,
           other = excluded.other, net_import = excluded.net_import`;
+    }),
+
+    ctx.consume(europeFlowsUpdated, async ({ data }) => {
+      if (data.flows.length === 0) return;
+      const rows = data.flows.map((flow) => ({
+        country: data.country,
+        neighbour: flow.neighbour,
+        measured_at: flow.measuredAt,
+        import_mw: flow.importMw,
+      }));
+      await sql`
+        insert into europe_flow ${sql(rows)}
+        on conflict (country, neighbour, measured_at) do update set import_mw = excluded.import_mw`;
     }),
 
     ctx.consume(europePriceUpdated, async ({ data }) => {

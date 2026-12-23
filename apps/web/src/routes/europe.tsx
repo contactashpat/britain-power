@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { About } from "../About";
-import { BAR_ORDER, britainMix, combined, countryMixes, EUROPE_KINDS, type CountryMix } from "../europe";
+import { BAR_ORDER, borderFlows, britainMix, combined, countryMixes, EUROPE_KINDS, type BorderFlow, type CountryMix } from "../europe";
 import { formatGw, formatPercent, formatTime } from "../format";
-import { EuropeMap } from "../map/EuropeMap";
+import { EuropeMap, outlines } from "../map/EuropeMap";
 import { AutoRefresh, Page, SystemStatus, Tile } from "../page";
 import { getEurope } from "../server/api";
 
@@ -27,10 +27,12 @@ function Europe() {
   const page = Route.useLoaderData();
   const mixes = countryMixes(page.europe, britainMix(page.generation, page.gbpPerMwh));
   const missing = page.europe.countries.filter((country) => !country.generation).map((country) => country.name);
+  const borders = borderFlows(page.europe.flows, outlines);
+  const names: Record<string, string> = { GB: "Britain", ...Object.fromEntries(page.europe.countries.map((country) => [country.code, country.name])) };
   return (
     <Page title={TITLE}>
       {mixes.length > 0 ? (
-        <Board mixes={mixes} missing={missing} />
+        <Board mixes={mixes} missing={missing} borders={borders} names={names} />
       ) : (
         <p className="notice">No figures recorded yet. The first countries should arrive within a few minutes.</p>
       )}
@@ -40,7 +42,17 @@ function Europe() {
   );
 }
 
-function Board({ mixes, missing }: { mixes: CountryMix[]; missing: string[] }) {
+function Board({
+  mixes,
+  missing,
+  borders,
+  names,
+}: {
+  mixes: CountryMix[];
+  missing: string[];
+  borders: BorderFlow[];
+  names: Record<string, string>;
+}) {
   const all = combined(mixes);
   const cleanest = mixes[0]!;
   const dirtiest = mixes.at(-1)!;
@@ -97,8 +109,8 @@ function Board({ mixes, missing }: { mixes: CountryMix[]; missing: string[] }) {
         </section>
 
         <section className="card area-map">
-          <h2>Share of electricity that is low-carbon</h2>
-          <EuropeMap mixes={mixes} />
+          <h2>Share of electricity that is low-carbon, and where it is flowing</h2>
+          <EuropeMap mixes={mixes} borders={borders} names={names} />
         </section>
 
         <div className="area-side">
@@ -175,6 +187,38 @@ function Board({ mixes, missing }: { mixes: CountryMix[]; missing: string[] }) {
                 ))}
             </tbody>
           </table>
+        </section>
+        <section className="card">
+          <h2>Electricity crossing borders</h2>
+          {borders.length > 0 ? (
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">From</th>
+                  <th scope="col">To</th>
+                  <th scope="col" className="num">GW</th>
+                  <th scope="col" className="num">As of</th>
+                </tr>
+              </thead>
+              <tbody>
+                {borders.map((border) => (
+                  <tr key={border.key}>
+                    <th scope="row">{names[border.from] ?? border.from}</th>
+                    <td>{names[border.to] ?? border.to}</td>
+                    <td className="num">{formatGw(border.mw)}</td>
+                    <td className="num">{formatTime(border.measuredAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="notice">No border figures recorded yet.</p>
+          )}
+          <About>
+            Measured flows between the countries on this page, from Energy-Charts (Fraunhofer ISE). Each border is
+            reported by both countries; the more recent report is shown. Flows to countries the page doesn't follow,
+            such as Switzerland and Austria, are left out, so these don't add up to a country's total trade.
+          </About>
         </section>
         <section className="card">
           <h2>The words on this page</h2>

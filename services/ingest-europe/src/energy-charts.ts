@@ -1,4 +1,10 @@
-import { EUROPE_SOURCES, type DataOf, type EuropeSource, type europeGenerationUpdated } from "@britain-power/events";
+import {
+  EUROPE_SOURCES,
+  type DataOf,
+  type EuropeSource,
+  type europeFlowsUpdated,
+  type europeGenerationUpdated,
+} from "@britain-power/events";
 import { z } from "zod";
 
 /**
@@ -121,4 +127,86 @@ export function toPrice(prices: Prices, now: number): { periodStart: string; eur
     }
   }
   return null;
+}
+
+// ---- Flows across borders ----
+
+const crossBorderSchema = z.object({
+  unix_seconds: z.array(z.number()),
+  countries: z.array(z.object({ name: z.string(), data: z.array(z.number().nullable()) })),
+});
+export type CrossBorder = z.infer<typeof crossBorderSchema>;
+
+/** Today so far: the electricity physically crossing each of a country's borders, in gigawatts, positive coming in. */
+export const fetchCrossBorder = (country: string, signal?: AbortSignal) =>
+  getJson(`/cbpf?country=${country.toLowerCase()}`, crossBorderSchema, signal);
+
+/** Their names for the neighbours. A series not listed here (their own "sum" among them) is left out. */
+const CODE_OF: Record<string, string> = {
+  Austria: "AT",
+  Belgium: "BE",
+  "Czech Republic": "CZ",
+  Czechia: "CZ",
+  Denmark: "DK",
+  Estonia: "EE",
+  Finland: "FI",
+  France: "FR",
+  Germany: "DE",
+  Ireland: "IE",
+  Italy: "IT",
+  Lithuania: "LT",
+  Luxembourg: "LU",
+  Morocco: "MA",
+  Netherlands: "NL",
+  Norway: "NO",
+  Poland: "PL",
+  Portugal: "PT",
+  Slovakia: "SK",
+  Slovenia: "SI",
+  Spain: "ES",
+  Sweden: "SE",
+  Switzerland: "CH",
+  Ukraine: "UA",
+  "United Kingdom": "GB",
+  "Great Britain": "GB",
+};
+
+/** How far back from the newest slot to look for a border's last real figure. */
+const FLOW_WINDOW_SECONDS = 3 * 3600;
+
+type Flow = DataOf<typeof europeFlowsUpdated>["flows"][number];
+
+/**
+ * The newest trustworthy figure for each border. Two things in the source
+ * get in the way. The newest slot is still being filled in, with some
+ * operators' meters and not others, so it is never used. And a border that
+ * has not reported yet is written as zero rather than left blank, so the
+ * newest figure that isn't zero is taken; a border showing nothing but
+ * zeros for three hours is taken to be carrying nothing.
+ */
+export function toFlows(crossBorder: CrossBorder): Flow[] {
+  const last = crossBorder.unix_seconds.length - 2;
+  if (last < 0) return [];
+  const earliest = crossBorder.unix_seconds[last]! - FLOW_WINDOW_SECONDS;
+  const at = (index: number) => new Date(crossBorder.unix_seconds[index]! * 1000).toISOString();
+
+  const flows: Flow[] = [];
+  for (const series of crossBorder.countries) {
+    const neighbour = CODE_OF[series.name];
+    if (!neighbour) continue;
+    let quiet: number | null = null;
+    let found: Flow | null = null;
+    for (let index = last; index >= 0 && crossBorder.unix_seconds[index]! >= earliest; index--) {
+      const gw = series.data[index];
+      if (gw == null) continue;
+      if (gw !== 0) {
+        found = { neighbour, measuredAt: at(index), importMw: Math.round(gw * 1000) };
+        break;
+      }
+      quiet ??= index;
+    }
+    if (found) flows.push(found);
+    else if (quiet !== null) flows.push({ neighbour, measuredAt: at(quiet), importMw: 0 });
+  }
+  return flows;
 }

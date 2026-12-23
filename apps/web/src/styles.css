@@ -1488,6 +1488,22 @@ main > .card {
   pointer-events: none;
 }
 
+/* Electricity crossing a border: the gas map's moving dots, on a straight line between two countries. */
+.border-flow {
+  --color: #ffd23f;
+}
+
+.border-flow .pipe {
+  stroke: #000;
+  stroke-opacity: 0.35;
+  stroke-width: calc(1.5px * var(--s));
+}
+
+.border-hit {
+  stroke: transparent;
+  stroke-width: calc(12px * var(--s));
+}
+
 .swatch.unknown {
   background: #2c2c2c;
   border: 1px solid var(--hairline);

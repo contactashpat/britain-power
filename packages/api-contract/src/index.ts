@@ -308,5 +308,11 @@ export const europeLatestSchema = z.object({
         .nullable(),
     }),
   ),
+  /**
+   * Electricity crossing the borders between the countries followed, Britain
+   * included, one entry per border, from the side that reported most
+   * recently. `mw` is never negative: it flows from `from` to `to`.
+   */
+  flows: z.array(z.object({ from: z.string(), to: z.string(), mw: z.number().nonnegative(), measuredAt: z.iso.datetime() })),
 });
 export type EuropeLatest = z.infer<typeof europeLatestSchema>;

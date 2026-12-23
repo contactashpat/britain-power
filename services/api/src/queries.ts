@@ -20,7 +20,7 @@ import {
   OUTAGE_KINDS,
   type NetworkOperator,
 } from "@britain-power/events";
-import { EUROPE_COUNTRIES } from "@britain-power/europe-grid";
+import { BRITAIN, EUROPE_COUNTRIES } from "@britain-power/europe-grid";
 import { z } from "zod";
 import { GAS_ENTRY_POINTS } from "@britain-power/gas-network";
 import { STATIONS } from "@britain-power/stations";
@@ -547,8 +547,12 @@ const EUROPE_GENERATION_MAX_AGE_HOURS = 12;
 /** Prices are set a day ahead by the hour or quarter-hour; one older than this has been superseded. */
 const EUROPE_PRICE_MAX_AGE_HOURS = 3;
 
+/** Flows are an hour or two behind and borders report unevenly; older than this is not "now". */
+const EUROPE_FLOW_MAX_AGE_HOURS = 6;
+const EUROPE_CODES = [...EUROPE_COUNTRIES.map((country) => country.code), BRITAIN.code];
+
 export async function europeLatest(sql: Sql): Promise<EuropeLatest> {
-  const [generation, prices] = await Promise.all([
+  const [generation, prices, flows] = await Promise.all([
     sql<({ country: string; measured_at: Date; net_import: number | null } & Record<(typeof EUROPE_SOURCES)[number], number>)[]>`
       select distinct on (country) * from europe_generation
       where measured_at > now() - make_interval(hours => ${EUROPE_GENERATION_MAX_AGE_HOURS})
@@ -557,6 +561,13 @@ export async function europeLatest(sql: Sql): Promise<EuropeLatest> {
       select distinct on (country) country, period_start, eur_per_mwh from europe_price
       where period_start > now() - make_interval(hours => ${EUROPE_PRICE_MAX_AGE_HOURS}) and period_start <= now()
       order by country, period_start desc`,
+    // Each border is recorded from both sides; keep whichever side spoke last.
+    sql<{ country: string; neighbour: string; measured_at: Date; import_mw: number }[]>`
+      select distinct on (least(country, neighbour), greatest(country, neighbour)) country, neighbour, measured_at, import_mw
+      from europe_flow
+      where measured_at > now() - make_interval(hours => ${EUROPE_FLOW_MAX_AGE_HOURS})
+        and country in ${sql(EUROPE_CODES)} and neighbour in ${sql(EUROPE_CODES)}
+      order by least(country, neighbour), greatest(country, neighbour), measured_at desc`,
   ]);
   const generationOf = new Map(generation.map((row) => [row.country, row]));
   const priceOf = new Map(prices.map((row) => [row.country, row]));
@@ -582,5 +593,11 @@ export async function europeLatest(sql: Sql): Promise<EuropeLatest> {
           : null,
       };
     }),
+    flows: flows.map((row) => ({
+      from: row.import_mw >= 0 ? row.neighbour : row.country,
+      to: row.import_mw >= 0 ? row.country : row.neighbour,
+      mw: Math.abs(row.import_mw),
+      measuredAt: row.measured_at.toISOString(),
+    })),
   };
 }

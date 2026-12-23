@@ -1,18 +1,24 @@
 import { useState } from "react";
 import { useSize } from "../charts/useWidth";
-import { EUROPE_KINDS, SHADES, shadeOf, type CountryMix } from "../europe";
+import { EUROPE_KINDS, flowDotPx, SHADES, shadeOf, type BorderFlow, type CountryMix } from "../europe";
 import { formatGw, formatPercent } from "../format";
 import map from "./europe-map.json";
 import { MarkerLabel, type Marker } from "./MarkerLabel";
 
-const outlines = map.countries as Record<string, { d: string; x: number; y: number }>;
+export const outlines = map.countries as Record<string, { d: string; x: number; y: number }>;
+
+/** Screen pixels between one dot and the next, and how many a dot travels each second. */
+const DOT_GAP_PX = 9;
+const DOT_SPEED_PX = 14;
 
 /**
  * Europe, with each country the site follows filled by how much of its
  * electricity is low-carbon. The share is also written on the country, so
- * the colour is never the only way to read it.
+ * the colour is never the only way to read it. Dots run along a line
+ * between two countries when electricity is crossing their border, towards
+ * the country receiving it; bigger dots mean more.
  */
-export function EuropeMap({ mixes }: { mixes: CountryMix[] }) {
+export function EuropeMap({ mixes, borders, names }: { mixes: CountryMix[]; borders: BorderFlow[]; names: Record<string, string> }) {
   const [active, setActive] = useState<Marker | null>(null);
   const [frame, size] = useSize<HTMLDivElement>({ width: map.width, height: map.height });
   const s = Math.max(map.width / size.width, map.height / size.height);
@@ -70,6 +76,32 @@ export function EuropeMap({ mixes }: { mixes: CountryMix[] }) {
               )
             );
           })}
+          {borders.map((border) => {
+            const { x1, y1, x2, y2 } = border.line;
+            const title = `${names[border.from] ?? border.from} to ${names[border.to] ?? border.to}: ${formatGw(border.mw)} GW`;
+            return (
+              <g key={border.key} className="border-flow">
+                <line className="pipe" x1={x1} y1={y1} x2={x2} y2={y2} />
+                <line
+                  className="pipe-flow"
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  style={
+                    {
+                      "--dot": `${flowDotPx(border.mw) * s}px`,
+                      "--gap": `${DOT_GAP_PX * s}px`,
+                      "--time": `${DOT_GAP_PX / DOT_SPEED_PX}s`,
+                    } as React.CSSProperties
+                  }
+                />
+                <line className="border-hit" x1={x1} y1={y1} x2={x2} y2={y2}>
+                  <title>{title}</title>
+                </line>
+              </g>
+            );
+          })}
           {active && <MarkerLabel marker={active} s={s} viewBox={[0, 0, map.width, map.height]} />}
         </svg>
       </div>
@@ -82,6 +114,9 @@ export function EuropeMap({ mixes }: { mixes: CountryMix[] }) {
         <span className="key-item">
           <span className="swatch unknown" /> No recent figures
         </span>
+        {borders.length > 0 && (
+          <span className="key-note">Dots show electricity crossing a border, moving towards the country receiving it. Bigger dots, more power.</span>
+        )}
       </figcaption>
     </figure>
   );

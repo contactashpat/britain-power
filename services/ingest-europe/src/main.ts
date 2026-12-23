@@ -1,9 +1,9 @@
 import { EUROPE_COUNTRIES } from "@britain-power/europe-grid";
-import { europeGenerationUpdated, europePriceUpdated } from "@britain-power/events";
+import { europeFlowsUpdated, europeGenerationUpdated, europePriceUpdated } from "@britain-power/events";
 import { pollEvery, runService } from "@britain-power/service-kit";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
-import { fetchPrices, fetchPublicPower, toGeneration, toPrice } from "./energy-charts.ts";
+import { fetchCrossBorder, fetchPrices, fetchPublicPower, toFlows, toGeneration, toPrice } from "./energy-charts.ts";
 
 const config = z
   .object({
@@ -40,6 +40,12 @@ await runService("ingest-europe", async (ctx) => {
           { country: country.code, ...generation },
           { dedupeKey: `europe-generation|${country.code}|${generation.measuredAt}` },
         );
+      });
+      await attempt("flows across borders", country.code, async () => {
+        const flows = toFlows(await fetchCrossBorder(country.code, ctx.signal));
+        if (flows.length === 0) throw new Error("no border has reported");
+        const newest = flows.reduce((latest, flow) => (flow.measuredAt > latest ? flow.measuredAt : latest), "");
+        await ctx.publish(europeFlowsUpdated, { country: country.code, flows }, { dedupeKey: `europe-flows|${country.code}|${newest}` });
       });
       const zone = country.priceZone;
       if (!zone) continue;

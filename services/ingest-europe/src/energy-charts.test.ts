@@ -1,7 +1,7 @@
-import { europeGenerationUpdated } from "@britain-power/events";
+import { europeFlowsUpdated, europeGenerationUpdated } from "@britain-power/events";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { toGeneration, toPrice, type PublicPower } from "./energy-charts.ts";
+import { toFlows, toGeneration, toPrice, type CrossBorder, type PublicPower } from "./energy-charts.ts";
 
 describe("toGeneration", () => {
   // A real answer for France.
@@ -68,5 +68,47 @@ describe("toPrice", () => {
 
   it("refuses prices in another unit", () => {
     expect(() => toPrice({ ...prices, unit: "GBP / MWh" }, 1_800_001_000_000)).toThrow();
+  });
+});
+
+describe("toFlows", () => {
+  // A real answer for Germany, on an evening when it was selling to nearly every neighbour.
+  const germany = JSON.parse(readFileSync(new URL("./fixtures/cross-border-de.json", import.meta.url), "utf8")) as CrossBorder;
+
+  it("reads each border from a real answer", () => {
+    const flows = toFlows(germany);
+    expect(europeFlowsUpdated.schema.shape.data.safeParse({ country: "DE", flows }).success).toBe(true);
+    expect(flows.map((flow) => flow.neighbour)).toEqual(expect.arrayContaining(["AT", "FR", "NL", "PL", "CH"]));
+    // Their own total is not a neighbour.
+    expect(flows).toHaveLength(germany.countries.length - 1);
+    // The half-filled newest slot says 0.663 GW to Austria; the one before it, 1.808.
+    expect(flows.find((flow) => flow.neighbour === "AT")!.importMw).toBe(-1808);
+  });
+
+  const HOUR = 3600;
+  const borders = (countries: Record<string, (number | null)[]>, step = HOUR): CrossBorder => ({
+    unix_seconds: Object.values(countries)[0]!.map((_, index) => 1_800_000_000 + index * step),
+    countries: Object.entries(countries).map(([name, data]) => ({ name, data })),
+  });
+
+  it("turns gigawatts into megawatts and never uses the newest slot", () => {
+    expect(toFlows(borders({ France: [1.5, -0.25, 9], sum: [1.5, -0.25, 9], Atlantis: [1, 1, 1] }))).toEqual([
+      { neighbour: "FR", measuredAt: new Date((1_800_000_000 + HOUR) * 1000).toISOString(), importMw: -250 },
+    ]);
+  });
+
+  it("looks past zeros standing in for figures that have not arrived", () => {
+    const [flow] = toFlows(borders({ "United Kingdom": [-0.62, -0.62, 0, 0, 0] }));
+    expect(flow).toMatchObject({ neighbour: "GB", importMw: -620, measuredAt: new Date((1_800_000_000 + HOUR) * 1000).toISOString() });
+  });
+
+  it("takes a border showing only zeros for three hours to be carrying nothing", () => {
+    const [flow] = toFlows(borders({ Sweden: [0.4, 0, 0, 0, 0, 0, 0] }));
+    expect(flow).toMatchObject({ neighbour: "SE", importMw: 0 });
+  });
+
+  it("leaves out a border with no figures at all", () => {
+    expect(toFlows(borders({ Norway: [null, null, null] }))).toEqual([]);
+    expect(toFlows(borders({ Norway: [1] }))).toEqual([]);
   });
 });

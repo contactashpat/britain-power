@@ -29,3 +29,24 @@ export const europePriceUpdated = defineEvent(
   z.object({ country, zone: z.string(), periodStart: z.iso.datetime(), eurPerMwh: z.number() }),
   { durable: true },
 );
+
+/**
+ * Electricity crossing one country's borders, as that country's grid
+ * operators measured it. Each border is reported from both sides, by the two
+ * countries separately, and the two may be from different moments.
+ */
+export const europeFlowsUpdated = defineEvent(
+  "europe.flows.updated",
+  z.object({
+    country,
+    flows: z.array(
+      z.object({
+        neighbour: country,
+        measuredAt: z.iso.datetime(),
+        /** Positive is coming in from the neighbour, negative going out to it. */
+        importMw: z.number(),
+      }),
+    ),
+  }),
+  { durable: true },
+);

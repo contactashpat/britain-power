@@ -1,6 +1,6 @@
 import type { EuropeLatest, LatestGeneration } from "@britain-power/api-contract";
 import { describe, expect, it } from "vitest";
-import { britainMix, combined, countryMixes, shadeOf } from "./europe";
+import { borderFlows, britainMix, combined, countryMixes, flowDotPx, shadeOf } from "./europe";
 
 const sources = (over: Partial<Record<string, number>>) =>
   ({ nuclear: 0, wind: 0, solar: 0, hydro: 0, biomass: 0, gas: 0, coal: 0, oil: 0, other: 0, ...over }) as EuropeLatest["countries"][number]["generation"] extends infer G
@@ -16,6 +16,7 @@ const country = (code: string, over: Partial<Record<string, number>> | null, eur
 describe("europe", () => {
   const europe: EuropeLatest = {
     countries: [country("PL", { coal: 700, gas: 200, wind: 100 }, 120), country("FR", { nuclear: 700, hydro: 100, gas: 200 }, 90), country("IE", null)],
+    flows: [],
   };
 
   it("lists countries with figures, cleanest first, and leaves out the rest", () => {
@@ -44,5 +45,31 @@ describe("europe", () => {
 
   it("shades by low-carbon share", () => {
     expect([0, 0.19, 0.2, 0.55, 0.8, 1].map((share) => shadeOf(share).label)).toEqual(["Under 20%", "Under 20%", "20–40%", "40–60%", "Over 80%", "Over 80%"]);
+  });
+});
+
+describe("borderFlows", () => {
+  const places = { FR: { x: 0, y: 0 }, ES: { x: 0, y: 100 }, BE: { x: 10, y: 0 } };
+  const flow = (from: string, to: string, mw: number) => ({ from, to, mw, measuredAt: "2026-12-23T17:00:00.000Z" });
+
+  it("draws from the sender towards the receiver, stopping short of both", () => {
+    const [border] = borderFlows([flow("FR", "ES", 3000)], places);
+    expect(border!.line).toEqual({ x1: 0, y1: 15, x2: 0, y2: 85, length: 70 });
+  });
+
+  it("keeps a line between close neighbours", () => {
+    const [border] = borderFlows([flow("FR", "BE", 1000)], places);
+    expect(border!.line.length).toBeCloseTo(4);
+  });
+
+  it("puts the busiest border first and drops idle ones and countries off the map", () => {
+    const borders = borderFlows([flow("FR", "BE", 20), flow("FR", "ES", 900), flow("BE", "FR", 2000), flow("FR", "CH", 3000)], places);
+    expect(borders.map((border) => border.key)).toEqual(["BE-FR", "FR-ES"]);
+  });
+
+  it("sizes dots by flow, within limits", () => {
+    expect(flowDotPx(60)).toBe(2.5);
+    expect(flowDotPx(2000)).toBe(5);
+    expect(flowDotPx(9000)).toBe(7);
   });
 });

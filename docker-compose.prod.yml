@@ -78,6 +78,10 @@ services:
     <<: *backend
     build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-weather } }
 
+  ingest-europe:
+    <<: *backend
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-europe } }
+
   nats:
     image: nats:2-alpine
     restart: unless-stopped

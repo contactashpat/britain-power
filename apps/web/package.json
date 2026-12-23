@@ -8,11 +8,13 @@
     "build": "vite build",
     "typecheck": "tsc -p .",
     "build:map": "node scripts/build-map.ts",
+    "build:europe-map": "node scripts/build-europe-map.ts",
     "start": "node server.ts"
   },
   "dependencies": {
     "@britain-power/api-contract": "workspace:*",
     "@britain-power/events": "workspace:*",
+    "@britain-power/europe-grid": "workspace:*",
     "@britain-power/gas-network": "workspace:*",
     "@britain-power/stations": "workspace:*",
     "@hono/node-server": "^2.1.13",

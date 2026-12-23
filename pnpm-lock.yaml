@@ -29,6 +29,9 @@ importers:
       '@britain-power/api-contract':
         specifier: workspace:*
         version: link:../../packages/api-contract
+      '@britain-power/europe-grid':
+        specifier: workspace:*
+        version: link:../../packages/europe-grid
       '@britain-power/events':
         specifier: workspace:*
         version: link:../../packages/events
@@ -109,6 +112,8 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/europe-grid: {}
+
   packages/events:
     dependencies:
       zod:
@@ -158,6 +163,9 @@ importers:
       '@britain-power/api-contract':
         specifier: workspace:*
         version: link:../../packages/api-contract
+      '@britain-power/europe-grid':
+        specifier: workspace:*
+        version: link:../../packages/europe-grid
       '@britain-power/events':
         specifier: workspace:*
         version: link:../../packages/events
@@ -179,6 +187,21 @@ importers:
       postgres:
         specifier: ^4.3.0
         version: 4.3.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  services/ingest-europe:
+    dependencies:
+      '@britain-power/europe-grid':
+        specifier: workspace:*
+        version: link:../../packages/europe-grid
+      '@britain-power/events':
+        specifier: workspace:*
+        version: link:../../packages/events
+      '@britain-power/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
       zod:
         specifier: ^4.6.7
         version: 4.6.7

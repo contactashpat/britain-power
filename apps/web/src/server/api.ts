@@ -5,6 +5,8 @@ import {
   rainHistorySchema,
   waterLatestSchema,
   weatherLatestSchema,
+  europeLatestSchema,
+  type EuropeLatest,
   type WeatherLatest,
   type RainHistory,
   type WaterLatest,
@@ -97,18 +99,20 @@ export interface Overview {
   gas: GasLatest | null;
   /** Without the positions of rivers within their usual range: the front page has no map. */
   water: WaterLatest | null;
+  europe: EuropeLatest | null;
   status: Status | null;
 }
 
 /** The headline figure for each system, for the front page. A system that can't be read is left out, never an error. */
 export const getOverview = createServerFn({ method: "GET" }).handler(async (): Promise<Overview> => {
-  const [generation, gas, water, status] = await Promise.all([
+  const [generation, gas, water, europe, status] = await Promise.all([
     get("/v1/generation/latest", latestGenerationSchema.nullable()).catch(() => null),
     get("/v1/gas/latest", gasLatestSchema).catch(() => null),
     get("/v1/water/latest", waterLatestSchema).catch(() => null),
+    get("/v1/europe/latest", europeLatestSchema).catch(() => null),
     get("/v1/status", statusSchema).catch(() => null),
   ]);
-  return { generation, gas, water: water && { ...water, rivers: { ...water.rivers, notable: [], normal: [] } }, status };
+  return { generation, gas, water: water && { ...water, rivers: { ...water.rivers, notable: [], normal: [] } }, europe, status };
 });
 
 export interface GasPage {
@@ -151,4 +155,23 @@ export const getWater = createServerFn({ method: "GET" }).handler(async (): Prom
     get("/v1/status", statusSchema).catch(() => null),
   ]);
   return { asOf, water, rain, weather, status };
+});
+
+export interface EuropePage {
+  europe: EuropeLatest;
+  /** Britain's own figures, to set beside its neighbours. Null when they can't be read. */
+  generation: LatestGeneration | null;
+  gbpPerMwh: number | null;
+  status: Status | null;
+}
+
+/** Everything the Europe page shows. Throws when the European figures themselves can't be read. */
+export const getEurope = createServerFn({ method: "GET" }).handler(async (): Promise<EuropePage> => {
+  const [europe, generation, market, status] = await Promise.all([
+    get("/v1/europe/latest", europeLatestSchema),
+    get("/v1/generation/latest", latestGenerationSchema.nullable()).catch(() => null),
+    get("/v1/market/latest", latestMarketSchema).catch(() => null),
+    get("/v1/status", statusSchema).catch(() => null),
+  ]);
+  return { europe, generation, gbpPerMwh: market?.price?.gbpPerMwh ?? null, status };
 });

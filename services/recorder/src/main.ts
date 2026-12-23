@@ -1,4 +1,6 @@
 import {
+  europeGenerationUpdated,
+  europePriceUpdated,
   floodsUpdated,
   frequencyUpdated,
   gasDailyUpdated,
@@ -156,6 +158,23 @@ await runService("recorder", async (ctx) => {
         insert into rainfall_reading ${sql(row)}
         on conflict (measured_at) do update set
           gauges = excluded.gauges, raining = excluded.raining, mean_mm = excluded.mean_mm, max_mm = excluded.max_mm`;
+    }),
+
+    ctx.consume(europeGenerationUpdated, async ({ data }) => {
+      const row = { country: data.country, measured_at: data.measuredAt, ...data.sources, net_import: data.netImportMw };
+      await sql`
+        insert into europe_generation ${sql(row)}
+        on conflict (country, measured_at) do update set
+          nuclear = excluded.nuclear, wind = excluded.wind, solar = excluded.solar, hydro = excluded.hydro,
+          biomass = excluded.biomass, gas = excluded.gas, coal = excluded.coal, oil = excluded.oil,
+          other = excluded.other, net_import = excluded.net_import`;
+    }),
+
+    ctx.consume(europePriceUpdated, async ({ data }) => {
+      const row = { country: data.country, period_start: data.periodStart, zone: data.zone, eur_per_mwh: data.eurPerMwh };
+      await sql`
+        insert into europe_price ${sql(row)}
+        on conflict (country, period_start) do update set zone = excluded.zone, eur_per_mwh = excluded.eur_per_mwh`;
     }),
 
     ctx.consume(weatherObserved, async ({ data }) => {

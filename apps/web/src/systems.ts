@@ -8,6 +8,7 @@ export const SYSTEMS = [
   { path: "/power", name: "Power", question: "Where is the electricity coming from?" },
   { path: "/gas", name: "Gas", question: "Where is the gas coming from, and how full are the stores?" },
   { path: "/water", name: "Water", question: "Is anywhere flooding, how high are the rivers, and what is the weather doing?" },
+  { path: "/europe", name: "Europe", question: "How is each country making its electricity?" },
 ] as const;
 
 export type SystemPath = (typeof SYSTEMS)[number]["path"];

@@ -3,6 +3,7 @@ import { formatGw, formatPercent, formatTime } from "../format";
 import { AutoRefresh, Page, SystemStatus } from "../page";
 import { getOverview } from "../server/api";
 import { formatMcm, GAS_SOURCE_PHRASES, gasByGroup } from "../gas";
+import { britainMix, combined, countryMixes } from "../europe";
 import { supplyMix } from "../sources";
 import { countOf, floodCounts, formatCount } from "../water";
 import { SITE_NAME, SYSTEMS, type SystemPath } from "../systems";
@@ -27,6 +28,8 @@ function Home() {
   const { generation } = overview;
   const gasFlows = overview.gas?.flows;
   const floods = overview.water?.floods;
+  const mixes = overview.europe ? countryMixes(overview.europe, britainMix(generation, null)) : [];
+  const allEurope = combined(mixes);
   const biggestGas = gasFlows && gasByGroup(gasFlows)[0];
   const biggest = generation && supplyMix(generation)[0];
 
@@ -55,6 +58,14 @@ function Home() {
           unit: floods.warnings.length === 1 ? "flood warning or alert" : "flood warnings and alerts",
           line: `in force in England, ${countOf(floodCounts(floods.warnings).severe, "severe")}; ${formatCount(overview.water!.rivers.counts.high)} rivers above their usual range`,
           at: floods.observedAt,
+        }
+      : null,
+    "/europe": allEurope
+      ? {
+          figure: formatPercent(allEurope.lowCarbon),
+          unit: "% low-carbon",
+          line: `of the electricity made in ${mixes.length} countries; ${mixes[0]!.name} is the cleanest at ${formatPercent(mixes[0]!.lowCarbon)}%`,
+          at: mixes.reduce((a, b) => (a.measuredAt < b.measuredAt ? a : b)).measuredAt,
         }
       : null,
   };

@@ -14,15 +14,17 @@ import {
   fuelSchema,
   INTERCONNECTORS,
   NETWORK_OPERATORS,
+  EUROPE_SOURCES,
   FLOOD_SEVERITIES,
   WEATHER_WARNING_LEVELS,
   OUTAGE_KINDS,
   type NetworkOperator,
 } from "@britain-power/events";
+import { EUROPE_COUNTRIES } from "@britain-power/europe-grid";
 import { z } from "zod";
 import { GAS_ENTRY_POINTS } from "@britain-power/gas-network";
 import { STATIONS } from "@britain-power/stations";
-import type { GasHistory, GasLatest, RainHistory, RiverState, WaterLatest, WeatherLatest } from "@britain-power/api-contract";
+import type { GasHistory, GasLatest, EuropeLatest, RainHistory, RiverState, WaterLatest, WeatherLatest } from "@britain-power/api-contract";
 import type { Sql } from "postgres";
 import { SOLAR_HOLD_MS, solarAt, type SolarReading } from "./solar.ts";
 
@@ -537,5 +539,48 @@ export async function weatherLatest(sql: Sql): Promise<WeatherLatest> {
         .map((row) => ({ ...row, level: weatherLevelSchema.parse(row.level) }))
         .sort((a, b) => WEATHER_WARNING_LEVELS.indexOf(b.level) - WEATHER_WARNING_LEVELS.indexOf(a.level)),
     },
+  };
+}
+
+/** A country's figures older than this are no longer worth calling current. */
+const EUROPE_GENERATION_MAX_AGE_HOURS = 12;
+/** Prices are set a day ahead by the hour or quarter-hour; one older than this has been superseded. */
+const EUROPE_PRICE_MAX_AGE_HOURS = 3;
+
+export async function europeLatest(sql: Sql): Promise<EuropeLatest> {
+  const [generation, prices] = await Promise.all([
+    sql<({ country: string; measured_at: Date; net_import: number | null } & Record<(typeof EUROPE_SOURCES)[number], number>)[]>`
+      select distinct on (country) * from europe_generation
+      where measured_at > now() - make_interval(hours => ${EUROPE_GENERATION_MAX_AGE_HOURS})
+      order by country, measured_at desc`,
+    sql<{ country: string; period_start: Date; eur_per_mwh: number }[]>`
+      select distinct on (country) country, period_start, eur_per_mwh from europe_price
+      where period_start > now() - make_interval(hours => ${EUROPE_PRICE_MAX_AGE_HOURS}) and period_start <= now()
+      order by country, period_start desc`,
+  ]);
+  const generationOf = new Map(generation.map((row) => [row.country, row]));
+  const priceOf = new Map(prices.map((row) => [row.country, row]));
+  return {
+    countries: EUROPE_COUNTRIES.map((country) => {
+      const reading = generationOf.get(country.code);
+      const price = priceOf.get(country.code);
+      return {
+        code: country.code,
+        name: country.name,
+        generation: reading
+          ? {
+              measuredAt: reading.measured_at.toISOString(),
+              sources: Object.fromEntries(EUROPE_SOURCES.map((source) => [source, reading[source]])) as Record<
+                (typeof EUROPE_SOURCES)[number],
+                number
+              >,
+              netImportMw: reading.net_import,
+            }
+          : null,
+        price: price
+          ? { periodStart: price.period_start.toISOString(), eurPerMwh: price.eur_per_mwh, zoneNote: country.zoneNote ?? null }
+          : null,
+      };
+    }),
   };
 }

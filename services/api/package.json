@@ -11,6 +11,7 @@
   "dependencies": {
     "@britain-power/api-contract": "workspace:*",
     "@britain-power/events": "workspace:*",
+    "@britain-power/europe-grid": "workspace:*",
     "@britain-power/gas-network": "workspace:*",
     "@britain-power/service-kit": "workspace:*",
     "@britain-power/stations": "workspace:*",

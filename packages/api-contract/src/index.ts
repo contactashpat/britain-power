@@ -1,4 +1,4 @@
-import { CARBON_RATINGS, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
+import { CARBON_RATINGS, EUROPE_SOURCES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -278,3 +278,35 @@ export const weatherLatestSchema = z.object({
   }),
 });
 export type WeatherLatest = z.infer<typeof weatherLatestSchema>;
+
+/**
+ * Electricity across Europe: each country's newest generation by kind of
+ * source, in megawatts, and its day-ahead wholesale price. Countries report
+ * at different times, an hour or more behind; one with nothing recent is
+ * listed with `generation: null`. Britain is not here: it has its own figures.
+ */
+export const europeLatestSchema = z.object({
+  countries: z.array(
+    z.object({
+      code: z.string(),
+      name: z.string(),
+      generation: z
+        .object({
+          measuredAt: z.iso.datetime(),
+          sources: z.record(z.enum(EUROPE_SOURCES), z.number()),
+          /** Positive is buying in from neighbours. */
+          netImportMw: z.number().nullable(),
+        })
+        .nullable(),
+      price: z
+        .object({
+          periodStart: z.iso.datetime(),
+          eurPerMwh: z.number(),
+          /** Set when the price is for one part of the country. */
+          zoneNote: z.string().nullable(),
+        })
+        .nullable(),
+    }),
+  ),
+});
+export type EuropeLatest = z.infer<typeof europeLatestSchema>;

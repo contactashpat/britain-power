@@ -1,0 +1,140 @@
+[
+ {
+  "DivisionId": 2537,
+  "Date": "2026-12-16T20:18:00",
+  "PublicationUpdated": "2026-12-16T21:02:24",
+  "Number": 174,
+  "IsDeferred": false,
+  "EVELType": "",
+  "EVELCountry": "",
+  "Title": "Government Amendment to Opposition day debate on Defence spending",
+  "AyeCount": 275,
+  "NoCount": 2,
+  "DoubleMajorityAyeCount": null,
+  "DoubleMajorityNoCount": null,
+  "AyeTellers": [
+   {
+    "MemberId": 5289,
+    "Name": "Harpreet Uppal",
+    "Party": "Labour",
+    "SubParty": null,
+    "PartyColour": "d50000",
+    "PartyAbbreviation": "Lab",
+    "MemberFrom": "Huddersfield",
+    "ListAs": "Uppal, Harpreet",
+    "ProxyName": null
+   },
+   {
+    "MemberId": 5234,
+    "Name": "Laurence Turner",
+    "Party": "Labour",
+    "SubParty": null,
+    "PartyColour": "d50000",
+    "PartyAbbreviation": "Lab",
+    "MemberFrom": "Birmingham Northfield",
+    "ListAs": "Turner, Laurence",
+    "ProxyName": null
+   }
+  ],
+  "NoTellers": [
+   {
+    "MemberId": 5196,
+    "Name": "Brian Leishman",
+    "Party": "Labour",
+    "SubParty": null,
+    "PartyColour": "d50000",
+    "PartyAbbreviation": "Lab",
+    "MemberFrom": "Alloa and Grangemouth",
+    "ListAs": "Leishman, Brian",
+    "ProxyName": null
+   },
+   {
+    "MemberId": 185,
+    "Name": "Jeremy Corbyn",
+    "Party": "Your Party",
+    "SubParty": null,
+    "PartyColour": "ff3131",
+    "PartyAbbreviation": "YP",
+    "MemberFrom": "Islington North",
+    "ListAs": "Corbyn, Jeremy",
+    "ProxyName": null
+   }
+  ],
+  "Ayes": [],
+  "Noes": [],
+  "FriendlyDescription": null,
+  "FriendlyTitle": null,
+  "NoVoteRecorded": [],
+  "RemoteVotingStart": null,
+  "RemoteVotingEnd": null
+ },
+ {
+  "DivisionId": 2536,
+  "Date": "2026-12-16T20:05:00",
+  "PublicationUpdated": "2026-12-22T09:57:47",
+  "Number": 173,
+  "IsDeferred": false,
+  "EVELType": "",
+  "EVELCountry": "",
+  "Title": "Opposition day: Defence spending",
+  "AyeCount": 79,
+  "NoCount": 279,
+  "DoubleMajorityAyeCount": null,
+  "DoubleMajorityNoCount": null,
+  "AyeTellers": [
+   {
+    "MemberId": 5301,
+    "Name": "Rebecca Smith",
+    "Party": "Conservative",
+    "SubParty": null,
+    "PartyColour": "0063ba",
+    "PartyAbbreviation": "Con",
+    "MemberFrom": "South West Devon",
+    "ListAs": "Smith, Rebecca",
+    "ProxyName": null
+   },
+   {
+    "MemberId": 5303,
+    "Name": "Patrick Spencer",
+    "Party": "Conservative",
+    "SubParty": null,
+    "PartyColour": "0063ba",
+    "PartyAbbreviation": "Con",
+    "MemberFrom": "Central Suffolk and North Ipswich",
+    "ListAs": "Spencer, Patrick",
+    "ProxyName": null
+   }
+  ],
+  "NoTellers": [
+   {
+    "MemberId": 5289,
+    "Name": "Harpreet Uppal",
+    "Party": "Labour",
+    "SubParty": null,
+    "PartyColour": "d50000",
+    "PartyAbbreviation": "Lab",
+    "MemberFrom": "Huddersfield",
+    "ListAs": "Uppal, Harpreet",
+    "ProxyName": null
+   },
+   {
+    "MemberId": 5234,
+    "Name": "Laurence Turner",
+    "Party": "Labour",
+    "SubParty": null,
+    "PartyColour": "d50000",
+    "PartyAbbreviation": "Lab",
+    "MemberFrom": "Birmingham Northfield",
+    "ListAs": "Turner, Laurence",
+    "ProxyName": null
+   }
+  ],
+  "Ayes": [],
+  "Noes": [],
+  "FriendlyDescription": null,
+  "FriendlyTitle": null,
+  "NoVoteRecorded": [],
+  "RemoteVotingStart": null,
+  "RemoteVotingEnd": null
+ }
+]

@@ -1566,3 +1566,202 @@ main > .card {
     grid-template-rows: minmax(0, 1fr);
   }
 }
+
+/* ---- Parliament ---- */
+
+.hemicycle {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+
+.hemicycle-frame {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: 2 / 1.08;
+}
+
+.hemicycle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A hairline of light round each seat, so the darkest party colours still show on the dark card. */
+.seat {
+  stroke: rgb(255 255 255 / 0.28);
+  stroke-width: 0.35;
+}
+
+.hemicycle-total {
+  fill: var(--text);
+  font-size: 30px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hemicycle-caption {
+  fill: var(--text-secondary);
+  font-size: 11px;
+}
+
+.hemicycle figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.hemicycle figcaption strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1180px) {
+  .hemicycle-frame {
+    aspect-ratio: auto;
+  }
+}
+
+.votes,
+.bills,
+.petitions,
+.sitting ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.votes li,
+.bills li {
+  padding: 9px 0;
+  border-top: 1px solid var(--hairline);
+  font-size: 14px;
+}
+
+.votes li:first-child,
+.bills li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.parliament-board a,
+.detail a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.parliament-board a:hover,
+.parliament-board a:focus-visible,
+.detail a:hover,
+.detail a:focus-visible {
+  text-decoration: underline;
+}
+
+/* Ayes against noes, with a sliver of the card between them. */
+.vote-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin: 6px 0 5px;
+}
+
+.vote-bar span {
+  min-width: 2px;
+  border-radius: 2px;
+}
+
+.ayes {
+  background: #12b39b;
+}
+
+.noes {
+  background: #e8742a;
+}
+
+.vote-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.vote-line strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.vote-line .swatch {
+  margin-right: 3px;
+}
+
+.vote-line .outcome {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.vote-line .when {
+  margin-left: auto;
+}
+
+.bills p {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.petitions li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 13.5px;
+}
+
+.petitions strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sitting h3 {
+  margin: 10px 0 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sitting:first-child h3 {
+  margin-top: 0;
+}
+
+.sitting li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 13.5px;
+}
+
+.sitting .time,
+.sitting .kind {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A number column is right-aligned, so it needs air before the words that follow it. */
+.parliament-detail th + th,
+.parliament-detail td + td {
+  padding-left: 16px;
+}
+
+.parliament-detail td.num {
+  white-space: nowrap;
+}

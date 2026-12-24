@@ -4,6 +4,7 @@ import { AutoRefresh, Page, SystemStatus } from "../page";
 import { getOverview } from "../server/api";
 import { formatMcm, GAS_SOURCE_PHRASES, gasByGroup } from "../gas";
 import { britainMix, combined, countryMixes } from "../europe";
+import { balance } from "../parliament";
 import { supplyMix } from "../sources";
 import { countOf, floodCounts, formatCount } from "../water";
 import { SITE_NAME, SYSTEMS, type SystemPath } from "../systems";
@@ -18,8 +19,8 @@ interface Summary {
   figure: string;
   unit: string;
   line: string;
-  /** When the figure was measured. */
-  at: string;
+  /** When the figure was measured. Null for one that holds for the whole day. */
+  at: string | null;
 }
 
 /** The front page: one card per system, each with its headline figure and a way in. */
@@ -30,6 +31,9 @@ function Home() {
   const floods = overview.water?.floods;
   const mixes = overview.europe ? countryMixes(overview.europe, britainMix(generation, null)) : [];
   const allEurope = combined(mixes);
+  const seats = overview.parliament?.seats;
+  const commons = seats && balance(seats);
+  const lastVote = overview.parliament?.divisions[0];
   const biggestGas = gasFlows && gasByGroup(gasFlows)[0];
   const biggest = generation && supplyMix(generation)[0];
 
@@ -68,6 +72,17 @@ function Home() {
           at: mixes.reduce((a, b) => (a.measuredAt < b.measuredAt ? a : b)).measuredAt,
         }
       : null,
+    "/parliament":
+      seats && commons && commons.government.length > 0
+        ? {
+            figure: String(commons.governmentSeats),
+            unit: `of ${seats.total} seats`,
+            line: `held by the government (${commons.government.map((party) => party.name).join(" and ")}) in the House of Commons${
+              lastVote ? `; it last voted ${lastVote.ayes} to ${lastVote.noes}` : ""
+            }`,
+            at: null,
+          }
+        : null,
   };
 
   return (
@@ -89,7 +104,8 @@ function Home() {
                     <span className="unit">{summary.unit}</span>
                   </p>
                   <p className="note">
-                    {summary.line} · {formatTime(summary.at)}
+                    {summary.line}
+                    {summary.at && <> · {formatTime(summary.at)}</>}
                   </p>
                 </>
               ) : (

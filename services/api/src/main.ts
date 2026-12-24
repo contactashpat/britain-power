@@ -13,12 +13,14 @@ import {
   waterLatestSchema,
   weatherLatestSchema,
   europeLatestSchema,
+  parliamentLatestSchema,
 } from "@britain-power/api-contract";
 import { runService, SpanKind, traceFrom, withSpan } from "@britain-power/service-kit";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import postgres from "postgres";
 import { z } from "zod";
+import { parliamentLatest } from "./parliament.ts";
 import { watchServices } from "./status.ts";
 import {
   frequency,
@@ -91,6 +93,8 @@ await runService("api", async (ctx) => {
     const hours = hoursSchema.parse(c.req.query("hours"));
     return c.json(gasHistorySchema.parse(await gasHistory(sql, hours)));
   });
+
+  app.get("/v1/parliament/latest", async (c) => c.json(parliamentLatestSchema.parse(await parliamentLatest(sql))));
 
   app.get("/v1/europe/latest", async (c) => c.json(europeLatestSchema.parse(await europeLatest(sql))));
 

@@ -1,0 +1,121 @@
+{
+ "items": [
+  {
+   "billId": 4124,
+   "shortTitle": "Health Bill",
+   "formerShortTitle": null,
+   "currentHouse": "Lords",
+   "originatingHouse": "Commons",
+   "lastUpdate": "2026-12-24T12:33:40.5361989",
+   "billWithdrawn": null,
+   "isDefeated": false,
+   "billTypeId": 1,
+   "introducedSessionId": 40,
+   "includedSessionIds": [
+    40
+   ],
+   "isAct": false,
+   "currentStage": {
+    "id": 21409,
+    "stageId": 4,
+    "sessionId": 40,
+    "description": "Report stage",
+    "abbreviation": "RS",
+    "house": "Lords",
+    "stageSittings": [
+     {
+      "id": 18859,
+      "stageId": 4,
+      "billStageId": 21409,
+      "billId": 4124,
+      "date": "2027-01-11T00:00:00"
+     },
+     {
+      "id": 18860,
+      "stageId": 4,
+      "billStageId": 21409,
+      "billId": 4124,
+      "date": "2027-01-13T00:00:00"
+     },
+     {
+      "id": 18861,
+      "stageId": 4,
+      "billStageId": 21409,
+      "billId": 4124,
+      "date": "2027-01-18T00:00:00"
+     },
+     {
+      "id": 18862,
+      "stageId": 4,
+      "billStageId": 21409,
+      "billId": 4124,
+      "date": "2027-01-20T00:00:00"
+     }
+    ],
+    "sortOrder": 14
+   }
+  },
+  {
+   "billId": 4290,
+   "shortTitle": "Highways (Financing) Bill",
+   "formerShortTitle": null,
+   "currentHouse": "Lords",
+   "originatingHouse": "Commons",
+   "lastUpdate": "2026-12-24T12:18:50.1051146",
+   "billWithdrawn": null,
+   "isDefeated": false,
+   "billTypeId": 1,
+   "introducedSessionId": 40,
+   "includedSessionIds": [
+    40
+   ],
+   "isAct": false,
+   "currentStage": {
+    "id": 21418,
+    "stageId": 2,
+    "sessionId": 40,
+    "description": "2nd reading",
+    "abbreviation": "2R",
+    "house": "Lords",
+    "stageSittings": [
+     {
+      "id": 18878,
+      "stageId": 2,
+      "billStageId": 21418,
+      "billId": 4290,
+      "date": "2027-01-05T00:00:00"
+     }
+    ],
+    "sortOrder": 7
+   }
+  },
+  {
+   "billId": 4129,
+   "shortTitle": "Financial Services and Markets Bill [HL]",
+   "formerShortTitle": null,
+   "currentHouse": "Commons",
+   "originatingHouse": "Lords",
+   "lastUpdate": "2026-12-24T12:12:43.6615877",
+   "billWithdrawn": null,
+   "isDefeated": false,
+   "billTypeId": 1,
+   "introducedSessionId": 40,
+   "includedSessionIds": [
+    40
+   ],
+   "isAct": false,
+   "currentStage": {
+    "id": 21391,
+    "stageId": 9,
+    "sessionId": 40,
+    "description": "Report stage",
+    "abbreviation": "RS",
+    "house": "Commons",
+    "stageSittings": [],
+    "sortOrder": 12
+   }
+  }
+ ],
+ "totalResults": 4028,
+ "itemsPerPage": 3
+}

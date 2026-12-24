@@ -11,6 +11,11 @@ import {
   marketHouseholdUpdated,
   marketPriceUpdated,
   outagesUpdated,
+  parliamentBillsUpdated,
+  parliamentBusinessUpdated,
+  parliamentDivisionsUpdated,
+  parliamentPetitionsUpdated,
+  parliamentSeatsUpdated,
   rainfallUpdated,
   riverLevelsUpdated,
   riverStationsUpdated,
@@ -182,6 +187,94 @@ await runService("recorder", async (ctx) => {
       await sql`
         insert into europe_flow ${sql(rows)}
         on conflict (country, neighbour, measured_at) do update set import_mw = excluded.import_mw`;
+    }),
+
+    ctx.consume(parliamentSeatsUpdated, async ({ data }) => {
+      const rows = data.parties.map((party) => ({
+        as_of: data.asOf,
+        party_id: party.id,
+        name: party.name,
+        abbreviation: party.abbreviation,
+        colour: party.colour,
+        seats: party.seats,
+        role: party.role,
+      }));
+      // The day's set is replaced whole, so a party that has lost its last seat goes too.
+      await sql.begin(async (tx) => {
+        await tx`delete from parliament_seats where as_of = ${data.asOf}`;
+        await tx`insert into parliament_seats ${tx(rows)}`;
+      });
+    }),
+
+    ctx.consume(parliamentDivisionsUpdated, async ({ data }) => {
+      const rows = data.divisions.map((d) => ({ id: d.id, held_at: d.heldAt, title: d.title, ayes: d.ayes, noes: d.noes }));
+      await sql`
+        insert into parliament_division ${sql(rows)}
+        on conflict (id) do update set
+          held_at = excluded.held_at, title = excluded.title, ayes = excluded.ayes, noes = excluded.noes`;
+    }),
+
+    ctx.consume(parliamentBillsUpdated, async ({ data }) => {
+      const rows = data.bills.map((bill) => ({
+        id: bill.id,
+        title: bill.title,
+        current_house: bill.currentHouse,
+        originating_house: bill.originatingHouse,
+        stage: bill.stage,
+        is_act: bill.isAct,
+        updated_at: bill.updatedAt,
+        next_sitting: bill.nextSitting,
+      }));
+      // An older report arriving late must not undo a newer one.
+      await sql`
+        insert into parliament_bill ${sql(rows)}
+        on conflict (id) do update set
+          title = excluded.title, current_house = excluded.current_house, originating_house = excluded.originating_house,
+          stage = excluded.stage, is_act = excluded.is_act, updated_at = excluded.updated_at, next_sitting = excluded.next_sitting
+        where excluded.updated_at >= parliament_bill.updated_at`;
+    }),
+
+    ctx.consume(parliamentPetitionsUpdated, async ({ data }) => {
+      const rows = data.petitions.map((petition) => ({
+        id: petition.id,
+        action: petition.action,
+        signatures: petition.signatures,
+        closes_on: petition.closesOn,
+        government_responded: petition.governmentResponded,
+        debate_on: petition.debateOn,
+      }));
+      await sql.begin(async (tx) => {
+        const claimed = await tx`
+          insert into parliament_report (list, observed_at) values ('petitions', ${data.observedAt})
+          on conflict (list) do update set observed_at = excluded.observed_at
+          where excluded.observed_at >= parliament_report.observed_at
+          returning list`;
+        if (claimed.length === 0) return;
+        await tx`delete from parliament_petition`;
+        if (rows.length > 0) await tx`insert into parliament_petition ${tx(rows)} on conflict (id) do nothing`;
+      });
+    }),
+
+    ctx.consume(parliamentBusinessUpdated, async ({ data }) => {
+      const rows = data.items.map((item) => ({
+        id: item.id,
+        date: item.date,
+        start_time: item.startTime,
+        place: item.place,
+        kind: item.kind,
+        title: item.title,
+        sort_order: item.order,
+      }));
+      await sql.begin(async (tx) => {
+        const claimed = await tx`
+          insert into parliament_report (list, observed_at) values ('business', ${data.observedAt})
+          on conflict (list) do update set observed_at = excluded.observed_at
+          where excluded.observed_at >= parliament_report.observed_at
+          returning list`;
+        if (claimed.length === 0) return;
+        await tx`delete from parliament_business`;
+        if (rows.length > 0) await tx`insert into parliament_business ${tx(rows)} on conflict (id) do nothing`;
+      });
     }),
 
     ctx.consume(europePriceUpdated, async ({ data }) => {

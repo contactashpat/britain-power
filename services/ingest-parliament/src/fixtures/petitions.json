@@ -1,0 +1,146 @@
+{
+ "links": {
+  "self": "https://petition.parliament.uk/petitions.json?state=open&count=3",
+  "first": "https://petition.parliament.uk/petitions.json?count=3&state=open",
+  "last": "https://petition.parliament.uk/petitions.json?count=3&page=741&state=open",
+  "next": "https://petition.parliament.uk/petitions.json?count=3&page=2&state=open",
+  "prev": null
+ },
+ "data": [
+  {
+   "type": "petition",
+   "id": 782764,
+   "links": {
+    "self": "https://petition.parliament.uk/petitions/782764.json"
+   },
+   "attributes": {
+    "action": "Abolish the BBC TV Licence and Introduce a Subscription-Only BBC",
+    "background": "We want the Government to abolish the BBC TV licence fee and make BBC services subscription-based. We believe people should be able to choose whether they pay for BBC content, rather than being required to pay for a TV licence to watch live television or use BBC services.",
+    "additional_details": "The current system requires people to pay for a TV licence to watch live television or use BBC iPlayer. We believe the BBC should move to a subscription-based model, allowing people to choose whether they want to pay for BBC services. This would give households greater choice over which services they pay for, while allowing the BBC to continue providing content to those who subscribe.",
+    "committee_note": "",
+    "state": "open",
+    "signature_count": 230459,
+    "closing_date": "2027-04-16",
+    "created_at": "2026-09-23T19:39:49.382Z",
+    "updated_at": "2026-12-24T19:39:52.000Z",
+    "rejected_at": null,
+    "opened_at": "2026-10-16T09:23:41.114Z",
+    "closed_at": null,
+    "moderation_threshold_reached_at": "2026-09-23T20:01:40.000Z",
+    "response_threshold_reached_at": "2026-11-29T23:14:30.000Z",
+    "government_response_at": "2026-12-15T09:35:47.811Z",
+    "debate_threshold_reached_at": "2026-12-16T18:08:50.000Z",
+    "debate_scheduled_on": null,
+    "scheduled_debate_date": null,
+    "debate_outcome_at": null,
+    "rejection": null,
+    "government_response": {
+     "responded_on": "2026-12-14",
+     "summary": "The government aims to secure the BBC\u2019s future against a rapidly changing media landscape. Decisions will be set out in a White Paper imminently.",
+     "details": "The BBC is a vital national institution and an engine of the nations and regions. It exists for all of us, uniting communities through shared moments and bringing important stories about the lives of people in all parts of the UK to British screens. It brings us together, in times of triumph and tragedy, in an age of increasingly limited shared experiences. As trust in institutions is eroding domestically and globally, the BBC continues to be a critical national resource that is used by the vast majority of UK adults every month. According to both Reuters Institute Research and Ofcom\u2019s Annual Report on the BBC, the BBC remains one of the most trusted sources of news in the UK; indeed, it educates and informs the public by countering mis- and disinformation and providing vital media literacy services for both adults and children.\n\nThese are issues that are increasingly vital for us to address, including because of the industrial-scale assault by hostile actors on the information environment in the UK and on our allies. The BBC is an institution that many countries are trying to replicate and if it didn't exist, we'd have to invent it. It cannot be left to a state of managed decline.\n\nThe BBC is also a creative powerhouse and anchor for the UK's creative and media ecosystem. It supports jobs and growth across every nation and region and provides a foundation for streamers, investors and other public service broadcasters to drive creative growth in every corner of the country.\n\nThe government therefore believes that it is in the interests of the whole country to ensure that the BBC is on a sustainable financial footing, so that it can thrive long into the future. In the Charter Review Green Paper, the government set out its clear ambition for the BBC to have a sustainable, long-term funding model.\n\nThe government is aware that the BBC operates in a rapidly-evolving media landscape, where the expansion of choice for audiences in what media services they consume, as well as how and when they consume these services, has had a direct impact on TV licence uptake. Over the last decade, the BBC\u2019s licence fee income has fallen by 30%. Yet, people still need the BBC; around 94% of adults use BBC services, including news, weather and radio, every month, but only 80% pay. The cost for the people who do pay the licence fee is being pushed up by those who use the services but do not pay, and this puts the principle of fairness at stake.\n\nTo ensure that the BBC can continue to deliver the services that people rely on, it is necessary that the government considers how the BBC can be appropriately and sustainably funded for the long term. As the government considers the future of the BBC\u2019s funding model, we want any new model to be fair and affordable for the public. Any new model must take account of household budgets, keeping costs as low as possible to support them with the cost of living while also ensuring the BBC has sufficient and necessary resources to continue to deliver for all of us.\n\nWe are aware of the financial difficulties faced by some households and are committed to supporting them. The government has already extended the Simple Payment Plan, supporting more households to split up their annual licence fee payment into more manageable weekly, fortnightly or monthly instalments. The change, which came into effect in February 2025, makes a greater number of households eligible for the plan. \n\nSupport also continues to be provided to those who are most vulnerable, including with free licences for over-75s on Pension Credit and reduced fees for care homes and those who are registered blind or severely sight impaired. As the Charter Review Green Paper made clear, we are considering a range of options to better account for different household situations in future, including targeted interventions such as introducing new concessions or alternative payment schedules. \n\nAs part of the Charter Review the government ran a public consultation which asked people from across the UK to be part of the conversation on the future of the BBC. This consultation included questions on the future funding of the BBC to support ongoing policy development and considered the impact of options on households, consumers, investment and the wider creative economy.\n\nThe government will outline its full proposals through a White Paper.\n\nDepartment for Digital, Culture, Media and Sport",
+     "created_at": "2026-12-15T09:35:47.808Z",
+     "updated_at": "2026-12-16T08:03:02.503Z"
+    },
+    "debate": null,
+    "departments": [
+     {
+      "acronym": "DCMS",
+      "name": "Department for Culture, Media and Sport",
+      "url": ""
+     }
+    ],
+    "topics": []
+   }
+  },
+  {
+   "type": "petition",
+   "id": 775267,
+   "links": {
+    "self": "https://petition.parliament.uk/petitions/775267.json"
+   },
+   "attributes": {
+    "action": "Legislate to protect ILR applicants from retrospective changes",
+    "background": "Keep the 5-year ILR route for people already in the UK and do not apply new settlement rules retrospectively. Future changes should apply only to new arrivals. We support waiting up to 10 years for access to public funds if the 5-year ILR pathway is protected.",
+    "additional_details": "Don\u2019t move the goalposts for those already here.\r\n \r\nPeople already lawfully living in the UK should remain eligible for Indefinite Leave to Remain (ILR) after 5 years under the rules in place when they arrived. New settlement rules should apply only to future arrivals, not retrospectively. If the Government extends access to public funds, we support waiting up to 10 years, as proposed by the Justice and Home Affairs Committee, while retaining the existing 5-year ILR route.",
+    "committee_note": "",
+    "state": "open",
+    "signature_count": 184642,
+    "closing_date": "2027-01-30",
+    "created_at": "2026-06-27T00:44:23.134Z",
+    "updated_at": "2026-12-24T18:53:12.000Z",
+    "rejected_at": null,
+    "opened_at": "2026-07-30T09:57:19.128Z",
+    "closed_at": null,
+    "moderation_threshold_reached_at": "2026-06-27T01:10:20.000Z",
+    "response_threshold_reached_at": "2026-11-02T23:30:30.000Z",
+    "government_response_at": "2026-12-14T11:47:03.520Z",
+    "debate_threshold_reached_at": "2026-11-03T23:19:40.000Z",
+    "debate_scheduled_on": "2026-11-24",
+    "scheduled_debate_date": "2027-01-11",
+    "debate_outcome_at": null,
+    "rejection": null,
+    "government_response": {
+     "responded_on": "2026-12-14",
+     "summary": "The Government will not retain the existing five-year settlement route for everyone already in the UK. Targeted transitional arrangements will protect specified groups.",
+     "details": "The Government will not retain the existing five-year settlement route for everyone already in the UK or apply Earned Settlement only to future arrivals.\n\nSuccessive governments have retained the ability to change the Immigration Rules. Unless transitional arrangements are made, settlement applications are ordinarily considered under the rules in force at the date of application and decision. Being in the UK does not therefore give someone an automatic right to settle under the rules that applied when they first arrived.\n\nWe recognise the concerns of people already living and building their lives in the UK. Our approach is intended to be fair to those who have come here legally, contributed and built their lives in the UK, while ensuring that settlement reflects contribution, integration and compliance with the rules.\n\nUnder Earned Settlement, the standard pathway to settlement will be ten years. Faster three and five-year pathways will be available for people who meet the relevant requirements, including those making stronger economic or public-service contributions and people with specified British connections.\n\nTargeted transitional arrangements will apply to specified groups. Care workers who entered, or switched into, the route before publication of the Immigration White Paper on 12 May 2025 will retain a five-year qualifying period where they meet the relevant requirements. A one-off five-year pathway will also apply to specified healthcare and education workers below RQF6 who were already in the UK before the publication of the Immigration White Paper.\n\nThese arrangements recognise that many adult social care workers, and specified health and education professionals, came to the UK in response to exceptional pressures on the NHS and local authorities following the COVID-19 pandemic. They recognise the particular contribution made by these workers in those circumstances, while maintaining the wider principle that settlement should be earned through contribution.\n\nThe petition proposes retaining the five-year settlement route while delaying access to public funds for up to ten years. This is not the approach the Government will take. Under Earned Settlement, applicants seeking to qualify through the three, five or ten-year pathways will be expected not to have accessed specified public funds during the five years immediately before applying for settlement. Applicants who continue to access specified public funds will generally need to complete 20 years on a qualifying route before becoming eligible for settlement, provided they meet the other mandatory requirements. Further detail on the included public funds, and any safeguards or exemptions for vulnerable groups, will be set out before implementation.\n\nThis reflects the Government\u2019s view that permanent settlement should follow a sustained period of economic contribution and reduced reliance on taxpayer-funded support. The Government believes it is appropriate that the pathway to settlement reflects an individual\u2019s contribution to the UK economy and society, as well as their commitment to building their life in the UK.\n\nFurther detail on Earned Settlement and the Government response to the consultation is available at:\nhttps://www.gov.uk/government/consultations/earned-settlement\n\nThe Immigration White Paper is available at:\nhttps://www.gov.uk/government/publications/restoring-control-over-the-immigration-system-white-paper\n\nHome Office",
+     "created_at": "2026-12-14T11:47:03.517Z",
+     "updated_at": "2026-12-14T11:47:03.517Z"
+    },
+    "debate": null,
+    "departments": [
+     {
+      "acronym": "HO",
+      "name": "Home Office",
+      "url": "https://www.gov.uk/government/organisations/home-office"
+     }
+    ],
+    "topics": []
+   }
+  },
+  {
+   "type": "petition",
+   "id": 780269,
+   "links": {
+    "self": "https://petition.parliament.uk/petitions/780269.json"
+   },
+   "attributes": {
+    "action": "Reduce the state pension age to 65 for all",
+    "background": "Reduce the state pension age to 65. We believe this could mean people can retire with dignity and avoid hardship. We also think it could free up jobs for younger workers entering the labour market.",
+    "additional_details": "Many aged 65\u201367 face poor health, caring pressures, and limited work options, which we think is unfair.",
+    "committee_note": "",
+    "state": "open",
+    "signature_count": 136802,
+    "closing_date": "2027-03-16",
+    "created_at": "2026-08-23T11:46:16.594Z",
+    "updated_at": "2026-12-24T19:14:32.000Z",
+    "rejected_at": null,
+    "opened_at": "2026-09-16T09:27:37.805Z",
+    "closed_at": null,
+    "moderation_threshold_reached_at": "2026-08-23T16:59:00.000Z",
+    "response_threshold_reached_at": "2026-10-01T11:34:10.000Z",
+    "government_response_at": "2026-10-13T11:41:08.449Z",
+    "debate_threshold_reached_at": "2026-10-24T20:15:20.000Z",
+    "debate_scheduled_on": "2026-12-15",
+    "scheduled_debate_date": "2027-01-25",
+    "debate_outcome_at": null,
+    "rejection": null,
+    "government_response": {
+     "responded_on": "2026-10-13",
+     "summary": "The Government has no plans to lower the State Pension age.",
+     "details": "There are no plans to reduce State Pension age to 65.\n\nWe are fortunate today that more people are reaching older ages: life expectancy has risen rapidly over the past century, driven by breakthroughs in medical treatments and generally healthier lifestyles. Office for National Statistics life expectancy projections show that in 2026, men aged 66 in the UK can be expected to live on average a further 19.3 years, and women aged 66 a further 21.9 years; by 2046, it is projected that this will have increased by an additional 1.6 years. State Pension age policy takes account of the fact that people are living longer and our society is ageing. \n\nState Pension age is now gradually rising from 66 to 67. This increase began in April 2026 and will complete in March 2028. Increases to State Pension age have been in legislation since the Pensions Act 1995. As longevity has increased and our society aged, State Pension age rises have maintained fairness between generations and protected the public finances. \n\nThe Third State Pension age Review is underway and will decide what State Pension age is appropriate for future decades, balancing considerations of fairness and sustainability. It will consider a wide range of evidence, including ONS life expectancy projections, findings from the Government Actuary, independent reports from Dr. Suzy Morrissey and the Pensions Commission, and lessons from previous increases.\n\nThe Government recognises people aged 50 and over can face a range of barriers to entering, remaining in, or returning to work, including ill health, disability, caring responsibilities, menopause, and outdated skills or qualifications.\n\nAs part of plans to create a new Jobs and Careers Service, we are reforming employment support to make it more inclusive and better tailored to individuals. This includes improving support for people aged 50 and over to help them move into good, meaningful work and progress in work.\n\nThe Department supports older workers through a range of measures, including dedicated 50PLUS Champions, who work collaboratively to drive local activity and improve support for customers over 50; Additional Work Coach Time for new customers over 50 on Universal Credit; and Midlife MOTs delivered in Jobcentres, helping Universal Credit claimants aged 50 and over review their health, finances and skills and access appropriate support.\n\nThe digital Midlife MOT can be accessed at: https://jobhelp.campaign.gov.uk/midlifemot/home-page/\n\nFurther support is available through JobHelp's Finding Work at 50 Plus page: https://jobhelp.campaign.gov.uk/older-workers-support/\n\nWe are also providing personalised support for disabled people and people with health conditions through Pathways to Work, including voluntary one-to-one support and Support Conversations to help customers access employment, health, skills, housing and debt support.\n\nIn regards to younger people entering the labour market, this Government will not leave an entire generation behind. With around one million young people not in education, employment and training, the Government is investing an additional \u00a32.5 billion by 2029 into the Youth Guarantee and the Growth and Skills Levy.  \n\nThis investment will support almost one million young people and create up to 500,000 opportunities to earn and learn, including through expanded network of Youth Hubs, earlier intensive support in Jobcentres through a new Youth Guarantee Gateway, additional work experience and training opportunities, a \u00a33,000 Youth Jobs Grant and \u00a32,000 apprenticeship hiring payment for employers, and a fully funded six-month job for long-term unemployed 18\u201324-year-olds.\n\nDepartment for Work and Pensions",
+     "created_at": "2026-10-13T11:41:08.439Z",
+     "updated_at": "2026-10-13T11:41:08.439Z"
+    },
+    "debate": null,
+    "departments": [
+     {
+      "acronym": "DWP",
+      "name": "Department for Work and Pensions",
+      "url": "https://www.gov.uk/government/organisations/department-for-work-pensions"
+     }
+    ],
+    "topics": []
+   }
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-import { CARBON_RATINGS, EUROPE_SOURCES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
+import { CARBON_RATINGS, EUROPE_SOURCES, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -316,3 +316,78 @@ export const europeLatestSchema = z.object({
   flows: z.array(z.object({ from: z.string(), to: z.string(), mw: z.number().nonnegative(), measuredAt: z.iso.datetime() })),
 });
 export type EuropeLatest = z.infer<typeof europeLatestSchema>;
+
+const calendarDay = z.iso.date();
+
+/**
+ * The House of Commons: who holds the seats, how it has voted lately, the
+ * bills moving through Parliament, what it is due to do next, and the
+ * petitions the public has signed most.
+ */
+export const parliamentLatestSchema = z.object({
+  /** Null until the seats have been read. */
+  seats: z
+    .object({
+      asOf: calendarDay,
+      total: z.number().int(),
+      /** Most seats first. */
+      parties: z.array(
+        z.object({
+          id: z.number().int(),
+          name: z.string(),
+          abbreviation: z.string(),
+          colour: z.string().nullable(),
+          seats: z.number().int(),
+          role: z.enum(PARTY_ROLES),
+        }),
+      ),
+    })
+    .nullable(),
+  /** Newest first. */
+  divisions: z.array(
+    z.object({ id: z.number().int(), heldAt: z.iso.datetime(), title: z.string(), ayes: z.number().int(), noes: z.number().int() }),
+  ),
+  /** Most recently moved first. */
+  bills: z.array(
+    z.object({
+      id: z.number().int(),
+      title: z.string(),
+      currentHouse: z.string(),
+      originatingHouse: z.string(),
+      stage: z.string().nullable(),
+      isAct: z.boolean(),
+      updatedAt: z.iso.datetime(),
+      nextSitting: calendarDay.nullable(),
+    }),
+  ),
+  petitions: z.object({
+    observedAt: z.iso.datetime().nullable(),
+    /** Most signed first. */
+    items: z.array(
+      z.object({
+        id: z.number().int(),
+        action: z.string(),
+        signatures: z.number().int(),
+        closesOn: calendarDay.nullable(),
+        governmentResponded: z.boolean(),
+        debateOn: calendarDay.nullable(),
+      }),
+    ),
+  }),
+  /** The next day the Commons sits that has business listed, in running order. Null when none is in the diary. */
+  nextSitting: z
+    .object({
+      date: calendarDay,
+      items: z.array(
+        z.object({
+          id: z.number().int(),
+          startTime: z.string().nullable(),
+          place: z.string(),
+          kind: z.string(),
+          title: z.string(),
+        }),
+      ),
+    })
+    .nullable(),
+});
+export type ParliamentLatest = z.infer<typeof parliamentLatestSchema>;

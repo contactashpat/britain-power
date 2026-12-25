@@ -7,6 +7,8 @@ import {
   weatherLatestSchema,
   europeLatestSchema,
   parliamentLatestSchema,
+  economyLatestSchema,
+  type EconomyLatest,
   type EuropeLatest,
   type ParliamentLatest,
   type WeatherLatest,
@@ -103,20 +105,27 @@ export interface Overview {
   water: WaterLatest | null;
   europe: EuropeLatest | null;
   parliament: ParliamentLatest | null;
+  /** Without the history: the front page draws no charts. */
+  economy: EconomyLatest | null;
   status: Status | null;
 }
 
 /** The headline figure for each system, for the front page. A system that can't be read is left out, never an error. */
 export const getOverview = createServerFn({ method: "GET" }).handler(async (): Promise<Overview> => {
-  const [generation, gas, water, europe, parliament, status] = await Promise.all([
+  const [generation, gas, water, europe, parliament, economy, status] = await Promise.all([
     get("/v1/generation/latest", latestGenerationSchema.nullable()).catch(() => null),
     get("/v1/gas/latest", gasLatestSchema).catch(() => null),
     get("/v1/water/latest", waterLatestSchema).catch(() => null),
     get("/v1/europe/latest", europeLatestSchema).catch(() => null),
     get("/v1/parliament/latest", parliamentLatestSchema).catch(() => null),
+    get("/v1/economy/latest", economyLatestSchema).catch(() => null),
     get("/v1/status", statusSchema).catch(() => null),
   ]);
-  return { generation, gas, water: water && { ...water, rivers: { ...water.rivers, notable: [], normal: [] } }, europe, parliament, status };
+  return { generation, gas, water: water && { ...water, rivers: { ...water.rivers, notable: [], normal: [] } }, europe,
+    parliament,
+    economy: economy && { indicators: economy.indicators.map((indicator) => ({ ...indicator, history: [] })) },
+    status,
+  };
 });
 
 export interface GasPage {
@@ -194,4 +203,18 @@ export const getParliament = createServerFn({ method: "GET" }).handler(async ():
     get("/v1/status", statusSchema).catch(() => null),
   ]);
   return { asOf, parliament, status };
+});
+
+export interface EconomyPage {
+  economy: EconomyLatest;
+  status: Status | null;
+}
+
+/** Everything the economy page shows. Throws when it can't be read. */
+export const getEconomy = createServerFn({ method: "GET" }).handler(async (): Promise<EconomyPage> => {
+  const [economy, status] = await Promise.all([
+    get("/v1/economy/latest", economyLatestSchema),
+    get("/v1/status", statusSchema).catch(() => null),
+  ]);
+  return { economy, status };
 });

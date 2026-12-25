@@ -1,4 +1,5 @@
 import {
+  economyIndicatorUpdated,
   europeFlowsUpdated,
   europeGenerationUpdated,
   europePriceUpdated,
@@ -274,6 +275,28 @@ await runService("recorder", async (ctx) => {
         if (claimed.length === 0) return;
         await tx`delete from parliament_business`;
         if (rows.length > 0) await tx`insert into parliament_business ${tx(rows)} on conflict (id) do nothing`;
+      });
+    }),
+
+    ctx.consume(economyIndicatorUpdated, async ({ data }) => {
+      const about = {
+        indicator: data.indicator,
+        frequency: data.frequency,
+        released_on: data.releasedOn,
+        next_release_on: data.nextReleaseOn,
+      };
+      const rows = data.points.map((point) => ({ indicator: data.indicator, period: point.period, value: point.value }));
+      await sql.begin(async (tx) => {
+        await tx`
+          insert into economy_indicator ${tx(about)}
+          on conflict (indicator) do update set
+            frequency = excluded.frequency, released_on = excluded.released_on, next_release_on = excluded.next_release_on`;
+        // In batches: one statement can carry only so many values.
+        for (let start = 0; start < rows.length; start += 5000) {
+          await tx`
+            insert into economy_point ${tx(rows.slice(start, start + 5000))}
+            on conflict (indicator, period) do update set value = excluded.value`;
+        }
       });
     }),
 

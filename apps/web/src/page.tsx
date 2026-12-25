@@ -54,6 +54,7 @@ const SERVICE_LABELS: Record<string, string> = {
   "ingest-weather": "Weather reader",
   "ingest-europe": "Europe reader",
   "ingest-parliament": "Parliament reader",
+  "ingest-economy": "Economy reader",
   recorder: "Recorder",
   api: "Data service",
 };

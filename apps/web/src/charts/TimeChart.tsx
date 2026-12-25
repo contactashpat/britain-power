@@ -26,6 +26,8 @@ interface Props {
   valueTicks?: number[];
   /** Labels for the time axis. Clock hours are used when left out. */
   timeTicks?: { time: number; label: string }[];
+  /** How a moment is written in the tooltip. Clock time when left out. */
+  formatMoment?: (time: number) => string;
   /** Pixels tall. */
   height?: number;
   /** Leave the legend out where the series are named beside the chart already. */
@@ -45,6 +47,7 @@ export function TimeChart({
   totalLabel,
   valueTicks,
   timeTicks,
+  formatMoment = formatTime,
   height: HEIGHT = DEFAULT_HEIGHT,
   legend = true,
   ariaLabel,
@@ -160,7 +163,7 @@ export function TimeChart({
           className="chart-tooltip"
           style={hoverX > width / 2 ? { right: width - hoverX + 12 } : { left: hoverX + 12 }}
         >
-          <div className="chart-tooltip-time">{formatTime(times[hover]!)}</div>
+          <div className="chart-tooltip-time">{formatMoment(times[hover]!)}</div>
           {/* Top of the stack first, matching what the eye sees. */}
           {[...series]
             .reverse()

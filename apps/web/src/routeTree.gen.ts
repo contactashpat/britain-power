@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EconomyRouteImport } from './routes/economy'
 import { Route as EuropeRouteImport } from './routes/europe'
 import { Route as GasRouteImport } from './routes/gas'
 import { Route as ParliamentRouteImport } from './routes/parliament'
@@ -19,6 +20,11 @@ import { Route as WaterRouteImport } from './routes/water'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EconomyRoute = EconomyRouteImport.update({
+  id: '/economy',
+  path: '/economy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EuropeRoute = EuropeRouteImport.update({
@@ -49,6 +55,7 @@ const WaterRoute = WaterRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/economy': typeof EconomyRoute
   '/europe': typeof EuropeRoute
   '/gas': typeof GasRoute
   '/parliament': typeof ParliamentRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/economy': typeof EconomyRoute
   '/europe': typeof EuropeRoute
   '/gas': typeof GasRoute
   '/parliament': typeof ParliamentRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/economy': typeof EconomyRoute
   '/europe': typeof EuropeRoute
   '/gas': typeof GasRoute
   '/parliament': typeof ParliamentRoute
@@ -74,15 +83,25 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/europe' | '/gas' | '/parliament' | '/power' | '/water'
+  fullPaths:
+    '/' | '/economy' | '/europe' | '/gas' | '/parliament' | '/power' | '/water'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/europe' | '/gas' | '/parliament' | '/power' | '/water'
+  to:
+    '/' | '/economy' | '/europe' | '/gas' | '/parliament' | '/power' | '/water'
   id:
-    '__root__' | '/' | '/europe' | '/gas' | '/parliament' | '/power' | '/water'
+    | '__root__'
+    | '/'
+    | '/economy'
+    | '/europe'
+    | '/gas'
+    | '/parliament'
+    | '/power'
+    | '/water'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EconomyRoute: typeof EconomyRoute
   EuropeRoute: typeof EuropeRoute
   GasRoute: typeof GasRoute
   ParliamentRoute: typeof ParliamentRoute
@@ -97,6 +116,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/economy': {
+      id: '/economy'
+      path: '/economy'
+      fullPath: '/economy'
+      preLoaderRoute: typeof EconomyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/europe': {
@@ -139,6 +165,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EconomyRoute: EconomyRoute,
   EuropeRoute: EuropeRoute,
   GasRoute: GasRoute,
   ParliamentRoute: ParliamentRoute,

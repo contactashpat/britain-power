@@ -1765,3 +1765,29 @@ main > .card {
 .parliament-detail td.num {
   white-space: nowrap;
 }
+
+/* ---- Economy ---- */
+
+.economy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 10px;
+}
+
+.measure .meaning {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.measure .figure {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.measure .note {
+  margin: 2px 0 10px;
+}

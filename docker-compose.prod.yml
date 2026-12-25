@@ -86,6 +86,10 @@ services:
     <<: *backend
     build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-parliament } }
 
+  ingest-economy:
+    <<: *backend
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-economy } }
+
   nats:
     image: nats:2-alpine
     restart: unless-stopped

@@ -1,4 +1,4 @@
-import { CARBON_RATINGS, EUROPE_SOURCES, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
+import { CARBON_RATINGS, ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, EUROPE_SOURCES, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -391,3 +391,30 @@ export const parliamentLatestSchema = z.object({
     .nullable(),
 });
 export type ParliamentLatest = z.infer<typeof parliamentLatestSchema>;
+
+const economyPoint = z.object({
+  /** The day for a daily measure; the first day of the month or quarter otherwise. */
+  period: calendarDay,
+  value: z.number(),
+});
+
+/** The headline measures of the economy: each one's newest figure, what it was before, and its recent history. */
+export const economyLatestSchema = z.object({
+  /** Only the measures that have figures. */
+  indicators: z.array(
+    z.object({
+      id: z.enum(ECONOMY_INDICATORS),
+      frequency: z.enum(ECONOMY_FREQUENCIES),
+      releasedOn: calendarDay.nullable(),
+      nextReleaseOn: calendarDay.nullable(),
+      latest: economyPoint,
+      /** The figure before the newest. */
+      previous: economyPoint.nullable(),
+      /** The figure a year before the newest, or the last one before that date. */
+      yearAgo: economyPoint.nullable(),
+      /** Oldest first, ending with `latest`. */
+      history: z.array(economyPoint),
+    }),
+  ),
+});
+export type EconomyLatest = z.infer<typeof economyLatestSchema>;

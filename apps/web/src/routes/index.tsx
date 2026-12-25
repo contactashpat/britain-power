@@ -4,6 +4,7 @@ import { AutoRefresh, Page, SystemStatus } from "../page";
 import { getOverview } from "../server/api";
 import { formatMcm, GAS_SOURCE_PHRASES, gasByGroup } from "../gas";
 import { britainMix, combined, countryMixes } from "../europe";
+import { formatValue, indicatorsById, periodLabel } from "../economy";
 import { balance } from "../parliament";
 import { supplyMix } from "../sources";
 import { countOf, floodCounts, formatCount } from "../water";
@@ -34,6 +35,7 @@ function Home() {
   const seats = overview.parliament?.seats;
   const commons = seats && balance(seats);
   const lastVote = overview.parliament?.divisions[0];
+  const economy = overview.economy && indicatorsById(overview.economy);
   const biggestGas = gasFlows && gasByGroup(gasFlows)[0];
   const biggest = generation && supplyMix(generation)[0];
 
@@ -70,6 +72,18 @@ function Home() {
           unit: "% low-carbon",
           line: `of the electricity made in ${mixes.length} countries; ${mixes[0]!.name} is the cleanest at ${formatPercent(mixes[0]!.lowCarbon)}%`,
           at: mixes.reduce((a, b) => (a.measuredAt < b.measuredAt ? a : b)).measuredAt,
+        }
+      : null,
+    "/economy": economy?.inflation
+      ? {
+          figure: formatValue("inflation", economy.inflation.latest.value).replace("%", ""),
+          unit: "% inflation",
+          line: [
+            `prices in ${periodLabel("inflation", economy.inflation.latest.period)} against a year earlier`,
+            ...(economy.bankRate ? [`Bank Rate is ${formatValue("bankRate", economy.bankRate.latest.value)}`] : []),
+            ...(economy.unemployment ? [`unemployment ${formatValue("unemployment", economy.unemployment.latest.value)}`] : []),
+          ].join("; "),
+          at: null,
         }
       : null,
     "/parliament":

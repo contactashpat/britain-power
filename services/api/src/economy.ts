@@ -1,0 +1,50 @@
+import type { EconomyLatest } from "@britain-power/api-contract";
+import { ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, type EconomyFrequency } from "@britain-power/events";
+import type { Sql } from "postgres";
+import { z } from "zod";
+
+const frequencySchema = z.enum(ECONOMY_FREQUENCIES);
+/** How much history to send for a chart: enough to show the shape without sending every day for decades. */
+const HISTORY_YEARS: Record<EconomyFrequency, number> = { daily: 2, monthly: 15, quarterly: 15 };
+const LONGEST_YEARS = Math.max(...Object.values(HISTORY_YEARS));
+
+/** The day a year before `day`, both as "2026-12-23". */
+const yearBefore = (day: string) => `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
+
+/** Every measure that has figures, in the site's order. Days are read as text: a date has no time zone. */
+export async function economyLatest(sql: Sql): Promise<EconomyLatest> {
+  const [indicators, points] = await Promise.all([
+    sql<{ indicator: string; frequency: string; released_on: string | null; next_release_on: string | null }[]>`
+      select indicator, frequency, released_on::text, next_release_on::text from economy_indicator`,
+    sql<{ indicator: string; period: string; value: number }[]>`
+      select indicator, period::text, value from economy_point
+      where period > current_date - make_interval(years => ${LONGEST_YEARS})
+      order by indicator, period`,
+  ]);
+  const pointsOf = Map.groupBy(points, (point) => point.indicator);
+
+  return {
+    indicators: ECONOMY_INDICATORS.flatMap((id) => {
+      const about = indicators.find((each) => each.indicator === id);
+      const all = (pointsOf.get(id) ?? []).map(({ period, value }) => ({ period, value }));
+      const latest = all.at(-1);
+      if (!about || !latest) return [];
+      const frequency = frequencySchema.parse(about.frequency);
+      const from = `${Number(latest.period.slice(0, 4)) - HISTORY_YEARS[frequency]}${latest.period.slice(4)}`;
+      // For a daily measure the same date last year may have been a weekend: the last figure before it stands in.
+      const yearAgo = all.findLast((point) => point.period <= yearBefore(latest.period));
+      return [
+        {
+          id,
+          frequency,
+          releasedOn: about.released_on,
+          nextReleaseOn: about.next_release_on,
+          latest,
+          previous: all.at(-2) ?? null,
+          yearAgo: yearAgo ?? null,
+          history: all.filter((point) => point.period >= from),
+        },
+      ];
+    }),
+  };
+}

@@ -151,3 +151,15 @@ export function toBankUpdates(csv: string): Update[] {
     points: points.sort((a, b) => a.period.localeCompare(b.period)),
   }));
 }
+
+/**
+ * A long series as several updates of at most `size` figures, oldest first.
+ * Fifty years of daily figures is 13,000 points: too much for one event.
+ */
+export function inChunks(update: Update, size: number): Update[] {
+  const chunks: Update[] = [];
+  for (let start = 0; start < update.points.length; start += size) {
+    chunks.push({ ...update, points: update.points.slice(start, start + size) });
+  }
+  return chunks;
+}

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { changeLine, formatTick, formatValue, indicatorsById, PAGE_ORDER, periodLabel, realPayGrowth, WORDING, type Indicator } from "../economy";
 import { MeasureCard } from "../MeasureCard";
 import { AutoRefresh, Page, SystemStatus, Tile } from "../page";
@@ -157,6 +157,11 @@ function Measure({ indicator }: { indicator: Indicator }) {
       formatTick={(value) => formatTick(id, value)}
       formatPeriod={(period) => periodLabel(id, period)}
       fromZero={wording.fromZero}
+      footer={
+        <Link className="history-link" to="/economy/$indicator" params={{ indicator: id }}>
+          See the full history →
+        </Link>
+      }
     >
       {wording.about} Source: {wording.source}.
     </MeasureCard>

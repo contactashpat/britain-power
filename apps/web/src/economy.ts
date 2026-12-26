@@ -208,3 +208,21 @@ export function realPayGrowth(economy: Partial<Record<EconomyIndicator, Indicato
   const { wageGrowth, inflation } = economy;
   return wageGrowth && inflation ? Math.round((wageGrowth.latest.value - inflation.latest.value) * 10) / 10 : null;
 }
+
+export interface Extremes {
+  highest: { period: string; value: number };
+  lowest: { period: string; value: number };
+  average: number;
+}
+
+/** The highest and lowest figures in a stretch, and the average. The first time a level was reached wins. Null for an empty stretch. */
+export function extremes(points: { period: string; value: number }[]): Extremes | null {
+  if (points.length === 0) return null;
+  let [highest, lowest, sum] = [points[0]!, points[0]!, 0];
+  for (const point of points) {
+    if (point.value > highest.value) highest = point;
+    if (point.value < lowest.value) lowest = point;
+    sum += point.value;
+  }
+  return { highest, lowest, average: sum / points.length };
+}

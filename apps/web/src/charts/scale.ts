@@ -35,3 +35,20 @@ export function yearTicks(first: number, last: number, most = 6): { time: number
   }
   return ticks;
 }
+
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Labels for a time axis covering months to decades: every third month for a short stretch, years otherwise. */
+export function calendarTicks(first: number, last: number, most = 6): { time: number; label: string }[] {
+  const start = new Date(first);
+  const months = (new Date(last).getUTCFullYear() - start.getUTCFullYear()) * 12 + new Date(last).getUTCMonth() - start.getUTCMonth();
+  if (months > 30) return yearTicks(first, last, most);
+  const ticks = [];
+  for (let month = Math.ceil((start.getUTCMonth() + 1) / 3) * 3; ; month += 3) {
+    const time = Date.UTC(start.getUTCFullYear(), month, 1);
+    if (time > last) break;
+    const day = new Date(time);
+    ticks.push({ time, label: `${SHORT_MONTHS[day.getUTCMonth()]} ${day.getUTCFullYear()}` });
+  }
+  return ticks;
+}

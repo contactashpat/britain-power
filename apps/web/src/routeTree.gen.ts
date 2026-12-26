@@ -17,6 +17,7 @@ import { Route as HealthRouteImport } from './routes/health'
 import { Route as ParliamentRouteImport } from './routes/parliament'
 import { Route as PowerRouteImport } from './routes/power'
 import { Route as WaterRouteImport } from './routes/water'
+import { Route as EconomyIndicatorRouteImport } from './routes/economy_.$indicator'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,11 @@ const WaterRoute = WaterRouteImport.update({
   path: '/water',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EconomyIndicatorRoute = EconomyIndicatorRouteImport.update({
+  id: '/economy_/$indicator',
+  path: '/economy/$indicator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/parliament': typeof ParliamentRoute
   '/power': typeof PowerRoute
   '/water': typeof WaterRoute
+  '/economy/$indicator': typeof EconomyIndicatorRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/parliament': typeof ParliamentRoute
   '/power': typeof PowerRoute
   '/water': typeof WaterRoute
+  '/economy/$indicator': typeof EconomyIndicatorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/parliament': typeof ParliamentRoute
   '/power': typeof PowerRoute
   '/water': typeof WaterRoute
+  '/economy_/$indicator': typeof EconomyIndicatorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/parliament'
     | '/power'
     | '/water'
+    | '/economy/$indicator'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/parliament'
     | '/power'
     | '/water'
+    | '/economy/$indicator'
   id:
     | '__root__'
     | '/'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/parliament'
     | '/power'
     | '/water'
+    | '/economy_/$indicator'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +144,7 @@ export interface RootRouteChildren {
   ParliamentRoute: typeof ParliamentRoute
   PowerRoute: typeof PowerRoute
   WaterRoute: typeof WaterRoute
+  EconomyIndicatorRoute: typeof EconomyIndicatorRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WaterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/economy_/$indicator': {
+      id: '/economy_/$indicator'
+      path: '/economy/$indicator'
+      fullPath: '/economy/$indicator'
+      preLoaderRoute: typeof EconomyIndicatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   ParliamentRoute: ParliamentRoute,
   PowerRoute: PowerRoute,
   WaterRoute: WaterRoute,
+  EconomyIndicatorRoute: EconomyIndicatorRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

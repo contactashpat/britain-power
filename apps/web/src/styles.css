@@ -1791,3 +1791,42 @@ main > .card {
 .measure .note {
   margin: 2px 0 10px;
 }
+
+/* ---- One measure over time ---- */
+
+.tabs a {
+  padding: 6px 12px;
+  border-right: 1px solid var(--hairline);
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.tabs a:last-child {
+  border-right: 0;
+}
+
+.tabs a.chosen {
+  background: var(--text);
+  color: var(--page);
+  font-weight: 600;
+}
+
+.tabs a:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.history-link {
+  display: inline-block;
+  margin: 6px 0 2px;
+  font-size: 13px;
+}
+
+.measure-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 16px 0 4px;
+  font-size: 14px;
+}

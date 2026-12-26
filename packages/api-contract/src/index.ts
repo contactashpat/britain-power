@@ -419,6 +419,19 @@ export const economyLatestSchema = z.object({
 });
 export type EconomyLatest = z.infer<typeof economyLatestSchema>;
 
+/** One measure of the economy over a stretch of time, for a chart. */
+export const economyHistorySchema = z.object({
+  id: z.enum(ECONOMY_INDICATORS),
+  frequency: z.enum(ECONOMY_FREQUENCIES),
+  /** The oldest figure held, whatever stretch was asked for. */
+  earliest: calendarDay,
+  /** True when a daily measure is given as the last figure of each month, to keep a long stretch light. */
+  monthEnds: z.boolean(),
+  /** Oldest first. */
+  points: z.array(economyPoint),
+});
+export type EconomyHistory = z.infer<typeof economyHistorySchema>;
+
 const healthPoint = z.object({
   /** The day for a daily measure; the first day of the week or month otherwise. */
   period: calendarDay,

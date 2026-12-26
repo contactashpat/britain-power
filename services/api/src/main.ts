@@ -1,3 +1,4 @@
+import { ECONOMY_INDICATORS } from "@britain-power/events";
 import {
   frequencySchema,
   gasHistorySchema,
@@ -14,6 +15,7 @@ import {
   weatherLatestSchema,
   europeLatestSchema,
   parliamentLatestSchema,
+  economyHistorySchema,
   economyLatestSchema,
   healthLatestSchema,
 } from "@britain-power/api-contract";
@@ -22,7 +24,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import postgres from "postgres";
 import { z } from "zod";
-import { economyLatest } from "./economy.ts";
+import { economyHistory, economyLatest } from "./economy.ts";
 import { healthLatest } from "./health.ts";
 import { parliamentLatest } from "./parliament.ts";
 import { watchServices } from "./status.ts";
@@ -51,6 +53,7 @@ const config = z
 
 const sql = postgres(config.DATABASE_URL);
 const hoursSchema = z.coerce.number().int().positive().catch(24);
+const economyHistoryQuery = z.object({ indicator: z.enum(ECONOMY_INDICATORS), from: z.iso.date().optional() });
 
 await runService("api", async (ctx) => {
   const app = new Hono();
@@ -99,6 +102,14 @@ await runService("api", async (ctx) => {
   });
 
   app.get("/v1/economy/latest", async (c) => c.json(economyLatestSchema.parse(await economyLatest(sql))));
+  app.get("/v1/economy/history", async (c) => {
+    const asked = economyHistoryQuery.safeParse({ indicator: c.req.query("indicator"), from: c.req.query("from") });
+    if (!asked.success) return c.json({ error: "Give an indicator, and optionally a from date such as 2010-01-01" }, 400);
+    const history = await economyHistory(sql, asked.data.indicator, asked.data.from ?? null);
+    if (!history) return c.json({ error: "No figures recorded for that measure yet" }, 404);
+    return c.json(economyHistorySchema.parse(history));
+  });
+
   app.get("/v1/health/latest", async (c) => c.json(healthLatestSchema.parse(await healthLatest(sql))));
 
   app.get("/v1/parliament/latest", async (c) => c.json(parliamentLatestSchema.parse(await parliamentLatest(sql))));

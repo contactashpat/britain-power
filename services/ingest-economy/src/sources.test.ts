@@ -1,7 +1,7 @@
 import { economyIndicatorUpdated } from "@britain-power/events";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ONS_SERIES, toBankUpdates, toOnsUpdate, type OnsAnswer } from "./sources.ts";
+import { inChunks, ONS_SERIES, toBankUpdates, toOnsUpdate, type OnsAnswer } from "./sources.ts";
 
 // Real answers, saved on 25 December 2026 and cut down to their last few years.
 const read = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
@@ -68,5 +68,21 @@ describe("toBankUpdates", () => {
 
   it("refuses a page that is not the table", () => {
     expect(() => toBankUpdates("<html>Sorry</html>")).toThrow();
+  });
+});
+
+describe("inChunks", () => {
+  const points = [1, 2, 3, 4, 5].map((day) => ({ period: `2026-01-0${day}`, value: day }));
+  const update = { indicator: "bankRate" as const, frequency: "daily" as const, releasedOn: null, nextReleaseOn: null, points };
+
+  it("splits a long series, oldest first, losing nothing", () => {
+    const chunks = inChunks(update, 2);
+    expect(chunks.map((chunk) => chunk.points.length)).toEqual([2, 2, 1]);
+    expect(chunks.flatMap((chunk) => chunk.points)).toEqual(points);
+    expect(chunks.every((chunk) => valid(chunk))).toBe(true);
+  });
+
+  it("leaves a short one whole", () => {
+    expect(inChunks(update, 10)).toEqual([update]);
   });
 });

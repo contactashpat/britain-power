@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { changeLine, formatTick, formatValue, periodLabel, realPayGrowth, type Indicator } from "./economy";
-import { yearTicks } from "./charts/scale";
+import { extremes, changeLine, formatTick, formatValue, periodLabel, realPayGrowth, type Indicator } from "./economy";
+import { calendarTicks, yearTicks } from "./charts/scale";
 
 const indicator = (id: Indicator["id"], latest: number, previous: number | null, frequency: Indicator["frequency"] = "monthly"): Indicator => ({
   id,
@@ -69,5 +69,23 @@ describe("economy wording", () => {
     expect(yearTicks(Date.UTC(2024, 11, 23), Date.UTC(2026, 11, 23)).map((tick) => tick.label)).toEqual(["2025", "2026"]);
     const long = yearTicks(Date.UTC(2011, 10, 1), Date.UTC(2026, 10, 1)).map((tick) => tick.label);
     expect(long).toEqual(["2015", "2020", "2025"]);
+  });
+});
+
+describe("history helpers", () => {
+  it("finds the highest, lowest and average of a stretch", () => {
+    const points = [
+      { period: "2022-10-01", value: 11.1 },
+      { period: "2015-09-01", value: -0.1 },
+      { period: "2026-11-01", value: 3.6 },
+      { period: "2015-10-01", value: -0.1 },
+    ];
+    expect(extremes(points)).toEqual({ highest: points[0], lowest: points[1], average: 3.625 });
+    expect(extremes([])).toBeNull();
+  });
+
+  it("labels every third month on a short stretch and years on a long one", () => {
+    expect(calendarTicks(Date.UTC(2025, 10, 1), Date.UTC(2026, 10, 1)).map((tick) => tick.label)).toEqual(["Jan 2026", "Apr 2026", "Jul 2026", "Oct 2026"]);
+    expect(calendarTicks(Date.UTC(1975, 0, 2), Date.UTC(2026, 11, 23)).map((tick) => tick.label)).toEqual(["1980", "1990", "2000", "2010", "2020"]);
   });
 });

@@ -21,6 +21,8 @@ interface Props {
   formatPeriod: (period: string) => string;
   /** Start the chart's scale at zero. */
   fromZero: boolean;
+  /** Something under the chart, such as a link to more. */
+  footer?: ReactNode;
   /** The longer explanation, folded away. */
   children: ReactNode;
 }
@@ -28,7 +30,7 @@ interface Props {
 const time = (period: string) => Date.parse(`${period}T00:00:00Z`);
 
 /** One slowly-moving measure: its newest figure, how that compares, and its history as a line. */
-export function MeasureCard({ label, meaning, figure, period, note, history, formatValue, formatTick, formatPeriod, fromZero, children }: Props) {
+export function MeasureCard({ label, meaning, figure, period, note, history, formatValue, formatTick, formatPeriod, fromZero, footer, children }: Props) {
   const values = history.map((point) => point.value);
   const times = history.map((point) => time(point.period));
   return (
@@ -54,6 +56,7 @@ export function MeasureCard({ label, meaning, figure, period, note, history, for
           ariaLabel={`Line chart of ${label.toLowerCase()} from ${formatPeriod(history[0]!.period)} to ${formatPeriod(history.at(-1)!.period)}`}
         />
       )}
+      {footer}
       <About>
         {children}
         {fromZero ? "" : " The chart's scale does not start at zero, so small moves look bigger than they are."}

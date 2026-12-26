@@ -7,6 +7,8 @@ import {
   weatherLatestSchema,
   europeLatestSchema,
   parliamentLatestSchema,
+  economyHistorySchema,
+  type EconomyHistory,
   economyLatestSchema,
   type EconomyLatest,
   healthLatestSchema,
@@ -223,6 +225,33 @@ export const getEconomy = createServerFn({ method: "GET" }).handler(async (): Pr
   ]);
   return { economy, status };
 });
+
+/** The stretches of time the history page offers, in years. "all" is everything held. */
+export const HISTORY_RANGES = { "1y": 1, "5y": 5, "15y": 15, all: null } as const;
+export type HistoryRange = keyof typeof HISTORY_RANGES;
+export const isHistoryRange = (value: unknown): value is HistoryRange => typeof value === "string" && value in HISTORY_RANGES;
+
+export interface EconomyMeasurePage {
+  /** The measure's newest figures, for the heading. */
+  indicator: EconomyLatest["indicators"][number];
+  history: EconomyHistory;
+  range: HistoryRange;
+}
+
+/** One measure of the economy over a chosen stretch. Null when there is no such measure or it has no figures. */
+export const getEconomyMeasure = createServerFn({ method: "GET" })
+  .validator((input: { indicator: string; range: string }) => input)
+  .handler(async ({ data }): Promise<EconomyMeasurePage | null> => {
+    // The name goes into an address, so only one this site knows is passed on.
+    const economy = await get("/v1/economy/latest", economyLatestSchema);
+    const indicator = economy.indicators.find((each) => each.id === data.indicator);
+    if (!indicator) return null;
+    const range = isHistoryRange(data.range) ? data.range : "all";
+    const years = HISTORY_RANGES[range];
+    const from = years === null ? "" : `&from=${Number(indicator.latest.period.slice(0, 4)) - years}${indicator.latest.period.slice(4)}`;
+    const history = await get(`/v1/economy/history?indicator=${indicator.id}${from}`, economyHistorySchema);
+    return { indicator, history, range };
+  });
 
 export interface HealthPage {
   health: HealthLatest;

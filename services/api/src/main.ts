@@ -15,6 +15,7 @@ import {
   europeLatestSchema,
   parliamentLatestSchema,
   economyLatestSchema,
+  healthLatestSchema,
 } from "@britain-power/api-contract";
 import { runService, SpanKind, traceFrom, withSpan } from "@britain-power/service-kit";
 import { serve } from "@hono/node-server";
@@ -22,6 +23,7 @@ import { Hono } from "hono";
 import postgres from "postgres";
 import { z } from "zod";
 import { economyLatest } from "./economy.ts";
+import { healthLatest } from "./health.ts";
 import { parliamentLatest } from "./parliament.ts";
 import { watchServices } from "./status.ts";
 import {
@@ -97,6 +99,7 @@ await runService("api", async (ctx) => {
   });
 
   app.get("/v1/economy/latest", async (c) => c.json(economyLatestSchema.parse(await economyLatest(sql))));
+  app.get("/v1/health/latest", async (c) => c.json(healthLatestSchema.parse(await healthLatest(sql))));
 
   app.get("/v1/parliament/latest", async (c) => c.json(parliamentLatestSchema.parse(await parliamentLatest(sql))));
 

@@ -1,4 +1,4 @@
-import { CARBON_RATINGS, ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, EUROPE_SOURCES, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
+import { CARBON_RATINGS, ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, EUROPE_SOURCES, HEALTH_FREQUENCIES, HEALTH_INDICATORS, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -418,3 +418,28 @@ export const economyLatestSchema = z.object({
   ),
 });
 export type EconomyLatest = z.infer<typeof economyLatestSchema>;
+
+const healthPoint = z.object({
+  /** The day for a daily measure; the first day of the week or month otherwise. */
+  period: calendarDay,
+  value: z.number(),
+});
+
+/** How England's health service and its winter illnesses are doing: each measure's newest figure and its history. */
+export const healthLatestSchema = z.object({
+  /** Only the measures that have figures. */
+  indicators: z.array(
+    z.object({
+      id: z.enum(HEALTH_INDICATORS),
+      frequency: z.enum(HEALTH_FREQUENCIES),
+      latest: healthPoint,
+      /** The figure before the newest. */
+      previous: healthPoint.nullable(),
+      /** The figure a year before the newest, or the last one before that date. */
+      yearAgo: healthPoint.nullable(),
+      /** Oldest first, ending with `latest`. */
+      history: z.array(healthPoint),
+    }),
+  ),
+});
+export type HealthLatest = z.infer<typeof healthLatestSchema>;

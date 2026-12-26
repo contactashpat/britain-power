@@ -5,6 +5,7 @@ import { getOverview } from "../server/api";
 import { formatMcm, GAS_SOURCE_PHRASES, gasByGroup } from "../gas";
 import { britainMix, combined, countryMixes } from "../europe";
 import { formatValue, indicatorsById, periodLabel } from "../economy";
+import { formatStandard, formatValue as formatHealth, indicatorsById as healthById, periodLabel as healthPeriod } from "../health";
 import { balance } from "../parliament";
 import { supplyMix } from "../sources";
 import { countOf, floodCounts, formatCount } from "../water";
@@ -36,6 +37,7 @@ function Home() {
   const commons = seats && balance(seats);
   const lastVote = overview.parliament?.divisions[0];
   const economy = overview.economy && indicatorsById(overview.economy);
+  const health = overview.health && healthById(overview.health);
   const biggestGas = gasFlows && gasByGroup(gasFlows)[0];
   const biggest = generation && supplyMix(generation)[0];
 
@@ -82,6 +84,18 @@ function Home() {
             `prices in ${periodLabel("inflation", economy.inflation.latest.period)} against a year earlier`,
             ...(economy.bankRate ? [`Bank Rate is ${formatValue("bankRate", economy.bankRate.latest.value)}`] : []),
             ...(economy.unemployment ? [`unemployment ${formatValue("unemployment", economy.unemployment.latest.value)}`] : []),
+          ].join("; "),
+          at: null,
+        }
+      : null,
+    "/health": health?.aeWithinFourHours
+      ? {
+          figure: formatHealth("aeWithinFourHours", health.aeWithinFourHours.latest.value).replace("%", ""),
+          unit: "% seen within 4 hours",
+          line: [
+            `at A&E in England in ${healthPeriod("monthly", health.aeWithinFourHours.latest.period)}, against a standard of ${formatStandard("aeWithinFourHours")}`,
+            ...(health.waitingList ? [`${formatHealth("waitingList", health.waitingList.latest.value)} planned treatments waiting`] : []),
+            ...(health.ambulanceCategory2 ? [`ambulances reach emergencies in ${formatHealth("ambulanceCategory2", health.ambulanceCategory2.latest.value)}`] : []),
           ].join("; "),
           at: null,
         }

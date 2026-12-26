@@ -208,14 +208,3 @@ export function realPayGrowth(economy: Partial<Record<EconomyIndicator, Indicato
   const { wageGrowth, inflation } = economy;
   return wageGrowth && inflation ? Math.round((wageGrowth.latest.value - inflation.latest.value) * 10) / 10 : null;
 }
-
-/** The start of each year a chart should label, at most about `most` of them. */
-export function yearTicks(first: number, last: number, most = 6): { time: number; label: string }[] {
-  const [from, to] = [new Date(first).getUTCFullYear() + 1, new Date(last).getUTCFullYear()];
-  const every = [1, 2, 5, 10, 20].find((step) => (to - from) / step < most) ?? 20;
-  const ticks = [];
-  for (let year = Math.ceil(from / every) * every; year <= to; year += every) {
-    ticks.push({ time: Date.UTC(year, 0, 1), label: String(year) });
-  }
-  return ticks;
-}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { changeLine, formatTick, formatValue, periodLabel, realPayGrowth, yearTicks, type Indicator } from "./economy";
+import { changeLine, formatTick, formatValue, periodLabel, realPayGrowth, type Indicator } from "./economy";
+import { yearTicks } from "./charts/scale";
 
 const indicator = (id: Indicator["id"], latest: number, previous: number | null, frequency: Indicator["frequency"] = "monthly"): Indicator => ({
   id,

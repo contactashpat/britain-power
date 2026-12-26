@@ -1,5 +1,6 @@
 import {
   economyIndicatorUpdated,
+  healthIndicatorUpdated,
   europeFlowsUpdated,
   europeGenerationUpdated,
   europePriceUpdated,
@@ -295,6 +296,20 @@ await runService("recorder", async (ctx) => {
         for (let start = 0; start < rows.length; start += 5000) {
           await tx`
             insert into economy_point ${tx(rows.slice(start, start + 5000))}
+            on conflict (indicator, period) do update set value = excluded.value`;
+        }
+      });
+    }),
+
+    ctx.consume(healthIndicatorUpdated, async ({ data }) => {
+      const rows = data.points.map((point) => ({ indicator: data.indicator, period: point.period, value: point.value }));
+      await sql.begin(async (tx) => {
+        await tx`
+          insert into health_indicator ${tx({ indicator: data.indicator, frequency: data.frequency })}
+          on conflict (indicator) do update set frequency = excluded.frequency`;
+        for (let start = 0; start < rows.length; start += 5000) {
+          await tx`
+            insert into health_point ${tx(rows.slice(start, start + 5000))}
             on conflict (indicator, period) do update set value = excluded.value`;
         }
       });

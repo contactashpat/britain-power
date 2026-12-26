@@ -1,14 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { About } from "../About";
-import { niceTicks } from "../charts/scale";
-import { TimeChart } from "../charts/TimeChart";
-import { changeLine, formatTick, formatValue, indicatorsById, PAGE_ORDER, periodLabel, realPayGrowth, WORDING, yearTicks, type Indicator } from "../economy";
+import { changeLine, formatTick, formatValue, indicatorsById, PAGE_ORDER, periodLabel, realPayGrowth, WORDING, type Indicator } from "../economy";
+import { MeasureCard } from "../MeasureCard";
 import { AutoRefresh, Page, SystemStatus, Tile } from "../page";
 import { formatDay } from "../parliament";
 import { getEconomy } from "../server/api";
 
 const TITLE = "Britain's economy, the latest figures";
-const LINE_COLOUR = "#338ced";
 
 export const Route = createFileRoute("/economy")({
   loader: () => getEconomy(),
@@ -72,7 +69,7 @@ function Economy() {
             {usdPerGbp && <HeadlineTile indicator={usdPerGbp} />}
           </dl>
 
-          <div className="economy-grid">
+          <div className="measure-grid">
             {shown.map((indicator) => (
               <Measure key={indicator.id} indicator={indicator} />
             ))}
@@ -137,46 +134,31 @@ function HeadlineTile({ indicator }: { indicator: Indicator }) {
   );
 }
 
-const time = (period: string) => Date.parse(`${period}T00:00:00Z`);
-
 /** One measure: its newest figure, how that compares, and its history as a line. */
 function Measure({ indicator }: { indicator: Indicator }) {
   const { id, latest, yearAgo, history } = indicator;
   const wording = WORDING[id];
-  const values = history.map((point) => point.value);
-  const times = history.map((point) => time(point.period));
   const change = changeLine(indicator);
   return (
-    <section className="card measure">
-      <h2>{wording.label}</h2>
-      <p className="meaning">{wording.meaning}</p>
-      <p className="figure">
-        {formatValue(id, latest.value)}
-        <span className="unit">{periodLabel(id, latest.period)}</span>
-      </p>
-      <p className="note">
-        {change}
-        {change && yearAgo && " · "}
-        {yearAgo && <>{formatValue(id, yearAgo.value)} a year earlier</>}
-      </p>
-      {history.length > 1 && (
-        <TimeChart
-          times={times}
-          series={[{ key: id, label: wording.label, color: LINE_COLOUR, values }]}
-          formatValue={(value) => formatValue(id, value)}
-          formatTick={(value) => formatTick(id, value)}
-          formatMoment={(moment) => periodLabel(id, new Date(moment).toISOString().slice(0, 10))}
-          valueTicks={wording.fromZero ? undefined : niceTicks(Math.min(...values), Math.max(...values))}
-          timeTicks={yearTicks(times[0]!, times.at(-1)!)}
-          height={170}
-          legend={false}
-          ariaLabel={`Line chart of ${wording.label.toLowerCase()} from ${periodLabel(id, history[0]!.period)} to ${periodLabel(id, latest.period)}`}
-        />
-      )}
-      <About>
-        {wording.about} Source: {wording.source}.
-        {wording.fromZero ? "" : " The chart's scale does not start at zero, so small moves look bigger than they are."}
-      </About>
-    </section>
+    <MeasureCard
+      label={wording.label}
+      meaning={wording.meaning}
+      figure={formatValue(id, latest.value)}
+      period={periodLabel(id, latest.period)}
+      note={
+        <>
+          {change}
+          {change && yearAgo && " · "}
+          {yearAgo && <>{formatValue(id, yearAgo.value)} a year earlier</>}
+        </>
+      }
+      history={history}
+      formatValue={(value) => formatValue(id, value)}
+      formatTick={(value) => formatTick(id, value)}
+      formatPeriod={(period) => periodLabel(id, period)}
+      fromZero={wording.fromZero}
+    >
+      {wording.about} Source: {wording.source}.
+    </MeasureCard>
   );
 }

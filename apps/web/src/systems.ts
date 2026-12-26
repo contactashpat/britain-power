@@ -10,6 +10,7 @@ export const SYSTEMS = [
   { path: "/water", name: "Water", question: "Is anywhere flooding, how high are the rivers, and what is the weather doing?" },
   { path: "/europe", name: "Europe", question: "How is each country making its electricity?" },
   { path: "/economy", name: "Economy", question: "Are prices rising, is there work, and what does borrowing cost?" },
+  { path: "/health", name: "Health", question: "How long are people waiting for care, and what is going round?" },
   { path: "/parliament", name: "Parliament", question: "Who holds the seats, and what is Parliament deciding?" },
 ] as const;
 

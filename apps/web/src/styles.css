@@ -1830,3 +1830,73 @@ main > .card {
   margin: 16px 0 4px;
   font-size: 14px;
 }
+
+/* ---- Events marked on a chart ---- */
+
+.pin-line {
+  stroke: #6b6b6b;
+  stroke-dasharray: 3 3;
+}
+
+.pin circle {
+  fill: #2b2b2b;
+  stroke: #8a8a8a;
+}
+
+.pin text {
+  fill: var(--text);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tooltip-event {
+  max-width: 220px;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.events li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 0 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.events li:first-child {
+  border-top: 0;
+}
+
+.events .number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid #8a8a8a;
+  border-radius: 50%;
+  background: #2b2b2b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.events .when {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.events p {
+  grid-column: 2;
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}

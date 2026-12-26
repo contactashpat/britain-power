@@ -30,13 +30,17 @@ interface Props {
   formatMoment?: (time: number) => string;
   /** Pixels tall. */
   height?: number;
+  /** Moments to mark with a numbered pin and a line down the chart, oldest first. The page lists what each number is. */
+  markers?: { time: number; label: string }[];
   /** Leave the legend out where the series are named beside the chart already. */
   legend?: boolean;
   ariaLabel: string;
 }
 
 const DEFAULT_HEIGHT = 220;
-const MARGIN = { top: 8, right: 8, bottom: 22, left: 44 };
+const SIDES = { top: 8, right: 8, bottom: 22, left: 44 };
+/** Pins sit above the plot, in two rows so that neighbours don't cover each other. */
+const PIN = { radius: 8, row: 19, rows: 2 };
 
 export function TimeChart({
   times,
@@ -49,6 +53,7 @@ export function TimeChart({
   timeTicks,
   formatMoment = formatTime,
   height: HEIGHT = DEFAULT_HEIGHT,
+  markers = [],
   legend = true,
   ariaLabel,
 }: Props) {
@@ -71,6 +76,7 @@ export function TimeChart({
   const yMin = ticks[0] ?? 0;
   const yMax = ticks.at(-1) ?? 1;
 
+  const MARGIN = { ...SIDES, top: SIDES.top + (markers.length > 0 ? PIN.row * PIN.rows : 0) };
   const innerWidth = Math.max(width - MARGIN.left - MARGIN.right, 10);
   const innerHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
   const x = (time: number) => MARGIN.left + ((time - first) / (last - first)) * innerWidth;
@@ -92,7 +98,19 @@ export function TimeChart({
     return best;
   };
 
+  // A pin goes on the lower row when the one before it is too close on the upper row.
+  let lastUpper = -Infinity;
+  const pins = markers
+    .filter((marker) => marker.time >= first && marker.time <= last)
+    .map((marker, index) => {
+      const at = x(marker.time);
+      const lower = at - lastUpper < PIN.radius * 2 + 2;
+      if (!lower) lastUpper = at;
+      return { ...marker, number: index + 1, at, top: SIDES.top + PIN.radius + (lower ? PIN.row : 0) };
+    });
+
   const hoverX = hover === null ? 0 : x(times[hover]!);
+  const pinsNearHover = hover === null ? [] : pins.filter((pin) => Math.abs(pin.at - hoverX) <= PIN.radius);
   const total = hover === null ? 0 : series.reduce((sum, s) => sum + (s.values[hover] ?? 0), 0);
 
   return (
@@ -139,6 +157,10 @@ export function TimeChart({
           </text>
         ))}
 
+        {pins.map((pin) => (
+          <line key={pin.number} className="pin-line" x1={pin.at} x2={pin.at} y1={pin.top + PIN.radius} y2={HEIGHT - MARGIN.bottom} />
+        ))}
+
         {series.map((s, index) =>
           stacked ? (
             <path key={s.key} className="area" d={area(tops[index]!, tops[index - 1])} fill={s.color} />
@@ -146,6 +168,16 @@ export function TimeChart({
             <path key={s.key} className="line" d={line(s.values)} stroke={s.color} />
           ),
         )}
+
+        {pins.map((pin) => (
+          <g key={pin.number} className="pin">
+            <title>{pin.label}</title>
+            <circle cx={pin.at} cy={pin.top} r={PIN.radius} />
+            <text x={pin.at} y={pin.top} dy="0.35em" textAnchor="middle">
+              {pin.number}
+            </text>
+          </g>
+        ))}
 
         {hover !== null && (
           <>
@@ -177,6 +209,11 @@ export function TimeChart({
                 <span className="num">{formatValue(s.values[hover] ?? 0)}</span>
               </div>
             ))}
+          {pinsNearHover.map((pin) => (
+            <div key={pin.number} className="chart-tooltip-event">
+              {pin.number}. {pin.label}
+            </div>
+          ))}
           {stacked && totalLabel && (
             <div className="chart-tooltip-row chart-tooltip-total">
               <span>{totalLabel}</span>

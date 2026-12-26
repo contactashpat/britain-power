@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { calendarTicks, niceTicks } from "../charts/scale";
 import { TimeChart } from "../charts/TimeChart";
+import { eventsFor } from "../economy-events";
 import { changeLine, extremes, formatTick, formatValue, PAGE_ORDER, periodLabel, WORDING } from "../economy";
 import { Page, Tile } from "../page";
 import { getEconomyMeasure, HISTORY_RANGES, isHistoryRange, type HistoryRange } from "../server/api";
@@ -28,6 +29,7 @@ const BackLink = () => (
   </p>
 );
 
+const eventDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const time = (period: string) => Date.parse(`${period}T00:00:00Z`);
 
 /** One measure of the economy over as long as its publisher has kept it. */
@@ -51,6 +53,7 @@ function Measure() {
   const stretch = extremes(points);
   const change = changeLine(indicator);
   const format = (value: number) => formatValue(id, value);
+  const events = points.length > 1 ? eventsFor(id, points[0]!.period, points.at(-1)!.period) : [];
   // A stretch is only offered when it would show something the shorter one doesn't.
   const held = (time(latest.period) - time(history.earliest)) / (365.25 * 86_400_000);
   const offered = (Object.keys(HISTORY_RANGES) as HistoryRange[]).filter((each, index, all) => {
@@ -93,7 +96,8 @@ function Measure() {
               formatMoment={(moment) => periodLabel(id, new Date(moment).toISOString().slice(0, 10))}
               valueTicks={wording.fromZero ? undefined : niceTicks(Math.min(...values), Math.max(...values))}
               timeTicks={calendarTicks(times[0]!, times.at(-1)!, 8)}
-              height={380}
+              markers={events.map((event) => ({ time: time(event.date), label: event.label }))}
+              height={400}
               legend={false}
               ariaLabel={`Line chart of ${wording.label.toLowerCase()} from ${periodLabel(id, points[0]!.period)} to ${periodLabel(id, points.at(-1)!.period)}`}
             />
@@ -112,6 +116,27 @@ function Measure() {
         </>
       ) : (
         <p className="notice">Not enough history recorded yet. It fills in within a day of the economy reader starting.</p>
+      )}
+
+      {events.length > 0 && (
+        <section className="card">
+          <h2>What was happening</h2>
+          <ol className="events">
+            {events.map((event, index) => (
+              <li key={event.date}>
+                <span className="number">{index + 1}</span>
+                <span>
+                  <strong>{event.label}</strong> <span className="when">· {eventDay.format(time(event.date))}</span>
+                </span>
+                <p>{event.detail}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="note">
+            These mark what was going on at the time. A chart can show that two things happened together; it can't show that one caused the
+            other.
+          </p>
+        </section>
       )}
 
       <section className="card">

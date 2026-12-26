@@ -58,7 +58,7 @@ function Economy() {
                 {periodLabel("gdpGrowth", gdpGrowth.latest.period)}.{" "}
               </>
             )}
-            <span className="updated">Most of these are measured monthly or quarterly and published weeks later; only the Bank's figures move daily.</span>
+            <span className="updated wraps">Most of these are measured monthly or quarterly and published weeks later; only the Bank's figures move daily.</span>
           </p>
 
           <dl className="tiles">
@@ -68,6 +68,10 @@ function Economy() {
             {gdpGrowth && <HeadlineTile indicator={gdpGrowth} />}
             {usdPerGbp && <HeadlineTile indicator={usdPerGbp} />}
           </dl>
+
+          <p className="compare-link">
+            <Link to="/economy/compare">See these side by side, with what was happening at the time →</Link>
+          </p>
 
           <div className="measure-grid">
             {shown.map((indicator) => (

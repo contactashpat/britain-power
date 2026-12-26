@@ -50,7 +50,7 @@ function Health() {
                 <strong>{formatValue("waitingList", waitingList.latest.value)}</strong> planned treatments are waiting to start.{" "}
               </>
             )}
-            <span className="updated">
+            <span className="updated wraps">
               Figures are for England: health is run separately in Scotland, Wales and Northern Ireland. The NHS figures are monthly and
               published about six weeks later; illness levels are weekly.
             </span>

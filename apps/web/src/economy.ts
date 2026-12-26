@@ -226,3 +226,74 @@ export function extremes(points: { period: string; value: number }[]): Extremes 
   }
   return { highest, lowest, average: sum / points.length };
 }
+
+/**
+ * How the compare page groups measures. Measures share a chart only when
+ * they share a unit and a scale, so no chart ever needs two axes.
+ */
+export const COMPARE_PANELS: { title: string; note: string; measures: EconomyIndicator[] }[] = [
+  {
+    title: "Rates and rises, in percent",
+    note: "These are all percentages of a similar size, so they share one scale.",
+    measures: ["inflation", "bankRate", "wageGrowth", "unemployment", "giltYield10y"],
+  },
+  { title: "Growth in the economy, quarter on quarter", note: "", measures: ["gdpGrowth"] },
+  { title: "People aged 16 to 64 in work", note: "", measures: ["employment"] },
+  { title: "What a pound buys", note: "How much foreign currency one pound buys.", measures: ["usdPerGbp", "eurPerGbp"] },
+];
+
+/** One colour per measure, the same wherever it appears. Measures that share a chart never share a colour. */
+export const MEASURE_COLOURS: Record<EconomyIndicator, string> = {
+  inflation: "#e76624",
+  bankRate: "#338ced",
+  wageGrowth: "#00a888",
+  unemployment: "#9887ef",
+  giltYield10y: "#d28e05",
+  gdpGrowth: "#338ced",
+  employment: "#338ced",
+  usdPerGbp: "#338ced",
+  eurPerGbp: "#e76624",
+};
+
+export const COMPARE_DEFAULT: EconomyIndicator[] = ["inflation", "bankRate", "wageGrowth"];
+
+/** The measures named in an address, in the page's order, without repeats or unknown names. The default when none is left. */
+export function measuresFrom(text: unknown): EconomyIndicator[] {
+  const asked = typeof text === "string" ? text.split(",") : [];
+  const known = PAGE_ORDER.filter((id) => asked.includes(id));
+  return known.length > 0 ? known : COMPARE_DEFAULT;
+}
+
+/** The selection with one measure switched on or off. The last one can't be switched off. */
+export function toggled(shown: EconomyIndicator[], id: EconomyIndicator): EconomyIndicator[] {
+  const next = shown.includes(id) ? shown.filter((each) => each !== id) : [...shown, id];
+  return next.length === 0 ? shown : PAGE_ORDER.filter((each) => next.includes(each));
+}
+
+/** "2026-12-23" as the first day of its month. */
+const monthOf = (period: string) => `${period.slice(0, 7)}-01`;
+
+/**
+ * Several measures on one shared row of months, so charts of them line up.
+ * A month takes the measure's last figure within it: the month-end for a
+ * daily measure, and nothing in the two months a quarterly one skips.
+ */
+export function onMonths(
+  series: { id: EconomyIndicator; points: { period: string; value: number }[] }[],
+): { months: string[]; values: Partial<Record<EconomyIndicator, (number | null)[]>> } {
+  const byMonth = series.map(({ points }) => new Map(points.map((point) => [monthOf(point.period), point.value])));
+  const all = byMonth.flatMap((each) => [...each.keys()]).sort();
+  const [first, last] = [all[0], all.at(-1)];
+  if (!first || !last) return { months: [], values: {} };
+
+  const months: string[] = [];
+  for (let [year, month] = [Number(first.slice(0, 4)), Number(first.slice(5, 7))]; ; month === 12 ? (year++, (month = 1)) : month++) {
+    const key = `${year}-${String(month).padStart(2, "0")}-01`;
+    months.push(key);
+    if (key >= last) break;
+  }
+  return {
+    months,
+    values: Object.fromEntries(series.map(({ id }, index) => [id, months.map((month) => byMonth[index]!.get(month) ?? null)])),
+  };
+}

@@ -7,8 +7,10 @@ export interface Series {
   key: string;
   label: string;
   color: string;
-  /** One value per entry in `times`. */
-  values: number[];
+  /** One value per entry in `times`. Null where the series has no figure: a line passes straight over the gap. */
+  values: (number | null)[];
+  /** How this series' figures are written in the tooltip, where it differs from the chart's own. */
+  format?: (value: number) => string;
 }
 
 interface Props {
@@ -32,6 +34,11 @@ interface Props {
   height?: number;
   /** Moments to mark with a numbered pin and a line down the chart, oldest first. The page lists what each number is. */
   markers?: { time: number; label: string }[];
+  /** Draw the numbered pins. False leaves only the lines, for a chart stacked under one that has the pins. */
+  pins?: boolean;
+  /** The entry of `times` under the pointer, when several charts share one: give both to keep them in step. */
+  hover?: number | null;
+  onHover?: (index: number | null) => void;
   /** Leave the legend out where the series are named beside the chart already. */
   legend?: boolean;
   ariaLabel: string;
@@ -54,11 +61,16 @@ export function TimeChart({
   formatMoment = formatTime,
   height: HEIGHT = DEFAULT_HEIGHT,
   markers = [],
+  pins: showPins = true,
+  hover: sharedHover,
+  onHover,
   legend = true,
   ariaLabel,
 }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>(680);
-  const [hover, setHover] = useState<number | null>(null);
+  const [ownHover, setOwnHover] = useState<number | null>(null);
+  const hover = sharedHover === undefined ? ownHover : sharedHover;
+  const setHover = onHover ?? setOwnHover;
 
   const first = times[0];
   const last = times.at(-1);
@@ -67,23 +79,32 @@ export function TimeChart({
   }
 
   // tops[s][i] is the upper edge of series s at time i; for lines it is the value itself.
-  const tops: number[][] = [];
+  const tops: (number | null)[][] = [];
   for (const [s, { values }] of series.entries()) {
-    tops.push(values.map((value, i) => (stacked ? (tops[s - 1]?.[i] ?? 0) + value : value)));
+    tops.push(values.map((value, i) => (stacked ? (tops[s - 1]?.[i] ?? 0) + (value ?? 0) : value)));
   }
-  const all = tops.flat();
+  const all = tops.flat().filter((value) => value !== null);
   const ticks = valueTicks ?? niceTicks(Math.min(0, ...all), Math.max(...all));
   const yMin = ticks[0] ?? 0;
   const yMax = ticks.at(-1) ?? 1;
 
-  const MARGIN = { ...SIDES, top: SIDES.top + (markers.length > 0 ? PIN.row * PIN.rows : 0) };
+  const MARGIN = { ...SIDES, top: SIDES.top + (markers.length > 0 && showPins ? PIN.row * PIN.rows : 0) };
   const innerWidth = Math.max(width - MARGIN.left - MARGIN.right, 10);
   const innerHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
   const x = (time: number) => MARGIN.left + ((time - first) / (last - first)) * innerWidth;
   const y = (value: number) => MARGIN.top + (1 - (value - yMin) / (yMax - yMin)) * innerHeight;
-  const line = (values: number[]) =>
-    values.map((value, i) => `${i ? "L" : "M"}${x(times[i]!).toFixed(1)},${y(value).toFixed(1)}`).join("");
-  const area = (top: number[], bottom: number[] | undefined) =>
+  const line = (values: (number | null)[]) => {
+    let started = false;
+    return values
+      .map((value, i) => {
+        if (value === null) return "";
+        const command = started ? "L" : "M";
+        started = true;
+        return `${command}${x(times[i]!).toFixed(1)},${y(value).toFixed(1)}`;
+      })
+      .join("");
+  };
+  const area = (top: (number | null)[], bottom: (number | null)[] | undefined) =>
     `${line(top)}${[...times.keys()]
       .reverse()
       .map((i) => `L${x(times[i]!).toFixed(1)},${y(bottom?.[i] ?? 0).toFixed(1)}`)
@@ -106,7 +127,8 @@ export function TimeChart({
       const at = x(marker.time);
       const lower = at - lastUpper < PIN.radius * 2 + 2;
       if (!lower) lastUpper = at;
-      return { ...marker, number: index + 1, at, top: SIDES.top + PIN.radius + (lower ? PIN.row : 0) };
+      const top = showPins ? SIDES.top + PIN.radius + (lower ? PIN.row : 0) : MARGIN.top - PIN.radius;
+      return { ...marker, number: index + 1, at, top };
     });
 
   const hoverX = hover === null ? 0 : x(times[hover]!);
@@ -169,7 +191,7 @@ export function TimeChart({
           ),
         )}
 
-        {pins.map((pin) => (
+        {showPins && pins.map((pin) => (
           <g key={pin.number} className="pin">
             <title>{pin.label}</title>
             <circle cx={pin.at} cy={pin.top} r={PIN.radius} />
@@ -183,9 +205,10 @@ export function TimeChart({
           <>
             <line className="crosshair" x1={hoverX} x2={hoverX} y1={MARGIN.top} y2={HEIGHT - MARGIN.bottom} />
             {!stacked &&
-              series.map((s) => (
-                <circle key={s.key} className="marker" cx={hoverX} cy={y(s.values[hover] ?? 0)} r={4} fill={s.color} />
-              ))}
+              series.map((s) => {
+                const value = s.values[hover];
+                return value == null ? null : <circle key={s.key} className="marker" cx={hoverX} cy={y(value)} r={4} fill={s.color} />;
+              })}
           </>
         )}
       </svg>
@@ -199,14 +222,14 @@ export function TimeChart({
           {/* Top of the stack first, matching what the eye sees. */}
           {[...series]
             .reverse()
-            .filter((s) => !stacked || (s.values[hover] ?? 0) > 0)
+            .filter((s) => (stacked ? (s.values[hover] ?? 0) > 0 : s.values[hover] != null))
             .map((s) => (
               <div key={s.key} className="chart-tooltip-row">
                 <span>
                   <span className="swatch" style={{ background: s.color }} />
                   {s.label}
                 </span>
-                <span className="num">{formatValue(s.values[hover] ?? 0)}</span>
+                <span className="num">{(s.format ?? formatValue)(s.values[hover] ?? 0)}</span>
               </div>
             ))}
           {pinsNearHover.map((pin) => (

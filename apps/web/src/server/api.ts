@@ -253,6 +253,28 @@ export const getEconomyMeasure = createServerFn({ method: "GET" })
     return { indicator, history, range };
   });
 
+export interface EconomyComparePage {
+  /** The measures that have figures, with their histories over the chosen stretch. */
+  series: EconomyHistory[];
+  range: HistoryRange;
+}
+
+/** Several measures of the economy over the same stretch. Measures that can't be read are left out. */
+export const getEconomyCompare = createServerFn({ method: "GET" })
+  .validator((input: { measures: string[]; range: string }) => input)
+  .handler(async ({ data }): Promise<EconomyComparePage> => {
+    const range = isHistoryRange(data.range) ? data.range : "15y";
+    const years = HISTORY_RANGES[range];
+    const today = new Date().toISOString().slice(0, 10);
+    const from = years === null ? "" : `&from=${Number(today.slice(0, 4)) - years}${today.slice(4, 8)}01`;
+    // Names go into an address, so only letters are let through; the API checks them against its own list.
+    const asked = [...new Set(data.measures)].filter((name) => /^[A-Za-z0-9]+$/.test(name)).slice(0, 12);
+    const series = await Promise.all(
+      asked.map((name) => get(`/v1/economy/history?indicator=${name}${from}`, economyHistorySchema).catch(() => null)),
+    );
+    return { series: series.filter((each) => each !== null), range };
+  });
+
 export interface HealthPage {
   health: HealthLatest;
   status: Status | null;

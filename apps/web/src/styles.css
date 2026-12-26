@@ -57,6 +57,11 @@ h2 {
   white-space: nowrap;
 }
 
+/* A sentence of explanation, not a short time stamp. */
+.summary .updated.wraps {
+  white-space: normal;
+}
+
 .notice {
   padding: 16px;
   background: var(--surface);
@@ -1898,5 +1903,52 @@ main > .card {
   grid-column: 2;
   margin: 2px 0 0;
   color: var(--text-secondary);
+  font-size: 14px;
+}
+
+/* ---- Comparing measures ---- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.chips a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.chips a.chosen {
+  border-color: #6b6b6b;
+  color: var(--text);
+}
+
+.chips .swatch {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #6b6b6b;
+  border-radius: 50%;
+}
+
+.chips a.chosen .swatch {
+  border-color: transparent;
+}
+
+.chips a:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.compare-link {
+  margin: 0 0 10px;
   font-size: 14px;
 }

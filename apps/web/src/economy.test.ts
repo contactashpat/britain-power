@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extremes, changeLine, formatTick, formatValue, periodLabel, realPayGrowth, type Indicator } from "./economy";
+import { extremes, measuresFrom, onMonths, toggled, COMPARE_PANELS, MEASURE_COLOURS, PAGE_ORDER, changeLine, formatTick, formatValue, periodLabel, realPayGrowth, type Indicator } from "./economy";
 import { calendarTicks, yearTicks } from "./charts/scale";
 
 const indicator = (id: Indicator["id"], latest: number, previous: number | null, frequency: Indicator["frequency"] = "monthly"): Indicator => ({
@@ -87,5 +87,41 @@ describe("history helpers", () => {
   it("labels every third month on a short stretch and years on a long one", () => {
     expect(calendarTicks(Date.UTC(2025, 10, 1), Date.UTC(2026, 10, 1)).map((tick) => tick.label)).toEqual(["Jan 2026", "Apr 2026", "Jul 2026", "Oct 2026"]);
     expect(calendarTicks(Date.UTC(1975, 0, 2), Date.UTC(2026, 11, 23)).map((tick) => tick.label)).toEqual(["1980", "1990", "2000", "2010", "2020"]);
+  });
+});
+
+describe("comparing measures", () => {
+  it("reads the chosen measures from an address, in page order", () => {
+    expect(measuresFrom("bankRate,nonsense,inflation,bankRate")).toEqual(["inflation", "bankRate"]);
+    expect(measuresFrom(undefined)).toEqual(["inflation", "bankRate", "wageGrowth"]);
+    expect(measuresFrom("nonsense")).toEqual(["inflation", "bankRate", "wageGrowth"]);
+  });
+
+  it("switches a measure on and off, but never the last one off", () => {
+    expect(toggled(["inflation"], "gdpGrowth")).toEqual(["inflation", "gdpGrowth"]);
+    expect(toggled(["inflation", "gdpGrowth"], "inflation")).toEqual(["gdpGrowth"]);
+    expect(toggled(["gdpGrowth"], "gdpGrowth")).toEqual(["gdpGrowth"]);
+  });
+
+  it("puts every measure in one panel, with no colour used twice in a panel", () => {
+    expect(COMPARE_PANELS.flatMap((panel) => panel.measures).sort()).toEqual([...PAGE_ORDER].sort());
+    for (const panel of COMPARE_PANELS) {
+      const colours = panel.measures.map((id) => MEASURE_COLOURS[id]);
+      expect(new Set(colours).size).toBe(colours.length);
+    }
+  });
+
+  it("lines measures up on shared months", () => {
+    const { months, values } = onMonths([
+      { id: "inflation", points: [{ period: "2026-02-01", value: 3 }, { period: "2026-03-01", value: 3.1 }] },
+      { id: "bankRate", points: [{ period: "2026-01-30", value: 4 }, { period: "2026-03-02", value: 3.75 }, { period: "2026-03-20", value: 3.5 }] },
+      { id: "gdpGrowth", points: [{ period: "2026-01-01", value: 0.2 }, { period: "2026-04-01", value: 0.3 }] },
+    ]);
+    expect(months).toEqual(["2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01"]);
+    expect(values.inflation).toEqual([null, 3, 3.1, null]);
+    // The last figure in a month stands for it.
+    expect(values.bankRate).toEqual([4, null, 3.5, null]);
+    expect(values.gdpGrowth).toEqual([0.2, null, null, 0.3]);
+    expect(onMonths([])).toEqual({ months: [], values: {} });
   });
 });

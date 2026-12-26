@@ -137,3 +137,7 @@ export const HISTORIC_EVENTS: HistoricEvent[] = [
 /** The events marked on one measure's chart between two days, oldest first. */
 export const eventsFor = (measure: EconomyIndicator, from: string, to: string) =>
   HISTORIC_EVENTS.filter((event) => event.measures.includes(measure) && event.date >= from && event.date <= to);
+
+/** The events marked on any of several measures between two days, oldest first. */
+export const eventsForAny = (measures: EconomyIndicator[], from: string, to: string) =>
+  HISTORIC_EVENTS.filter((event) => event.measures.some((measure) => measures.includes(measure)) && event.date >= from && event.date <= to);

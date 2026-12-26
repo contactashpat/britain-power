@@ -26,6 +26,8 @@ export const Route = createFileRoute("/economy_/$indicator")({
 const BackLink = () => (
   <p className="note">
     <Link to="/economy">← All economy measures</Link>
+    {" · "}
+    <Link to="/economy/compare">Compare measures side by side</Link>
   </p>
 );
 
@@ -66,7 +68,7 @@ function Measure() {
       <p className="summary">
         {wording.meaning}. Latest: <strong>{format(latest.value)}</strong> for {periodLabel(id, latest.period)}
         {change && <>. {change}</>}.{" "}
-        <span className="updated">
+        <span className="updated wraps">
           Figures go back to {periodLabel(id, history.earliest)}. Source: {wording.source}.
         </span>
       </p>

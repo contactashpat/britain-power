@@ -33,7 +33,7 @@ interface Props {
   /** Pixels tall. */
   height?: number;
   /** Moments to mark with a numbered pin and a line down the chart, oldest first. The page lists what each number is. */
-  markers?: { time: number; label: string }[];
+  markers?: { time: number; label: string; when?: string; detail?: string }[];
   /** Draw the numbered pins. False leaves only the lines, for a chart stacked under one that has the pins. */
   pins?: boolean;
   /** The entry of `times` under the pointer, when several charts share one: give both to keep them in step. */
@@ -48,6 +48,10 @@ const DEFAULT_HEIGHT = 220;
 const SIDES = { top: 8, right: 8, bottom: 22, left: 44 };
 /** Pins sit above the plot, in two rows so that neighbours don't cover each other. */
 const PIN = { radius: 8, row: 19, rows: 2 };
+/** How close, in pixels, the pointer must be to a marker's line for the tooltip to describe it. */
+const MARKER_REACH = 12;
+/** Roughly how wide a character of a marker's name is, to tell whether the name fits beside its pin. */
+const NAME_CHARACTER_PX = 6.4;
 
 export function TimeChart({
   times,
@@ -132,7 +136,14 @@ export function TimeChart({
     });
 
   const hoverX = hover === null ? 0 : x(times[hover]!);
-  const pinsNearHover = hover === null ? [] : pins.filter((pin) => Math.abs(pin.at - hoverX) <= PIN.radius);
+  const pinsNearHover = hover === null ? [] : pins.filter((pin) => Math.abs(pin.at - hoverX) <= MARKER_REACH);
+  // A marker's name is written beside its pin when it fits before the next pin on the top row or the chart's edge.
+  const named = pins.filter((pin, index) => {
+    if (pin.top !== SIDES.top + PIN.radius) return false;
+    const next = pins.slice(index + 1).find((later) => later.top === pin.top);
+    const room = (next ? next.at - PIN.radius : width - MARGIN.right) - (pin.at + PIN.radius + 5);
+    return room >= pin.label.length * NAME_CHARACTER_PX + 6;
+  });
   const total = hover === null ? 0 : series.reduce((sum, s) => sum + (s.values[hover] ?? 0), 0);
 
   return (
@@ -192,7 +203,7 @@ export function TimeChart({
         )}
 
         {showPins && pins.map((pin) => (
-          <g key={pin.number} className="pin">
+          <g key={pin.number} className={pinsNearHover.includes(pin) ? "pin near" : "pin"}>
             <title>{pin.label}</title>
             <circle cx={pin.at} cy={pin.top} r={PIN.radius} />
             <text x={pin.at} y={pin.top} dy="0.35em" textAnchor="middle">
@@ -200,6 +211,13 @@ export function TimeChart({
             </text>
           </g>
         ))}
+
+        {showPins &&
+          named.map((pin) => (
+            <text key={pin.number} className="pin-name" x={pin.at + PIN.radius + 5} y={pin.top} dy="0.35em">
+              {pin.label}
+            </text>
+          ))}
 
         {hover !== null && (
           <>
@@ -216,7 +234,7 @@ export function TimeChart({
       {hover !== null && (
         <div
           className="chart-tooltip"
-          style={hoverX > width / 2 ? { right: width - hoverX + 12 } : { left: hoverX + 12 }}
+          style={{ ...(hoverX > width / 2 ? { right: width - hoverX + 12 } : { left: hoverX + 12 }), ...(pins.length > 0 ? { top: MARGIN.top + 28 } : {}) }}
         >
           <div className="chart-tooltip-time">{formatMoment(times[hover]!)}</div>
           {/* Top of the stack first, matching what the eye sees. */}
@@ -234,7 +252,11 @@ export function TimeChart({
             ))}
           {pinsNearHover.map((pin) => (
             <div key={pin.number} className="chart-tooltip-event">
-              {pin.number}. {pin.label}
+              <strong>
+                {pin.number}. {pin.label}
+              </strong>
+              {pin.when && <span className="when"> · {pin.when}</span>}
+              {pin.detail && <p>{pin.detail}</p>}
             </div>
           ))}
           {stacked && totalLabel && (

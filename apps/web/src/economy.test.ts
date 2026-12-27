@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extremes, measuresFrom, onMonths, toggled, COMPARE_PANELS, MEASURE_COLOURS, PAGE_ORDER, changeLine, formatTick, formatValue, periodLabel, realPayGrowth, type Indicator } from "./economy";
+import { rescaled, ONE_CHART_COLOURS, extremes, measuresFrom, onMonths, toggled, COMPARE_PANELS, MEASURE_COLOURS, PAGE_ORDER, changeLine, formatTick, formatValue, periodLabel, realPayGrowth, type Indicator } from "./economy";
 import { calendarTicks, yearTicks } from "./charts/scale";
 
 const indicator = (id: Indicator["id"], latest: number, previous: number | null, frequency: Indicator["frequency"] = "monthly"): Indicator => ({
@@ -123,5 +123,24 @@ describe("comparing measures", () => {
     expect(values.bankRate).toEqual([4, null, 3.5, null]);
     expect(values.gdpGrowth).toEqual([0.2, null, null, 0.3]);
     expect(onMonths([])).toEqual({ months: [], values: {} });
+  });
+});
+
+describe("one chart for every measure", () => {
+  it("stretches a series from its lowest to its highest, and back", () => {
+    const { values, back } = rescaled([null, 2, 4, 3]);
+    expect(values).toEqual([null, 0, 100, 50]);
+    expect(back(50)).toBe(3);
+    expect(back(100)).toBe(4);
+  });
+
+  it("copes with a series that never moves, or is empty", () => {
+    expect(rescaled([4, 4]).values).toEqual([50, 50]);
+    expect(rescaled([4, 4]).back(50)).toBe(4);
+    expect(rescaled([null]).values).toEqual([null]);
+  });
+
+  it("gives every measure its own colour", () => {
+    expect(new Set(Object.values(ONE_CHART_COLOURS)).size).toBe(PAGE_ORDER.length);
   });
 });

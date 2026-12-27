@@ -98,7 +98,7 @@ function Measure() {
               formatMoment={(moment) => periodLabel(id, new Date(moment).toISOString().slice(0, 10))}
               valueTicks={wording.fromZero ? undefined : niceTicks(Math.min(...values), Math.max(...values))}
               timeTicks={calendarTicks(times[0]!, times.at(-1)!, 8)}
-              markers={events.map((event) => ({ time: time(event.date), label: event.label }))}
+              markers={events.map((event) => ({ time: time(event.date), label: event.label, when: eventDay.format(time(event.date)), detail: event.detail }))}
               height={400}
               legend={false}
               ariaLabel={`Line chart of ${wording.label.toLowerCase()} from ${periodLabel(id, points[0]!.period)} to ${periodLabel(id, points.at(-1)!.period)}`}

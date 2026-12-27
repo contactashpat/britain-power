@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { calendarTicks, niceTicks } from "../charts/scale";
 import { TimeChart } from "../charts/TimeChart";
-import { COMPARE_PANELS, formatTick, formatValue, MEASURE_COLOURS, measuresFrom, onMonths, PAGE_ORDER, toggled, WORDING } from "../economy";
+import { COMPARE_PANELS, formatTick, formatValue, MEASURE_COLOURS, measuresFrom, ONE_CHART_COLOURS, onMonths, PAGE_ORDER, rescaled, toggled, WORDING } from "../economy";
 import { eventsForAny } from "../economy-events";
 import { Page } from "../page";
 import { getEconomyCompare, HISTORY_RANGES, isHistoryRange, type HistoryRange } from "../server/api";
@@ -15,12 +15,15 @@ const DEFAULT_RANGE: HistoryRange = "15y";
 interface Search {
   show?: string;
   range?: HistoryRange;
+  /** "one" draws every chosen measure on a single chart, each on its own scale. */
+  view?: "one";
 }
 
 export const Route = createFileRoute("/economy_/compare")({
   validateSearch: (search): Search => ({
     ...(typeof search.show === "string" && search.show ? { show: measuresFrom(search.show).join(",") } : {}),
     ...(isHistoryRange(search.range) && search.range !== DEFAULT_RANGE ? { range: search.range } : {}),
+    ...(search.view === "one" ? { view: "one" as const } : {}),
   }),
   loaderDeps: ({ search }) => ({ show: search.show ?? "", range: search.range ?? DEFAULT_RANGE }),
   loader: ({ deps }) => getEconomyCompare({ data: { measures: measuresFrom(deps.show), range: deps.range } }),
@@ -51,11 +54,15 @@ function Compare() {
     (panel) => panel.measures.length > 0,
   );
   const events = months.length > 1 ? eventsForAny(shown, months[0]!, `${months.at(-1)!.slice(0, 8)}31`) : [];
-  const markers = events.map((event) => ({ time: time(event.date), label: event.label }));
-  const searchFor = (show: EconomyIndicator[], range: HistoryRange): Search => ({
+  const markers = events.map((event) => ({ time: time(event.date), label: event.label, when: eventDay.format(time(event.date)), detail: event.detail }));
+  const oneChart = search.view === "one";
+  const colours = oneChart ? ONE_CHART_COLOURS : MEASURE_COLOURS;
+  const searchFor = (show: EconomyIndicator[], range: HistoryRange, one = oneChart): Search => ({
     show: show.join(","),
     ...(range === DEFAULT_RANGE ? {} : { range }),
+    ...(one ? { view: "one" as const } : {}),
   });
+  const drawn = shown.filter((id) => values[id]).map((id) => ({ id, ...rescaled(values[id]!) }));
 
   return (
     <Page title={TITLE}>
@@ -77,11 +84,22 @@ function Compare() {
             aria-pressed={shown.includes(id)}
             replace
           >
-            <span className="swatch" style={{ background: shown.includes(id) ? MEASURE_COLOURS[id] : "transparent" }} />
+            <span className="swatch" style={{ background: shown.includes(id) ? colours[id] : "transparent" }} />
             {WORDING[id].label}
           </Link>
         ))}
+        <Link to="/economy/compare" search={searchFor([...PAGE_ORDER], page.range)} className="all" replace>
+          Select all
+        </Link>
       </nav>
+      <nav className="tabs" aria-label="How to draw them">
+        <Link to="/economy/compare" search={searchFor(shown, page.range, false)} className={oneChart ? undefined : "chosen"} replace>
+          Separate charts
+        </Link>
+        <Link to="/economy/compare" search={searchFor(shown, page.range, true)} className={oneChart ? "chosen" : undefined} replace>
+          One chart
+        </Link>
+      </nav>{" "}
       <nav className="tabs" aria-label="How far back to show">
         {(Object.keys(HISTORY_RANGES) as HistoryRange[]).map((each) => (
           <Link key={each} to="/economy/compare" search={searchFor(shown, each)} className={each === page.range ? "chosen" : undefined} replace>
@@ -92,6 +110,35 @@ function Compare() {
 
       {panels.length === 0 || times.length < 2 ? (
         <p className="notice">No figures recorded for these measures yet.</p>
+      ) : oneChart ? (
+        <section className="card">
+          <h2>Every chosen measure on one chart</h2>
+          <TimeChart
+            times={times}
+            series={drawn.map(({ id, values: stretched, back }) => ({
+              key: id,
+              label: WORDING[id].label,
+              color: colours[id],
+              values: stretched,
+              format: (value: number) => formatValue(id, back(value)),
+            }))}
+            formatValue={(value) => `${Math.round(value)}`}
+            formatTick={(value) => (value === 0 ? "low" : value === 100 ? "high" : "")}
+            formatMoment={(moment) => monthYear.format(moment)}
+            valueTicks={[0, 50, 100]}
+            timeTicks={calendarTicks(times[0]!, times.at(-1)!, 8)}
+            markers={markers}
+            hover={hover}
+            onHover={setHover}
+            height={460}
+            ariaLabel={`Line chart of ${drawn.map(({ id }) => WORDING[id].label.toLowerCase()).join(", ")}, each on its own scale, from ${monthYear.format(times[0]!)} to ${monthYear.format(times.at(-1)!)}`}
+          />
+          <p className="note">
+            These measures are in different units, so each line is stretched to run from its own lowest figure in this stretch to its own
+            highest. Read this chart for timing, which rose or fell first, and not for height: two lines at the same level are not at the same
+            value. Point at the chart for the real figures.
+          </p>
+        </section>
       ) : (
         panels.map((panel, index) => {
           const all = panel.measures.flatMap((id) => values[id]!.filter((value) => value !== null));

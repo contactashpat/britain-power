@@ -1856,10 +1856,36 @@ main > .card {
 }
 
 .chart-tooltip-event {
-  max-width: 220px;
-  margin-top: 4px;
+  width: 260px;
+  max-width: 70vw;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+  font-size: 12.5px;
+}
+
+.chart-tooltip-event .when {
   color: var(--text-secondary);
-  font-size: 12px;
+}
+
+.chart-tooltip-event p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.pin.near circle {
+  fill: var(--text);
+  stroke: var(--text);
+}
+
+.pin.near text {
+  fill: var(--page);
+}
+
+.pin-name {
+  fill: var(--text-secondary);
+  font-size: 11.5px;
 }
 
 .events {
@@ -1951,4 +1977,12 @@ main > .card {
 .compare-link {
   margin: 0 0 10px;
   font-size: 14px;
+}
+
+.chips a.all {
+  border-style: dashed;
+}
+
+.tabs + .tabs {
+  margin-left: 8px;
 }

@@ -297,3 +297,34 @@ export function onMonths(
     values: Object.fromEntries(series.map(({ id }, index) => [id, months.map((month) => byMonth[index]!.get(month) ?? null)])),
   };
 }
+
+/**
+ * A colour for each measure when all of them can share one chart. The first
+ * five are the ones used when measures are charted in groups.
+ */
+export const ONE_CHART_COLOURS: Record<EconomyIndicator, string> = {
+  inflation: "#e76624",
+  bankRate: "#338ced",
+  wageGrowth: "#00a888",
+  unemployment: "#9887ef",
+  giltYield10y: "#d28e05",
+  gdpGrowth: "#e05a9c",
+  employment: "#8bbf3f",
+  usdPerGbp: "#3fc1d9",
+  eurPerGbp: "#cfcfcf",
+};
+
+/**
+ * A series stretched to run from 0 at its lowest figure to 100 at its
+ * highest, so measures in different units can be drawn on one chart. Only
+ * the timing of rises and falls can be compared this way, not the heights.
+ * `back` turns a drawn value into the real figure again.
+ */
+export function rescaled(values: (number | null)[]): { values: (number | null)[]; back: (drawn: number) => number } {
+  const real = values.filter((value) => value !== null);
+  const [low, high] = [Math.min(...real), Math.max(...real)];
+  const span = high - low;
+  // A series that never moves is drawn along the middle.
+  if (real.length === 0 || span === 0) return { values: values.map((value) => (value === null ? null : 50)), back: () => (real.length ? low : 0) };
+  return { values: values.map((value) => (value === null ? null : ((value - low) / span) * 100)), back: (drawn) => low + (drawn / 100) * span };
+}

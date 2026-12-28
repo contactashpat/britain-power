@@ -1,7 +1,8 @@
-import type { HealthLatest } from "@britain-power/api-contract";
-import { HEALTH_FREQUENCIES, HEALTH_INDICATORS, type HealthFrequency } from "@britain-power/events";
+import type { HealthHistory, HealthLatest } from "@britain-power/api-contract";
+import { HEALTH_FREQUENCIES, HEALTH_INDICATORS, type HealthFrequency, type HealthIndicator } from "@britain-power/events";
 import type { Sql } from "postgres";
 import { z } from "zod";
+import { seriesHistory } from "./series.ts";
 
 const frequencySchema = z.enum(HEALTH_FREQUENCIES);
 /** How much history to send for a chart. Illnesses come and go each winter, so a few winters show the pattern. */
@@ -35,4 +36,10 @@ export async function healthLatest(sql: Sql): Promise<HealthLatest> {
       return [{ id, frequency, latest, previous: all.at(-2) ?? null, yearAgo: yearAgo ?? null, history: all.filter((point) => point.period >= from) }];
     }),
   };
+}
+
+/** One measure from `from` onwards, or all of it when `from` is null. Null when the measure has no figures yet. */
+export async function healthHistory(sql: Sql, id: HealthIndicator, from: string | null): Promise<HealthHistory | null> {
+  const history = await seriesHistory(sql, { measures: "health_indicator", points: "health_point" }, id, from);
+  return history && { ...history, id, frequency: frequencySchema.parse(history.frequency) };
 }

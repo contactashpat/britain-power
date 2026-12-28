@@ -19,6 +19,8 @@ import { Route as PowerRouteImport } from './routes/power'
 import { Route as WaterRouteImport } from './routes/water'
 import { Route as EconomyIndicatorRouteImport } from './routes/economy_.$indicator'
 import { Route as EconomyCompareRouteImport } from './routes/economy_.compare'
+import { Route as HealthIndicatorRouteImport } from './routes/health_.$indicator'
+import { Route as HealthCompareRouteImport } from './routes/health_.compare'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -70,6 +72,16 @@ const EconomyCompareRoute = EconomyCompareRouteImport.update({
   path: '/economy/compare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HealthIndicatorRoute = HealthIndicatorRouteImport.update({
+  id: '/health_/$indicator',
+  path: '/health/$indicator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthCompareRoute = HealthCompareRouteImport.update({
+  id: '/health_/compare',
+  path: '/health/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -82,6 +94,8 @@ export interface FileRoutesByFullPath {
   '/water': typeof WaterRoute
   '/economy/$indicator': typeof EconomyIndicatorRoute
   '/economy/compare': typeof EconomyCompareRoute
+  '/health/$indicator': typeof HealthIndicatorRoute
+  '/health/compare': typeof HealthCompareRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -94,6 +108,8 @@ export interface FileRoutesByTo {
   '/water': typeof WaterRoute
   '/economy/$indicator': typeof EconomyIndicatorRoute
   '/economy/compare': typeof EconomyCompareRoute
+  '/health/$indicator': typeof HealthIndicatorRoute
+  '/health/compare': typeof HealthCompareRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -107,6 +123,8 @@ export interface FileRoutesById {
   '/water': typeof WaterRoute
   '/economy_/$indicator': typeof EconomyIndicatorRoute
   '/economy_/compare': typeof EconomyCompareRoute
+  '/health_/$indicator': typeof HealthIndicatorRoute
+  '/health_/compare': typeof HealthCompareRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,6 +139,8 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy/$indicator'
     | '/economy/compare'
+    | '/health/$indicator'
+    | '/health/compare'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -133,6 +153,8 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy/$indicator'
     | '/economy/compare'
+    | '/health/$indicator'
+    | '/health/compare'
   id:
     | '__root__'
     | '/'
@@ -145,6 +167,8 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy_/$indicator'
     | '/economy_/compare'
+    | '/health_/$indicator'
+    | '/health_/compare'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -158,6 +182,8 @@ export interface RootRouteChildren {
   WaterRoute: typeof WaterRoute
   EconomyIndicatorRoute: typeof EconomyIndicatorRoute
   EconomyCompareRoute: typeof EconomyCompareRoute
+  HealthIndicatorRoute: typeof HealthIndicatorRoute
+  HealthCompareRoute: typeof HealthCompareRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -232,6 +258,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EconomyCompareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/health_/$indicator': {
+      id: '/health_/$indicator'
+      path: '/health/$indicator'
+      fullPath: '/health/$indicator'
+      preLoaderRoute: typeof HealthIndicatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health_/compare': {
+      id: '/health_/compare'
+      path: '/health/compare'
+      fullPath: '/health/compare'
+      preLoaderRoute: typeof HealthCompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -246,6 +286,8 @@ const rootRouteChildren: RootRouteChildren = {
   WaterRoute: WaterRoute,
   EconomyIndicatorRoute: EconomyIndicatorRoute,
   EconomyCompareRoute: EconomyCompareRoute,
+  HealthIndicatorRoute: HealthIndicatorRoute,
+  HealthCompareRoute: HealthCompareRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

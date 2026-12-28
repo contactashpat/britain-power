@@ -1,5 +1,7 @@
 import type { HealthLatest } from "@britain-power/api-contract";
 import type { HealthIndicator } from "@britain-power/events";
+import { HEALTH_EVENTS } from "./health-events";
+import type { ComparePanel, MeasureKit } from "./measures";
 
 export type Indicator = HealthLatest["indicators"][number];
 
@@ -203,3 +205,61 @@ export function changeLine(indicator: Indicator): string | null {
   if (now === then) return `Unchanged from ${BEFORE[frequency]}`;
   return `${latest.value > previous.value ? "Up" : "Down"} from ${then} ${BEFORE[frequency]}`;
 }
+
+/** How the compare page groups measures: only ones in the same unit and of a similar size share a chart. */
+export const COMPARE_PANELS: ComparePanel<HealthIndicator>[] = [
+  {
+    title: "Seen inside the standard, in percent",
+    note: "Both are shares of patients dealt with inside a set time.",
+    measures: ["aeWithinFourHours", "treatedWithin18Weeks"],
+  },
+  { title: "Ambulance response, in minutes", note: "", measures: ["ambulanceCategory2", "ambulanceCategory1"] },
+  { title: "12-hour waits for a bed in A&E", note: "", measures: ["aeTwelveHourWaits"] },
+  { title: "Planned treatments waiting to start", note: "", measures: ["waitingList"] },
+  { title: "Hospital admissions in a week, per 100,000 people", note: "", measures: ["fluAdmissions", "rsvAdmissions"] },
+  { title: "Covid tests that are positive", note: "", measures: ["covidPositivity"] },
+];
+
+export const MEASURE_COLOURS: Record<HealthIndicator, string> = {
+  aeWithinFourHours: "#338ced",
+  treatedWithin18Weeks: "#e76624",
+  ambulanceCategory2: "#338ced",
+  ambulanceCategory1: "#e76624",
+  aeTwelveHourWaits: "#338ced",
+  waitingList: "#338ced",
+  fluAdmissions: "#338ced",
+  rsvAdmissions: "#e76624",
+  covidPositivity: "#338ced",
+};
+
+export const ONE_CHART_COLOURS: Record<HealthIndicator, string> = {
+  aeWithinFourHours: "#338ced",
+  aeTwelveHourWaits: "#e76624",
+  ambulanceCategory2: "#00a888",
+  ambulanceCategory1: "#9887ef",
+  waitingList: "#d28e05",
+  treatedWithin18Weeks: "#e05a9c",
+  fluAdmissions: "#8bbf3f",
+  rsvAdmissions: "#3fc1d9",
+  covidPositivity: "#cfcfcf",
+};
+
+/** Everything the shared history and compare pages need to know about the health measures. */
+export const HEALTH_KIT: MeasureKit<HealthIndicator> = {
+  basePath: "/health",
+  name: "health",
+  compareTitle: "England's health measures, side by side",
+  order: PAGE_ORDER,
+  compareDefault: ["aeWithinFourHours", "ambulanceCategory2", "waitingList"],
+  wording: WORDING,
+  formatValue,
+  formatTick,
+  periodLabel: (_id, frequency, period) => periodLabel(frequency === "quarterly" ? "monthly" : frequency, period),
+  changeLine: (indicator) => changeLine(indicator as Indicator),
+  unitOf: (id) => WORDING[id].unit,
+  panels: COMPARE_PANELS,
+  colours: MEASURE_COLOURS,
+  oneChartColours: ONE_CHART_COLOURS,
+  events: HEALTH_EVENTS,
+  sampledNote: "Weekly and daily measures are shown as the last figure of each month, so a short peak can fall between two points.",
+};

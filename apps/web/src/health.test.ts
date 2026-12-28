@@ -1,5 +1,8 @@
+import { HEALTH_INDICATORS } from "@britain-power/events";
 import { describe, expect, it } from "vitest";
-import { changeLine, formatStandard, formatTick, formatValue, indicatorsById, meetsStandard, PAGE_ORDER, periodLabel, WORDING, type Indicator } from "./health";
+import { HEALTH_EVENTS } from "./health-events";
+import { eventsBetween } from "./measures";
+import { COMPARE_PANELS, HEALTH_KIT, MEASURE_COLOURS, ONE_CHART_COLOURS, changeLine, formatStandard, formatTick, formatValue, indicatorsById, meetsStandard, PAGE_ORDER, periodLabel, WORDING, type Indicator } from "./health";
 
 const indicator = (id: Indicator["id"], latest: number, previous: number | null = null): Indicator => ({
   id,
@@ -72,5 +75,43 @@ describe("changeLine", () => {
 
   it("finds measures by name", () => {
     expect(indicatorsById({ indicators: [indicator("waitingList", 7.4)] }).waitingList?.latest.value).toBe(7.4);
+  });
+});
+
+describe("comparing health measures", () => {
+  it("puts every measure in one panel, with no colour used twice in a panel", () => {
+    expect(COMPARE_PANELS.flatMap((panel) => panel.measures).sort()).toEqual([...PAGE_ORDER].sort());
+    for (const panel of COMPARE_PANELS) {
+      const colours = panel.measures.map((id) => MEASURE_COLOURS[id]);
+      expect(new Set(colours).size).toBe(colours.length);
+      // Measures only share a chart when they are written in the same unit.
+      expect(new Set(panel.measures.map(HEALTH_KIT.unitOf)).size).toBe(1);
+    }
+    expect(new Set(Object.values(ONE_CHART_COLOURS)).size).toBe(PAGE_ORDER.length);
+  });
+
+  it("names a weekly figure by its week in the shared pages", () => {
+    expect(HEALTH_KIT.periodLabel("fluAdmissions", "weekly", "2026-12-14")).toBe("week of 14 Dec 2026");
+  });
+});
+
+describe("health events", () => {
+  it("are real days, oldest first, each on at least one known measure", () => {
+    const dates = HEALTH_EVENTS.map((event) => event.date);
+    expect(dates).toEqual([...dates].sort());
+    for (const event of HEALTH_EVENTS) {
+      expect(new Date(`${event.date}T00:00:00Z`).toISOString().slice(0, 10)).toBe(event.date);
+      expect(event.measures.length).toBeGreaterThan(0);
+      expect(event.measures.every((measure) => HEALTH_INDICATORS.includes(measure))).toBe(true);
+      expect(event.label.length).toBeLessThanOrEqual(45);
+    }
+  });
+
+  it("are picked by measure and stretch", () => {
+    expect(eventsBetween(HEALTH_EVENTS, ["waitingList"], "2023-01-01", "2026-12-31").map((event) => event.label)).toEqual([
+      "Junior doctors begin strikes",
+      "Junior doctors accept a pay deal",
+    ]);
+    expect(eventsBetween(HEALTH_EVENTS, ["covidPositivity"], "2030-01-01", "2031-01-01")).toEqual([]);
   });
 });

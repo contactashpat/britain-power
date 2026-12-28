@@ -8,9 +8,9 @@ import {
   europeLatestSchema,
   parliamentLatestSchema,
   economyHistorySchema,
-  type EconomyHistory,
   economyLatestSchema,
   type EconomyLatest,
+  healthHistorySchema,
   healthLatestSchema,
   type HealthLatest,
   type EuropeLatest,
@@ -231,49 +231,70 @@ export const HISTORY_RANGES = { "1y": 1, "5y": 5, "15y": 15, all: null } as cons
 export type HistoryRange = keyof typeof HISTORY_RANGES;
 export const isHistoryRange = (value: unknown): value is HistoryRange => typeof value === "string" && value in HISTORY_RANGES;
 
-export interface EconomyMeasurePage {
+/** What the page for one measure over time is given. */
+export interface MeasurePage<Latest, History> {
   /** The measure's newest figures, for the heading. */
-  indicator: EconomyLatest["indicators"][number];
-  history: EconomyHistory;
+  indicator: Latest;
+  history: History;
   range: HistoryRange;
 }
 
-/** One measure of the economy over a chosen stretch. Null when there is no such measure or it has no figures. */
+/** What the page comparing measures is given: the ones that have figures, over the chosen stretch. */
+export interface ComparePage<History> {
+  series: History[];
+  range: HistoryRange;
+}
+
+/** One measure over a chosen stretch. Null when the family has no such measure or it has no figures. */
+async function measurePage<Latest extends { id: string; latest: { period: string } }, History>(
+  family: "economy" | "health",
+  latest: z.ZodType<{ indicators: Latest[] }>,
+  history: z.ZodType<History>,
+  asked: { indicator: string; range: string },
+): Promise<MeasurePage<Latest, History> | null> {
+  // The name goes into an address, so only one this site knows is passed on.
+  const indicator = (await get(`/v1/${family}/latest`, latest)).indicators.find((each) => each.id === asked.indicator);
+  if (!indicator) return null;
+  const range = isHistoryRange(asked.range) ? asked.range : "all";
+  const years = HISTORY_RANGES[range];
+  const from = years === null ? "" : `&from=${Number(indicator.latest.period.slice(0, 4)) - years}${indicator.latest.period.slice(4)}`;
+  return { indicator, history: await get(`/v1/${family}/history?indicator=${indicator.id}${from}`, history), range };
+}
+
+/** Several measures over the same stretch. Measures that can't be read are left out. */
+async function comparePage<History>(
+  family: "economy" | "health",
+  history: z.ZodType<History>,
+  asked: { measures: string[]; range: string },
+): Promise<ComparePage<History>> {
+  const range = isHistoryRange(asked.range) ? asked.range : "15y";
+  const years = HISTORY_RANGES[range];
+  const today = new Date().toISOString().slice(0, 10);
+  const from = years === null ? "" : `&from=${Number(today.slice(0, 4)) - years}${today.slice(4, 8)}01`;
+  // Names go into an address, so only letters are let through; the API checks them against its own list.
+  const names = [...new Set(asked.measures)].filter((name) => /^[A-Za-z0-9]+$/.test(name)).slice(0, 12);
+  const series = await Promise.all(names.map((name) => get(`/v1/${family}/history?indicator=${name}${from}`, history).catch(() => null)));
+  return { series: series.filter((each) => each !== null), range };
+}
+
+type MeasureAsk = { indicator: string; range: string };
+type CompareAsk = { measures: string[]; range: string };
+
 export const getEconomyMeasure = createServerFn({ method: "GET" })
-  .validator((input: { indicator: string; range: string }) => input)
-  .handler(async ({ data }): Promise<EconomyMeasurePage | null> => {
-    // The name goes into an address, so only one this site knows is passed on.
-    const economy = await get("/v1/economy/latest", economyLatestSchema);
-    const indicator = economy.indicators.find((each) => each.id === data.indicator);
-    if (!indicator) return null;
-    const range = isHistoryRange(data.range) ? data.range : "all";
-    const years = HISTORY_RANGES[range];
-    const from = years === null ? "" : `&from=${Number(indicator.latest.period.slice(0, 4)) - years}${indicator.latest.period.slice(4)}`;
-    const history = await get(`/v1/economy/history?indicator=${indicator.id}${from}`, economyHistorySchema);
-    return { indicator, history, range };
-  });
+  .validator((input: MeasureAsk) => input)
+  .handler(({ data }) => measurePage("economy", economyLatestSchema, economyHistorySchema, data));
 
-export interface EconomyComparePage {
-  /** The measures that have figures, with their histories over the chosen stretch. */
-  series: EconomyHistory[];
-  range: HistoryRange;
-}
-
-/** Several measures of the economy over the same stretch. Measures that can't be read are left out. */
 export const getEconomyCompare = createServerFn({ method: "GET" })
-  .validator((input: { measures: string[]; range: string }) => input)
-  .handler(async ({ data }): Promise<EconomyComparePage> => {
-    const range = isHistoryRange(data.range) ? data.range : "15y";
-    const years = HISTORY_RANGES[range];
-    const today = new Date().toISOString().slice(0, 10);
-    const from = years === null ? "" : `&from=${Number(today.slice(0, 4)) - years}${today.slice(4, 8)}01`;
-    // Names go into an address, so only letters are let through; the API checks them against its own list.
-    const asked = [...new Set(data.measures)].filter((name) => /^[A-Za-z0-9]+$/.test(name)).slice(0, 12);
-    const series = await Promise.all(
-      asked.map((name) => get(`/v1/economy/history?indicator=${name}${from}`, economyHistorySchema).catch(() => null)),
-    );
-    return { series: series.filter((each) => each !== null), range };
-  });
+  .validator((input: CompareAsk) => input)
+  .handler(({ data }) => comparePage("economy", economyHistorySchema, data));
+
+export const getHealthMeasure = createServerFn({ method: "GET" })
+  .validator((input: MeasureAsk) => input)
+  .handler(({ data }) => measurePage("health", healthLatestSchema, healthHistorySchema, data));
+
+export const getHealthCompare = createServerFn({ method: "GET" })
+  .validator((input: CompareAsk) => input)
+  .handler(({ data }) => comparePage("health", healthHistorySchema, data));
 
 export interface HealthPage {
   health: HealthLatest;

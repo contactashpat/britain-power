@@ -91,8 +91,30 @@ describe("A&E waits", () => {
     const header = "Period,Org Code,Parent Org,Org name,A&E attendances Type 1,Attendances over 4hrs Type 1,Patients who have waited 12+ hrs from DTA to admission";
     const first = "MSitAE-JULY-2024,AAH,SOMEWHERE,A HOSPITAL,10,5,1";
     for (const total of ["TOTAL,TOTAL,TOTAL,TOTAL,200,50,7", "Total ,Total ,Total ,Total ,200,50,7", "MSitAE-JULY-2024,TOTAL,TOTAL,TOTAL,200,50,7"]) {
-      expect(toEmergencyMonth([header, first, total].join("\r\n"))).toEqual({ period: "2024-07-01", withinFourHours: 75, twelveHourWaits: 7 });
+      expect(toEmergencyMonth([header, first, total].join("\r\n"))).toEqual({ period: "2024-07-01", withinFourHours: 50, twelveHourWaits: 7 });
     }
+  });
+
+  it("reads the older layout, and names with commas in them", () => {
+    const header =
+      "Period,Org Code,Parent Org,Org name,Number of A&E attendances Type 1,Number of A&E attendances Type 2,Number of A&E attendances Other A&E Department,Number of attendances over 4hrs Type 1,Number of attendances over 4hrs Type 2,Number of attendances over 4hrs Other A&E Department,Patients who have waited 4-12 hs from DTA to admission,Patients who have waited 12+ hrs from DTA to admission";
+    const rows = ['MSitAE-MARCH-2020,RVY,"SOMEWHERE (EAST, WEST)",A HOSPITAL,5000,0,1000,1500,0,0,333,10', "MSitAE-MARCH-2020,ABC,SOMEWHERE,A CLINIC,0,0,2000,0,0,100,0,0"];
+    const total = ",,,Total,5000,0,3000,1500,0,100,333,10";
+    expect(toEmergencyMonth([header, ...rows, total].join("\r\n"))).toEqual({ period: "2020-03-01", withinFourHours: 80, twelveHourWaits: 10 });
+  });
+
+  it("leaves out a busy hospital that sent no four-hour figures, as NHS England does", () => {
+    const header = "Period,Org Code,Parent Org,Org name,A&E attendances Type 1,Attendances over 4hrs Type 1,Patients who have waited 12+ hrs from DTA to admission";
+    const rows = [
+      "MSitAE-MAY-2022,AAA,SOMEWHERE,REPORTS,10000,3000,5",
+      "MSitAE-MAY-2022,BBB,SOMEWHERE,ON TRIAL,20000,0,9",
+      // A small unit that really did see everyone in time still counts.
+      "MSitAE-MAY-2022,CCC,SOMEWHERE,SMALL UNIT,500,0,0",
+    ];
+    const month = toEmergencyMonth([header, ...rows, "TOTAL,TOTAL,TOTAL,TOTAL,30500,3000,14"].join("\n"))!;
+    expect(month.withinFourHours).toBe(71.4);
+    // Twelve-hour waits are counted for every hospital.
+    expect(month.twelveHourWaits).toBe(14);
   });
 
   it("says when a file is something else", () => {

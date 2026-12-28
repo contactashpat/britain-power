@@ -1,5 +1,9 @@
 import type { EconomyLatest } from "@britain-power/api-contract";
 import type { EconomyIndicator } from "@britain-power/events";
+import { HISTORIC_EVENTS } from "./economy-events";
+import { chosenFrom, toggledIn, type ComparePanel, type MeasureKit } from "./measures";
+
+export { extremes, onMonths, rescaled, type Extremes } from "./measures";
 
 export type Indicator = EconomyLatest["indicators"][number];
 
@@ -209,29 +213,11 @@ export function realPayGrowth(economy: Partial<Record<EconomyIndicator, Indicato
   return wageGrowth && inflation ? Math.round((wageGrowth.latest.value - inflation.latest.value) * 10) / 10 : null;
 }
 
-export interface Extremes {
-  highest: { period: string; value: number };
-  lowest: { period: string; value: number };
-  average: number;
-}
-
-/** The highest and lowest figures in a stretch, and the average. The first time a level was reached wins. Null for an empty stretch. */
-export function extremes(points: { period: string; value: number }[]): Extremes | null {
-  if (points.length === 0) return null;
-  let [highest, lowest, sum] = [points[0]!, points[0]!, 0];
-  for (const point of points) {
-    if (point.value > highest.value) highest = point;
-    if (point.value < lowest.value) lowest = point;
-    sum += point.value;
-  }
-  return { highest, lowest, average: sum / points.length };
-}
-
 /**
  * How the compare page groups measures. Measures share a chart only when
  * they share a unit and a scale, so no chart ever needs two axes.
  */
-export const COMPARE_PANELS: { title: string; note: string; measures: EconomyIndicator[] }[] = [
+export const COMPARE_PANELS: ComparePanel<EconomyIndicator>[] = [
   {
     title: "Rates and rises, in percent",
     note: "These are all percentages of a similar size, so they share one scale.",
@@ -255,49 +241,6 @@ export const MEASURE_COLOURS: Record<EconomyIndicator, string> = {
   eurPerGbp: "#e76624",
 };
 
-export const COMPARE_DEFAULT: EconomyIndicator[] = ["inflation", "bankRate", "wageGrowth"];
-
-/** The measures named in an address, in the page's order, without repeats or unknown names. The default when none is left. */
-export function measuresFrom(text: unknown): EconomyIndicator[] {
-  const asked = typeof text === "string" ? text.split(",") : [];
-  const known = PAGE_ORDER.filter((id) => asked.includes(id));
-  return known.length > 0 ? known : COMPARE_DEFAULT;
-}
-
-/** The selection with one measure switched on or off. The last one can't be switched off. */
-export function toggled(shown: EconomyIndicator[], id: EconomyIndicator): EconomyIndicator[] {
-  const next = shown.includes(id) ? shown.filter((each) => each !== id) : [...shown, id];
-  return next.length === 0 ? shown : PAGE_ORDER.filter((each) => next.includes(each));
-}
-
-/** "2026-12-23" as the first day of its month. */
-const monthOf = (period: string) => `${period.slice(0, 7)}-01`;
-
-/**
- * Several measures on one shared row of months, so charts of them line up.
- * A month takes the measure's last figure within it: the month-end for a
- * daily measure, and nothing in the two months a quarterly one skips.
- */
-export function onMonths(
-  series: { id: EconomyIndicator; points: { period: string; value: number }[] }[],
-): { months: string[]; values: Partial<Record<EconomyIndicator, (number | null)[]>> } {
-  const byMonth = series.map(({ points }) => new Map(points.map((point) => [monthOf(point.period), point.value])));
-  const all = byMonth.flatMap((each) => [...each.keys()]).sort();
-  const [first, last] = [all[0], all.at(-1)];
-  if (!first || !last) return { months: [], values: {} };
-
-  const months: string[] = [];
-  for (let [year, month] = [Number(first.slice(0, 4)), Number(first.slice(5, 7))]; ; month === 12 ? (year++, (month = 1)) : month++) {
-    const key = `${year}-${String(month).padStart(2, "0")}-01`;
-    months.push(key);
-    if (key >= last) break;
-  }
-  return {
-    months,
-    values: Object.fromEntries(series.map(({ id }, index) => [id, months.map((month) => byMonth[index]!.get(month) ?? null)])),
-  };
-}
-
 /**
  * A colour for each measure when all of them can share one chart. The first
  * five are the ones used when measures are charted in groups.
@@ -314,17 +257,27 @@ export const ONE_CHART_COLOURS: Record<EconomyIndicator, string> = {
   eurPerGbp: "#cfcfcf",
 };
 
-/**
- * A series stretched to run from 0 at its lowest figure to 100 at its
- * highest, so measures in different units can be drawn on one chart. Only
- * the timing of rises and falls can be compared this way, not the heights.
- * `back` turns a drawn value into the real figure again.
- */
-export function rescaled(values: (number | null)[]): { values: (number | null)[]; back: (drawn: number) => number } {
-  const real = values.filter((value) => value !== null);
-  const [low, high] = [Math.min(...real), Math.max(...real)];
-  const span = high - low;
-  // A series that never moves is drawn along the middle.
-  if (real.length === 0 || span === 0) return { values: values.map((value) => (value === null ? null : 50)), back: () => (real.length ? low : 0) };
-  return { values: values.map((value) => (value === null ? null : ((value - low) / span) * 100)), back: (drawn) => low + (drawn / 100) * span };
-}
+export const COMPARE_DEFAULT: EconomyIndicator[] = ["inflation", "bankRate", "wageGrowth"];
+
+export const measuresFrom = (text: unknown) => chosenFrom(PAGE_ORDER, COMPARE_DEFAULT, text);
+export const toggled = (shown: EconomyIndicator[], id: EconomyIndicator) => toggledIn(PAGE_ORDER, shown, id);
+
+/** Everything the shared history and compare pages need to know about the economy's measures. */
+export const ECONOMY_KIT: MeasureKit<EconomyIndicator> = {
+  basePath: "/economy",
+  name: "economy",
+  compareTitle: "The economy's measures, side by side",
+  order: PAGE_ORDER,
+  compareDefault: COMPARE_DEFAULT,
+  wording: WORDING,
+  formatValue,
+  formatTick,
+  periodLabel: (id, _frequency, period) => periodLabel(id, period),
+  changeLine: (indicator) => changeLine({ releasedOn: null, nextReleaseOn: null, ...indicator } as Indicator),
+  unitOf: (id) => `${WORDING[id].prefix ?? ""}|${WORDING[id].suffix ?? ""}`,
+  panels: COMPARE_PANELS,
+  colours: MEASURE_COLOURS,
+  oneChartColours: ONE_CHART_COLOURS,
+  events: HISTORIC_EVENTS,
+  sampledNote: "Daily measures are shown as the last figure of each month.",
+};

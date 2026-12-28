@@ -2,6 +2,7 @@ import type { EconomyHistory, EconomyLatest } from "@britain-power/api-contract"
 import { ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, type EconomyFrequency, type EconomyIndicator } from "@britain-power/events";
 import type { Sql } from "postgres";
 import { z } from "zod";
+import { seriesHistory } from "./series.ts";
 
 const frequencySchema = z.enum(ECONOMY_FREQUENCIES);
 /** How much history to send for a chart: enough to show the shape without sending every day for decades. */
@@ -49,31 +50,8 @@ export async function economyLatest(sql: Sql): Promise<EconomyLatest> {
   };
 }
 
-/** A daily measure over more days than this is sent as month-end figures: a chart can't show more anyway. */
-const MOST_DAILY_POINTS = 1500;
-
-/**
- * One measure from `from` onwards, or all of it when `from` is null. Null
- * when the measure has no figures yet.
- */
+/** One measure from `from` onwards, or all of it when `from` is null. Null when the measure has no figures yet. */
 export async function economyHistory(sql: Sql, id: EconomyIndicator, from: string | null): Promise<EconomyHistory | null> {
-  const [about] = await sql<{ frequency: string; earliest: string | null; held: number }[]>`
-    select i.frequency, min(p.period)::text as earliest, count(*) filter (where p.period >= ${from ?? "0001-01-01"}::date)::int as held
-    from economy_indicator i left join economy_point p using (indicator)
-    where i.indicator = ${id}
-    group by i.frequency`;
-  if (!about?.earliest) return null;
-  const frequency = frequencySchema.parse(about.frequency);
-  const monthEnds = frequency === "daily" && about.held > MOST_DAILY_POINTS;
-
-  const points = monthEnds
-    ? await sql<{ period: string; value: number }[]>`
-        select distinct on (date_trunc('month', period)) period::text, value from economy_point
-        where indicator = ${id} and period >= ${from ?? "0001-01-01"}::date
-        order by date_trunc('month', period), period desc`
-    : await sql<{ period: string; value: number }[]>`
-        select period::text, value from economy_point
-        where indicator = ${id} and period >= ${from ?? "0001-01-01"}::date
-        order by period`;
-  return { id, frequency, earliest: about.earliest, monthEnds, points: points.map(({ period, value }) => ({ period, value })) };
+  const history = await seriesHistory(sql, { measures: "economy_indicator", points: "economy_point" }, id, from);
+  return history && { ...history, id, frequency: frequencySchema.parse(history.frequency) };
 }

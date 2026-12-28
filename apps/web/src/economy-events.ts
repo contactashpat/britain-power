@@ -1,15 +1,6 @@
 import type { EconomyIndicator } from "@britain-power/events";
+import type { HistoricEvent } from "./measures";
 
-export interface HistoricEvent {
-  /** The day it happened, or began. */
-  date: string;
-  /** A few words, for the chart. */
-  label: string;
-  /** What happened, in a sentence or two. Says what was going on, not that it caused what the chart shows. */
-  detail: string;
-  /** The measures whose charts it is marked on. */
-  measures: EconomyIndicator[];
-}
 
 /**
  * Moments that help in reading the charts. There is no public feed of
@@ -17,7 +8,7 @@ export interface HistoricEvent {
  * that are widely agreed to have mattered to the measure they sit on.
  * Oldest first.
  */
-export const HISTORIC_EVENTS: HistoricEvent[] = [
+export const HISTORIC_EVENTS: HistoricEvent<EconomyIndicator>[] = [
   {
     date: "1973-10-17",
     label: "Oil embargo",
@@ -137,7 +128,3 @@ export const HISTORIC_EVENTS: HistoricEvent[] = [
 /** The events marked on one measure's chart between two days, oldest first. */
 export const eventsFor = (measure: EconomyIndicator, from: string, to: string) =>
   HISTORIC_EVENTS.filter((event) => event.measures.includes(measure) && event.date >= from && event.date <= to);
-
-/** The events marked on any of several measures between two days, oldest first. */
-export const eventsForAny = (measures: EconomyIndicator[], from: string, to: string) =>
-  HISTORIC_EVENTS.filter((event) => event.measures.some((measure) => measures.includes(measure)) && event.date >= from && event.date <= to);

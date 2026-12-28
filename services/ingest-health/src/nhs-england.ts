@@ -105,23 +105,52 @@ export interface EmergencyMonth {
   twelveHourWaits: number;
 }
 
-/** England's totals from one month's file, which lists every hospital and then a TOTAL line. Null when it isn't such a file. */
+/** One line of a CSV file as its cells. A cell in quotes may hold commas, as some hospital names do. */
+function cellsOf(line: string): string[] {
+  return [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].slice(0, -1).map(([, cell = ""]) => (cell.startsWith('"') ? cell.slice(1, -1).replaceAll('""', '"') : cell).trim());
+}
+
+/** A hospital this busy that reports no four-hour breaches at all isn't reporting them. */
+const MAIN_DEPARTMENT_ATTENDANCES = 1000;
+
+/**
+ * England's figures from one month's file, which lists every hospital and
+ * then a total line. Null when it isn't such a file.
+ *
+ * The four-hour share is added up from the hospitals rather than read from
+ * the total. From May 2019 to May 2023, fourteen hospital trusts trialled
+ * other standards and sent no four-hour figures; NHS England leaves them out
+ * of its percentage, and counting their patients as all seen in time would
+ * flatter it by up to four points.
+ */
 export function toEmergencyMonth(csv: string): EmergencyMonth | null {
   const [header = "", ...lines] = csv.trim().split(/\r?\n/);
-  const columns = header.split(",").map((column) => column.trim());
+  const columns = cellsOf(header).map((column) => column.toLowerCase());
+  const rows = lines.map(cellsOf);
   // "MSitAE-NOVEMBER-2026"
-  const named = /-([A-Za-z]+)-(\d{4})\s*$/.exec(lines[0]?.split(",")[0] ?? "");
+  const named = /-([A-Za-z]+)-(\d{4})$/.exec(rows[0]?.[0] ?? "");
   const month = named ? MONTHS.indexOf(named[1]!.toLowerCase()) : -1;
-  // The line is written "TOTAL,TOTAL", "Total ,Total " or with the period first, depending on the month.
-  const total = lines.map((line) => line.split(",")).find((cells) => cells[1]?.trim().toLowerCase() === "total");
+  // The total is written "TOTAL,TOTAL", "Total ,Total ", with the period first, or with only the name saying "Total".
+  const isTotal = (cells: string[]) => cells.slice(0, 4).some((cell) => cell.toLowerCase() === "total");
+  const total = rows.find(isTotal);
   if (!named || month < 0 || !total) return null;
 
-  const sum = (start: string) =>
-    columns.reduce((all, column, index) => (column.startsWith(start) ? all + Number(total[index]) : all), 0);
+  // Older files head the same columns "Number of A&E attendances…" and "Number of attendances over 4hrs…".
   // Walk-in and booked attendances are both counted, as in NHS England's own total.
-  const [attendances, overFourHours] = [sum("A&E attendances"), sum("Attendances over 4hrs")];
-  const twelveHourWaits = Number(total[columns.findIndex((column) => column.includes("12+ hrs from DTA"))]);
-  if (!(attendances > 0) || !Number.isFinite(overFourHours) || !Number.isFinite(twelveHourWaits)) return null;
+  const columnsWith = (words: string) => columns.flatMap((column, index) => (column.includes(words) ? [index] : []));
+  const [attended, waited] = [columnsWith("a&e attendances"), columnsWith("attendances over 4hrs")];
+  const add = (cells: string[], indexes: number[]) => indexes.reduce((all, index) => all + (Number(cells[index]) || 0), 0);
+
+  let [attendances, overFourHours] = [0, 0];
+  for (const cells of rows) {
+    if (isTotal(cells) || cells.length < columns.length) continue;
+    const over = add(cells, waited);
+    if (over === 0 && Number(cells[attended[0]!]) > MAIN_DEPARTMENT_ATTENDANCES) continue;
+    attendances += add(cells, attended);
+    overFourHours += over;
+  }
+  const twelveHourWaits = Number(total[columns.findIndex((column) => column.includes("12+ hrs from dta"))]);
+  if (attended.length === 0 || waited.length === 0 || !(attendances > 0) || !Number.isFinite(twelveHourWaits)) return null;
   return {
     period: monthStart(Number(named[2]), month + 1),
     withinFourHours: Math.round((1 - overFourHours / attendances) * 1000) / 10,

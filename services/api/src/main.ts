@@ -1,4 +1,4 @@
-import { ECONOMY_INDICATORS } from "@britain-power/events";
+import { ECONOMY_INDICATORS, HEALTH_INDICATORS } from "@britain-power/events";
 import {
   frequencySchema,
   gasHistorySchema,
@@ -17,6 +17,7 @@ import {
   parliamentLatestSchema,
   economyHistorySchema,
   economyLatestSchema,
+  healthHistorySchema,
   healthLatestSchema,
 } from "@britain-power/api-contract";
 import { runService, SpanKind, traceFrom, withSpan } from "@britain-power/service-kit";
@@ -25,7 +26,7 @@ import { Hono } from "hono";
 import postgres from "postgres";
 import { z } from "zod";
 import { economyHistory, economyLatest } from "./economy.ts";
-import { healthLatest } from "./health.ts";
+import { healthHistory, healthLatest } from "./health.ts";
 import { parliamentLatest } from "./parliament.ts";
 import { watchServices } from "./status.ts";
 import {
@@ -54,6 +55,7 @@ const config = z
 const sql = postgres(config.DATABASE_URL);
 const hoursSchema = z.coerce.number().int().positive().catch(24);
 const economyHistoryQuery = z.object({ indicator: z.enum(ECONOMY_INDICATORS), from: z.iso.date().optional() });
+const healthHistoryQuery = z.object({ indicator: z.enum(HEALTH_INDICATORS), from: z.iso.date().optional() });
 
 await runService("api", async (ctx) => {
   const app = new Hono();
@@ -111,6 +113,14 @@ await runService("api", async (ctx) => {
   });
 
   app.get("/v1/health/latest", async (c) => c.json(healthLatestSchema.parse(await healthLatest(sql))));
+
+  app.get("/v1/health/history", async (c) => {
+    const asked = healthHistoryQuery.safeParse({ indicator: c.req.query("indicator"), from: c.req.query("from") });
+    if (!asked.success) return c.json({ error: "Give an indicator, and optionally a from date such as 2010-01-01" }, 400);
+    const history = await healthHistory(sql, asked.data.indicator, asked.data.from ?? null);
+    if (!history) return c.json({ error: "No figures recorded for that measure yet" }, 404);
+    return c.json(healthHistorySchema.parse(history));
+  });
 
   app.get("/v1/parliament/latest", async (c) => c.json(parliamentLatestSchema.parse(await parliamentLatest(sql))));
 

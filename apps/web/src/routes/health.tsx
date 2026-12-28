@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { changeLine, formatStandard, formatValue, indicatorsById, meetsStandard, PAGE_ORDER, periodLabel, WORDING, formatTick, type Indicator } from "../health";
 import { MeasureCard } from "../MeasureCard";
 import { AutoRefresh, Page, SystemStatus, Tile } from "../page";
@@ -63,6 +63,10 @@ function Health() {
             {treatedWithin18Weeks && <HeadlineTile indicator={treatedWithin18Weeks} label="Waiting under 18 weeks" />}
             {fluAdmissions && <HeadlineTile indicator={fluAdmissions} label="Flu admissions per 100,000" />}
           </dl>
+
+          <p className="compare-link">
+            <Link to="/health/compare">See these side by side, with what was happening at the time →</Link>
+          </p>
 
           <div className="measure-grid">
             {shown.map((indicator) => (
@@ -158,6 +162,11 @@ function Measure({ indicator }: { indicator: Indicator }) {
       formatTick={(value) => formatTick(id, value)}
       formatPeriod={(period) => periodLabel(frequency, period)}
       fromZero={wording.fromZero}
+      footer={
+        <Link className="history-link" to="/health/$indicator" params={{ indicator: id }}>
+          See the full history →
+        </Link>
+      }
     >
       {wording.about} Source: {wording.source}.
     </MeasureCard>

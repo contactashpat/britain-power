@@ -456,3 +456,16 @@ export const healthLatestSchema = z.object({
   ),
 });
 export type HealthLatest = z.infer<typeof healthLatestSchema>;
+
+/** One measure of health over a stretch of time, for a chart. */
+export const healthHistorySchema = z.object({
+  id: z.enum(HEALTH_INDICATORS),
+  frequency: z.enum(HEALTH_FREQUENCIES),
+  /** The oldest figure held, whatever stretch was asked for. */
+  earliest: calendarDay,
+  /** True when a daily measure is given as the last figure of each month, to keep a long stretch light. */
+  monthEnds: z.boolean(),
+  /** Oldest first. */
+  points: z.array(healthPoint),
+});
+export type HealthHistory = z.infer<typeof healthHistorySchema>;

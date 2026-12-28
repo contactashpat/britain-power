@@ -122,6 +122,12 @@ importers:
 
   packages/gas-network: {}
 
+  packages/ons:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/service-kit:
     dependencies:
       '@britain-power/events':
@@ -196,6 +202,9 @@ importers:
       '@britain-power/events':
         specifier: workspace:*
         version: link:../../packages/events
+      '@britain-power/ons':
+        specifier: workspace:*
+        version: link:../../packages/ons
       '@britain-power/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
@@ -211,6 +220,21 @@ importers:
       '@britain-power/events':
         specifier: workspace:*
         version: link:../../packages/events
+      '@britain-power/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  services/ingest-finances:
+    dependencies:
+      '@britain-power/events':
+        specifier: workspace:*
+        version: link:../../packages/events
+      '@britain-power/ons':
+        specifier: workspace:*
+        version: link:../../packages/ons
       '@britain-power/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit

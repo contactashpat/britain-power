@@ -50,7 +50,7 @@ export interface ComparePanel<Id extends string> {
 
 export interface MeasureKit<Id extends string> {
   /** Where the family's pages live. */
-  basePath: "/economy" | "/health";
+  basePath: "/economy" | "/health" | "/finances";
   /** The family in a word, for "All economy measures". */
   name: string;
   compareTitle: string;

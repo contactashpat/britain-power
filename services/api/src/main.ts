@@ -1,4 +1,4 @@
-import { ECONOMY_INDICATORS, HEALTH_INDICATORS } from "@britain-power/events";
+import { ECONOMY_INDICATORS, FINANCES_INDICATORS, HEALTH_INDICATORS } from "@britain-power/events";
 import {
   frequencySchema,
   gasHistorySchema,
@@ -17,6 +17,8 @@ import {
   parliamentLatestSchema,
   economyHistorySchema,
   economyLatestSchema,
+  financesHistorySchema,
+  financesLatestSchema,
   healthHistorySchema,
   healthLatestSchema,
 } from "@britain-power/api-contract";
@@ -26,6 +28,7 @@ import { Hono } from "hono";
 import postgres from "postgres";
 import { z } from "zod";
 import { economyHistory, economyLatest } from "./economy.ts";
+import { financesHistory, financesLatest } from "./finances.ts";
 import { healthHistory, healthLatest } from "./health.ts";
 import { parliamentLatest } from "./parliament.ts";
 import { watchServices } from "./status.ts";
@@ -55,6 +58,7 @@ const config = z
 const sql = postgres(config.DATABASE_URL);
 const hoursSchema = z.coerce.number().int().positive().catch(24);
 const economyHistoryQuery = z.object({ indicator: z.enum(ECONOMY_INDICATORS), from: z.iso.date().optional() });
+const financesHistoryQuery = z.object({ indicator: z.enum(FINANCES_INDICATORS), from: z.iso.date().optional() });
 const healthHistoryQuery = z.object({ indicator: z.enum(HEALTH_INDICATORS), from: z.iso.date().optional() });
 
 await runService("api", async (ctx) => {
@@ -110,6 +114,16 @@ await runService("api", async (ctx) => {
     const history = await economyHistory(sql, asked.data.indicator, asked.data.from ?? null);
     if (!history) return c.json({ error: "No figures recorded for that measure yet" }, 404);
     return c.json(economyHistorySchema.parse(history));
+  });
+
+  app.get("/v1/finances/latest", async (c) => c.json(financesLatestSchema.parse(await financesLatest(sql))));
+
+  app.get("/v1/finances/history", async (c) => {
+    const asked = financesHistoryQuery.safeParse({ indicator: c.req.query("indicator"), from: c.req.query("from") });
+    if (!asked.success) return c.json({ error: "Give an indicator, and optionally a from date such as 2010-01-01" }, 400);
+    const history = await financesHistory(sql, asked.data.indicator, asked.data.from ?? null);
+    if (!history) return c.json({ error: "No figures recorded for that measure yet" }, 404);
+    return c.json(financesHistorySchema.parse(history));
   });
 
   app.get("/v1/health/latest", async (c) => c.json(healthLatestSchema.parse(await healthLatest(sql))));

@@ -1,0 +1,128 @@
+{
+ "description": {
+  "releaseDate": "2026-12-22T00:00:00.000Z",
+  "nextRelease": "22 January 2027"
+ },
+ "months": [
+  {
+   "date": "2024 JUN",
+   "value": "94.0"
+  },
+  {
+   "date": "2024 JUL",
+   "value": "93.6"
+  },
+  {
+   "date": "2024 AUG",
+   "value": "93.9"
+  },
+  {
+   "date": "2024 SEP",
+   "value": "93.3"
+  },
+  {
+   "date": "2024 OCT",
+   "value": "93.7"
+  },
+  {
+   "date": "2024 NOV",
+   "value": "94.5"
+  },
+  {
+   "date": "2024 DEC",
+   "value": "94.1"
+  },
+  {
+   "date": "2025 JAN",
+   "value": "92.4"
+  },
+  {
+   "date": "2025 FEB",
+   "value": "92.8"
+  },
+  {
+   "date": "2025 MAR",
+   "value": "92.9"
+  },
+  {
+   "date": "2025 APR",
+   "value": "93.3"
+  },
+  {
+   "date": "2025 MAY",
+   "value": "94.5"
+  },
+  {
+   "date": "2025 JUN",
+   "value": "94.2"
+  },
+  {
+   "date": "2025 JUL",
+   "value": "94.6"
+  },
+  {
+   "date": "2025 AUG",
+   "value": "94.8"
+  },
+  {
+   "date": "2025 SEP",
+   "value": "94.7"
+  },
+  {
+   "date": "2025 OCT",
+   "value": "93.8"
+  },
+  {
+   "date": "2025 NOV",
+   "value": "94.5"
+  },
+  {
+   "date": "2025 DEC",
+   "value": "94.1"
+  },
+  {
+   "date": "2026 JAN",
+   "value": "92.1"
+  },
+  {
+   "date": "2026 FEB",
+   "value": "92.3"
+  },
+  {
+   "date": "2026 MAR",
+   "value": "92.9"
+  },
+  {
+   "date": "2026 APR",
+   "value": "93.4"
+  },
+  {
+   "date": "2026 MAY",
+   "value": "94.2"
+  },
+  {
+   "date": "2026 JUN",
+   "value": "94.5"
+  },
+  {
+   "date": "2026 JUL",
+   "value": "93.9"
+  },
+  {
+   "date": "2026 AUG",
+   "value": "93.8"
+  },
+  {
+   "date": "2026 SEP",
+   "value": "94.4"
+  },
+  {
+   "date": "2026 OCT",
+   "value": "95.4"
+  },
+  {
+   "date": "2026 NOV",
+   "value": "95.8"
+  }
+ ]
+}

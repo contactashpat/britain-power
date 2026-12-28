@@ -1,5 +1,5 @@
 import type { DataOf, EconomyFrequency, EconomyIndicator, economyIndicatorUpdated } from "@britain-power/events";
-import { z } from "zod";
+import { fetchOns, onsPoints, onsReleases, type OnsAnswer } from "@britain-power/ons";
 
 /**
  * The two publishers of Britain's headline economic figures: the Office for
@@ -7,7 +7,6 @@ import { z } from "zod";
  * Neither needs a key. This file is the only place that knows their
  * addresses, series codes and formats.
  */
-const ONS = process.env.ONS_URL ?? "https://api.beta.ons.gov.uk";
 const BANK = process.env.BANK_OF_ENGLAND_URL ?? "https://www.bankofengland.co.uk";
 const REQUEST_TIMEOUT_MS = 45_000;
 // The Bank's site turns away callers that don't say what they are.
@@ -48,50 +47,13 @@ export const ONS_SERIES: OnsSeries[] = [
   { indicator: "gdpGrowth", frequency: "quarterly", path: "/economy/grossdomesticproductgdp/timeseries/ihyq/qna" },
 ];
 
-const onsPoint = z.object({ date: z.string(), value: z.string() });
-const onsSchema = z.object({
-  description: z.object({ releaseDate: z.string().optional(), nextRelease: z.string().optional() }),
-  months: z.array(onsPoint).default([]),
-  quarters: z.array(onsPoint).default([]),
-});
-export type OnsAnswer = z.infer<typeof onsSchema>;
-
-export const fetchOns = async (series: OnsSeries, signal?: AbortSignal) =>
-  onsSchema.parse(await (await get(`${ONS}/v1/data?uri=${series.path}`, signal)).json());
-
-/** "2026 NOV" or "2026 Q3" as the first day of that month or quarter. Null for anything else. */
-function onsPeriod(date: string): string | null {
-  const [year, part = ""] = date.trim().split(/\s+/);
-  if (!/^\d{4}$/.test(year ?? "")) return null;
-  const month = part.startsWith("Q") ? (Number(part.slice(1)) - 1) * 3 : MONTHS.indexOf(part.toUpperCase());
-  return Number.isInteger(month) && month >= 0 && month < 12 ? `${year}-${pad(month + 1)}-01` : null;
-}
-
-/** "20 January 2027" as "2027-01-20". Null when the ONS writes something else, such as "To be announced". */
-function onsDay(text: string | undefined): string | null {
-  const match = /^(\d{1,2}) ([A-Za-z]+) (\d{4})$/.exec(text?.trim() ?? "");
-  if (!match) return null;
-  const month = MONTHS.indexOf(match[2]!.slice(0, 3).toUpperCase());
-  return month < 0 ? null : `${match[3]}-${pad(month + 1)}-${pad(Number(match[1]))}`;
-}
+export const fetchOnsSeries = (series: OnsSeries, signal?: AbortSignal) => fetchOns(series.path, signal);
 
 /** The series from `since` onwards, oldest first. Null when it holds no figures. */
 export function toOnsUpdate(series: OnsSeries, answer: OnsAnswer, since: string): Update | null {
-  const points = (series.frequency === "monthly" ? answer.months : answer.quarters)
-    .flatMap((each): Point[] => {
-      const period = onsPeriod(each.date);
-      const value = Number(each.value);
-      return period && period >= since && each.value.trim() !== "" && Number.isFinite(value) ? [{ period, value }] : [];
-    })
-    .sort((a, b) => a.period.localeCompare(b.period));
+  const points = onsPoints(answer, series.frequency, since);
   if (points.length === 0) return null;
-  return {
-    indicator: series.indicator,
-    frequency: series.frequency,
-    releasedOn: /^\d{4}-\d{2}-\d{2}/.test(answer.description.releaseDate ?? "") ? answer.description.releaseDate!.slice(0, 10) : null,
-    nextReleaseOn: onsDay(answer.description.nextRelease),
-    points,
-  };
+  return { indicator: series.indicator, frequency: series.frequency, ...onsReleases(answer), points };
 }
 
 // ---- Bank of England ----

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@britain-power/events": "workspace:*",
+    "@britain-power/ons": "workspace:*",
     "@britain-power/service-kit": "workspace:*",
     "zod": "^4.6.7"
   }

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EconomyRouteImport } from './routes/economy'
 import { Route as EuropeRouteImport } from './routes/europe'
+import { Route as FinancesRouteImport } from './routes/finances'
 import { Route as GasRouteImport } from './routes/gas'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as ParliamentRouteImport } from './routes/parliament'
@@ -19,6 +20,8 @@ import { Route as PowerRouteImport } from './routes/power'
 import { Route as WaterRouteImport } from './routes/water'
 import { Route as EconomyIndicatorRouteImport } from './routes/economy_.$indicator'
 import { Route as EconomyCompareRouteImport } from './routes/economy_.compare'
+import { Route as FinancesIndicatorRouteImport } from './routes/finances_.$indicator'
+import { Route as FinancesCompareRouteImport } from './routes/finances_.compare'
 import { Route as HealthIndicatorRouteImport } from './routes/health_.$indicator'
 import { Route as HealthCompareRouteImport } from './routes/health_.compare'
 
@@ -35,6 +38,11 @@ const EconomyRoute = EconomyRouteImport.update({
 const EuropeRoute = EuropeRouteImport.update({
   id: '/europe',
   path: '/europe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinancesRoute = FinancesRouteImport.update({
+  id: '/finances',
+  path: '/finances',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GasRoute = GasRouteImport.update({
@@ -72,6 +80,16 @@ const EconomyCompareRoute = EconomyCompareRouteImport.update({
   path: '/economy/compare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FinancesIndicatorRoute = FinancesIndicatorRouteImport.update({
+  id: '/finances_/$indicator',
+  path: '/finances/$indicator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinancesCompareRoute = FinancesCompareRouteImport.update({
+  id: '/finances_/compare',
+  path: '/finances/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HealthIndicatorRoute = HealthIndicatorRouteImport.update({
   id: '/health_/$indicator',
   path: '/health/$indicator',
@@ -87,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/economy': typeof EconomyRoute
   '/europe': typeof EuropeRoute
+  '/finances': typeof FinancesRoute
   '/gas': typeof GasRoute
   '/health': typeof HealthRoute
   '/parliament': typeof ParliamentRoute
@@ -94,6 +113,8 @@ export interface FileRoutesByFullPath {
   '/water': typeof WaterRoute
   '/economy/$indicator': typeof EconomyIndicatorRoute
   '/economy/compare': typeof EconomyCompareRoute
+  '/finances/$indicator': typeof FinancesIndicatorRoute
+  '/finances/compare': typeof FinancesCompareRoute
   '/health/$indicator': typeof HealthIndicatorRoute
   '/health/compare': typeof HealthCompareRoute
 }
@@ -101,6 +122,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/economy': typeof EconomyRoute
   '/europe': typeof EuropeRoute
+  '/finances': typeof FinancesRoute
   '/gas': typeof GasRoute
   '/health': typeof HealthRoute
   '/parliament': typeof ParliamentRoute
@@ -108,6 +130,8 @@ export interface FileRoutesByTo {
   '/water': typeof WaterRoute
   '/economy/$indicator': typeof EconomyIndicatorRoute
   '/economy/compare': typeof EconomyCompareRoute
+  '/finances/$indicator': typeof FinancesIndicatorRoute
+  '/finances/compare': typeof FinancesCompareRoute
   '/health/$indicator': typeof HealthIndicatorRoute
   '/health/compare': typeof HealthCompareRoute
 }
@@ -116,6 +140,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/economy': typeof EconomyRoute
   '/europe': typeof EuropeRoute
+  '/finances': typeof FinancesRoute
   '/gas': typeof GasRoute
   '/health': typeof HealthRoute
   '/parliament': typeof ParliamentRoute
@@ -123,6 +148,8 @@ export interface FileRoutesById {
   '/water': typeof WaterRoute
   '/economy_/$indicator': typeof EconomyIndicatorRoute
   '/economy_/compare': typeof EconomyCompareRoute
+  '/finances_/$indicator': typeof FinancesIndicatorRoute
+  '/finances_/compare': typeof FinancesCompareRoute
   '/health_/$indicator': typeof HealthIndicatorRoute
   '/health_/compare': typeof HealthCompareRoute
 }
@@ -132,6 +159,7 @@ export interface FileRouteTypes {
     | '/'
     | '/economy'
     | '/europe'
+    | '/finances'
     | '/gas'
     | '/health'
     | '/parliament'
@@ -139,6 +167,8 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy/$indicator'
     | '/economy/compare'
+    | '/finances/$indicator'
+    | '/finances/compare'
     | '/health/$indicator'
     | '/health/compare'
   fileRoutesByTo: FileRoutesByTo
@@ -146,6 +176,7 @@ export interface FileRouteTypes {
     | '/'
     | '/economy'
     | '/europe'
+    | '/finances'
     | '/gas'
     | '/health'
     | '/parliament'
@@ -153,6 +184,8 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy/$indicator'
     | '/economy/compare'
+    | '/finances/$indicator'
+    | '/finances/compare'
     | '/health/$indicator'
     | '/health/compare'
   id:
@@ -160,6 +193,7 @@ export interface FileRouteTypes {
     | '/'
     | '/economy'
     | '/europe'
+    | '/finances'
     | '/gas'
     | '/health'
     | '/parliament'
@@ -167,6 +201,8 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy_/$indicator'
     | '/economy_/compare'
+    | '/finances_/$indicator'
+    | '/finances_/compare'
     | '/health_/$indicator'
     | '/health_/compare'
   fileRoutesById: FileRoutesById
@@ -175,6 +211,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EconomyRoute: typeof EconomyRoute
   EuropeRoute: typeof EuropeRoute
+  FinancesRoute: typeof FinancesRoute
   GasRoute: typeof GasRoute
   HealthRoute: typeof HealthRoute
   ParliamentRoute: typeof ParliamentRoute
@@ -182,6 +219,8 @@ export interface RootRouteChildren {
   WaterRoute: typeof WaterRoute
   EconomyIndicatorRoute: typeof EconomyIndicatorRoute
   EconomyCompareRoute: typeof EconomyCompareRoute
+  FinancesIndicatorRoute: typeof FinancesIndicatorRoute
+  FinancesCompareRoute: typeof FinancesCompareRoute
   HealthIndicatorRoute: typeof HealthIndicatorRoute
   HealthCompareRoute: typeof HealthCompareRoute
 }
@@ -207,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/europe'
       fullPath: '/europe'
       preLoaderRoute: typeof EuropeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/finances': {
+      id: '/finances'
+      path: '/finances'
+      fullPath: '/finances'
+      preLoaderRoute: typeof FinancesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gas': {
@@ -258,6 +304,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EconomyCompareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/finances_/$indicator': {
+      id: '/finances_/$indicator'
+      path: '/finances/$indicator'
+      fullPath: '/finances/$indicator'
+      preLoaderRoute: typeof FinancesIndicatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/finances_/compare': {
+      id: '/finances_/compare'
+      path: '/finances/compare'
+      fullPath: '/finances/compare'
+      preLoaderRoute: typeof FinancesCompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/health_/$indicator': {
       id: '/health_/$indicator'
       path: '/health/$indicator'
@@ -279,6 +339,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EconomyRoute: EconomyRoute,
   EuropeRoute: EuropeRoute,
+  FinancesRoute: FinancesRoute,
   GasRoute: GasRoute,
   HealthRoute: HealthRoute,
   ParliamentRoute: ParliamentRoute,
@@ -286,6 +347,8 @@ const rootRouteChildren: RootRouteChildren = {
   WaterRoute: WaterRoute,
   EconomyIndicatorRoute: EconomyIndicatorRoute,
   EconomyCompareRoute: EconomyCompareRoute,
+  FinancesIndicatorRoute: FinancesIndicatorRoute,
+  FinancesCompareRoute: FinancesCompareRoute,
   HealthIndicatorRoute: HealthIndicatorRoute,
   HealthCompareRoute: HealthCompareRoute,
 }

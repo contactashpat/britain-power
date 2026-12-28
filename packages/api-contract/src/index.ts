@@ -1,4 +1,4 @@
-import { CARBON_RATINGS, ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, EUROPE_SOURCES, HEALTH_FREQUENCIES, HEALTH_INDICATORS, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
+import { CARBON_RATINGS, ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, EUROPE_SOURCES, FINANCES_INDICATORS, HEALTH_FREQUENCIES, HEALTH_INDICATORS, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -469,3 +469,43 @@ export const healthHistorySchema = z.object({
   points: z.array(healthPoint),
 });
 export type HealthHistory = z.infer<typeof healthHistorySchema>;
+
+const financesPoint = z.object({
+  /** The first day of the month. */
+  period: calendarDay,
+  /** Billions of pounds, except debt against the economy, which is a percentage. */
+  value: z.number(),
+});
+
+/** The public finances: each measure's newest figure, what it was before, and its recent history. */
+export const financesLatestSchema = z.object({
+  /** Only the measures that have figures. */
+  indicators: z.array(
+    z.object({
+      id: z.enum(FINANCES_INDICATORS),
+      frequency: z.literal("monthly"),
+      releasedOn: calendarDay.nullable(),
+      nextReleaseOn: calendarDay.nullable(),
+      latest: financesPoint,
+      /** The figure before the newest. */
+      previous: financesPoint.nullable(),
+      /** The figure a year before the newest. */
+      yearAgo: financesPoint.nullable(),
+      /** Oldest first, ending with `latest`. */
+      history: z.array(financesPoint),
+    }),
+  ),
+});
+export type FinancesLatest = z.infer<typeof financesLatestSchema>;
+
+/** One measure of the public finances over a stretch of time, for a chart. */
+export const financesHistorySchema = z.object({
+  id: z.enum(FINANCES_INDICATORS),
+  frequency: z.literal("monthly"),
+  /** The oldest figure held, whatever stretch was asked for. */
+  earliest: calendarDay,
+  monthEnds: z.boolean(),
+  /** Oldest first. */
+  points: z.array(financesPoint),
+});
+export type FinancesHistory = z.infer<typeof financesHistorySchema>;

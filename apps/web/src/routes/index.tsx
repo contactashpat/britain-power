@@ -5,6 +5,7 @@ import { getOverview } from "../server/api";
 import { formatMcm, GAS_SOURCE_PHRASES, gasByGroup } from "../gas";
 import { britainMix, combined, countryMixes } from "../europe";
 import { formatValue, indicatorsById, periodLabel } from "../economy";
+import { formatValue as formatMoney, indicatorsById as financesById, periodLabel as moneyPeriod } from "../finances";
 import { formatStandard, formatValue as formatHealth, indicatorsById as healthById, periodLabel as healthPeriod } from "../health";
 import { balance } from "../parliament";
 import { supplyMix } from "../sources";
@@ -38,6 +39,7 @@ function Home() {
   const lastVote = overview.parliament?.divisions[0];
   const economy = overview.economy && indicatorsById(overview.economy);
   const health = overview.health && healthById(overview.health);
+  const finances = overview.finances && financesById(overview.finances);
   const biggestGas = gasFlows && gasByGroup(gasFlows)[0];
   const biggest = generation && supplyMix(generation)[0];
 
@@ -84,6 +86,18 @@ function Home() {
             `prices in ${periodLabel("inflation", economy.inflation.latest.period)} against a year earlier`,
             ...(economy.bankRate ? [`Bank Rate is ${formatValue("bankRate", economy.bankRate.latest.value)}`] : []),
             ...(economy.unemployment ? [`unemployment ${formatValue("unemployment", economy.unemployment.latest.value)}`] : []),
+          ].join("; "),
+          at: null,
+        }
+      : null,
+    "/finances": finances?.borrowing
+      ? {
+          figure: formatMoney("borrowing", finances.borrowing.latest.value).replace(/ (billion|trillion)$/, ""),
+          unit: "billion borrowed",
+          line: [
+            `by the state in ${moneyPeriod("borrowing", finances.borrowing.latest.period)}`,
+            ...(finances.debtShare ? [`its debt is ${formatMoney("debtShare", finances.debtShare.latest.value)} of a year's economic output`] : []),
+            ...(finances.debtInterest ? [`interest on it cost ${formatMoney("debtInterest", finances.debtInterest.latest.value)}`] : []),
           ].join("; "),
           at: null,
         }

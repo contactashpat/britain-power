@@ -1,7 +1,8 @@
 import { economyIndicatorUpdated } from "@britain-power/events";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { inChunks, ONS_SERIES, toBankUpdates, toOnsUpdate, type OnsAnswer } from "./sources.ts";
+import type { OnsAnswer } from "@britain-power/ons";
+import { inChunks, ONS_SERIES, toBankUpdates, toOnsUpdate } from "./sources.ts";
 
 // Real answers, saved on 25 December 2026 and cut down to their last few years.
 const read = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");

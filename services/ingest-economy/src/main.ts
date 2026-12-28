@@ -2,7 +2,7 @@ import { economyIndicatorUpdated, type DataOf } from "@britain-power/events";
 import { pollEvery, runService } from "@britain-power/service-kit";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
-import { fetchBank, fetchOns, inChunks, ONS_SERIES, toBankUpdates, toOnsUpdate } from "./sources.ts";
+import { fetchBank, fetchOnsSeries, inChunks, ONS_SERIES, toBankUpdates, toOnsUpdate } from "./sources.ts";
 
 const hours = (n: number) => n * 3_600_000;
 
@@ -60,7 +60,7 @@ await runService("ingest-economy", async (ctx) => {
       for (const series of ONS_SERIES) {
         if (ctx.signal.aborted) return;
         try {
-          const update = toOnsUpdate(series, await fetchOns(series, ctx.signal), since(config.SLOW_YEARS));
+          const update = toOnsUpdate(series, await fetchOnsSeries(series, ctx.signal), since(config.SLOW_YEARS));
           if (!update) throw new Error("no figures in the answer");
           await publish(update);
           ctx.log("published ONS figures", { indicator: update.indicator, newest: update.points.at(-1)!.period, released: update.releasedOn });

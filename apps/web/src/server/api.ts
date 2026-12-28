@@ -10,6 +10,9 @@ import {
   economyHistorySchema,
   economyLatestSchema,
   type EconomyLatest,
+  financesHistorySchema,
+  financesLatestSchema,
+  type FinancesLatest,
   healthHistorySchema,
   healthLatestSchema,
   type HealthLatest,
@@ -112,12 +115,13 @@ export interface Overview {
   /** Without the history: the front page draws no charts. */
   economy: EconomyLatest | null;
   health: HealthLatest | null;
+  finances: FinancesLatest | null;
   status: Status | null;
 }
 
 /** The headline figure for each system, for the front page. A system that can't be read is left out, never an error. */
 export const getOverview = createServerFn({ method: "GET" }).handler(async (): Promise<Overview> => {
-  const [generation, gas, water, europe, parliament, economy, health, status] = await Promise.all([
+  const [generation, gas, water, europe, parliament, economy, health, finances, status] = await Promise.all([
     get("/v1/generation/latest", latestGenerationSchema.nullable()).catch(() => null),
     get("/v1/gas/latest", gasLatestSchema).catch(() => null),
     get("/v1/water/latest", waterLatestSchema).catch(() => null),
@@ -125,12 +129,14 @@ export const getOverview = createServerFn({ method: "GET" }).handler(async (): P
     get("/v1/parliament/latest", parliamentLatestSchema).catch(() => null),
     get("/v1/economy/latest", economyLatestSchema).catch(() => null),
     get("/v1/health/latest", healthLatestSchema).catch(() => null),
+    get("/v1/finances/latest", financesLatestSchema).catch(() => null),
     get("/v1/status", statusSchema).catch(() => null),
   ]);
   return { generation, gas, water: water && { ...water, rivers: { ...water.rivers, notable: [], normal: [] } }, europe,
     parliament,
     economy: economy && { indicators: economy.indicators.map((indicator) => ({ ...indicator, history: [] })) },
     health: health && { indicators: health.indicators.map((indicator) => ({ ...indicator, history: [] })) },
+    finances: finances && { indicators: finances.indicators.map((indicator) => ({ ...indicator, history: [] })) },
     status,
   };
 });
@@ -247,7 +253,7 @@ export interface ComparePage<History> {
 
 /** One measure over a chosen stretch. Null when the family has no such measure or it has no figures. */
 async function measurePage<Latest extends { id: string; latest: { period: string } }, History>(
-  family: "economy" | "health",
+  family: "economy" | "health" | "finances",
   latest: z.ZodType<{ indicators: Latest[] }>,
   history: z.ZodType<History>,
   asked: { indicator: string; range: string },
@@ -263,7 +269,7 @@ async function measurePage<Latest extends { id: string; latest: { period: string
 
 /** Several measures over the same stretch. Measures that can't be read are left out. */
 async function comparePage<History>(
-  family: "economy" | "health",
+  family: "economy" | "health" | "finances",
   history: z.ZodType<History>,
   asked: { measures: string[]; range: string },
 ): Promise<ComparePage<History>> {
@@ -295,6 +301,28 @@ export const getHealthMeasure = createServerFn({ method: "GET" })
 export const getHealthCompare = createServerFn({ method: "GET" })
   .validator((input: CompareAsk) => input)
   .handler(({ data }) => comparePage("health", healthHistorySchema, data));
+
+export const getFinancesMeasure = createServerFn({ method: "GET" })
+  .validator((input: MeasureAsk) => input)
+  .handler(({ data }) => measurePage("finances", financesLatestSchema, financesHistorySchema, data));
+
+export const getFinancesCompare = createServerFn({ method: "GET" })
+  .validator((input: CompareAsk) => input)
+  .handler(({ data }) => comparePage("finances", financesHistorySchema, data));
+
+export interface FinancesPage {
+  finances: FinancesLatest;
+  status: Status | null;
+}
+
+/** Everything the public finances page shows. Throws when it can't be read. */
+export const getFinances = createServerFn({ method: "GET" }).handler(async (): Promise<FinancesPage> => {
+  const [finances, status] = await Promise.all([
+    get("/v1/finances/latest", financesLatestSchema),
+    get("/v1/status", statusSchema).catch(() => null),
+  ]);
+  return { finances, status };
+});
 
 export interface HealthPage {
   health: HealthLatest;

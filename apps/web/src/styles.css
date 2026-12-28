@@ -1175,6 +1175,7 @@ main > .card {
 .site-bar nav a {
   padding: 3px 10px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .site-bar nav a[aria-current="page"] {

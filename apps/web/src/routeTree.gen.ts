@@ -20,6 +20,7 @@ import { Route as PowerRouteImport } from './routes/power'
 import { Route as WaterRouteImport } from './routes/water'
 import { Route as EconomyIndicatorRouteImport } from './routes/economy_.$indicator'
 import { Route as EconomyCompareRouteImport } from './routes/economy_.compare'
+import { Route as EconomyUsRouteImport } from './routes/economy_.us'
 import { Route as FinancesIndicatorRouteImport } from './routes/finances_.$indicator'
 import { Route as FinancesCompareRouteImport } from './routes/finances_.compare'
 import { Route as HealthIndicatorRouteImport } from './routes/health_.$indicator'
@@ -80,6 +81,11 @@ const EconomyCompareRoute = EconomyCompareRouteImport.update({
   path: '/economy/compare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EconomyUsRoute = EconomyUsRouteImport.update({
+  id: '/economy_/us',
+  path: '/economy/us',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FinancesIndicatorRoute = FinancesIndicatorRouteImport.update({
   id: '/finances_/$indicator',
   path: '/finances/$indicator',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/water': typeof WaterRoute
   '/economy/$indicator': typeof EconomyIndicatorRoute
   '/economy/compare': typeof EconomyCompareRoute
+  '/economy/us': typeof EconomyUsRoute
   '/finances/$indicator': typeof FinancesIndicatorRoute
   '/finances/compare': typeof FinancesCompareRoute
   '/health/$indicator': typeof HealthIndicatorRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/water': typeof WaterRoute
   '/economy/$indicator': typeof EconomyIndicatorRoute
   '/economy/compare': typeof EconomyCompareRoute
+  '/economy/us': typeof EconomyUsRoute
   '/finances/$indicator': typeof FinancesIndicatorRoute
   '/finances/compare': typeof FinancesCompareRoute
   '/health/$indicator': typeof HealthIndicatorRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/water': typeof WaterRoute
   '/economy_/$indicator': typeof EconomyIndicatorRoute
   '/economy_/compare': typeof EconomyCompareRoute
+  '/economy_/us': typeof EconomyUsRoute
   '/finances_/$indicator': typeof FinancesIndicatorRoute
   '/finances_/compare': typeof FinancesCompareRoute
   '/health_/$indicator': typeof HealthIndicatorRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy/$indicator'
     | '/economy/compare'
+    | '/economy/us'
     | '/finances/$indicator'
     | '/finances/compare'
     | '/health/$indicator'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy/$indicator'
     | '/economy/compare'
+    | '/economy/us'
     | '/finances/$indicator'
     | '/finances/compare'
     | '/health/$indicator'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy_/$indicator'
     | '/economy_/compare'
+    | '/economy_/us'
     | '/finances_/$indicator'
     | '/finances_/compare'
     | '/health_/$indicator'
@@ -219,6 +231,7 @@ export interface RootRouteChildren {
   WaterRoute: typeof WaterRoute
   EconomyIndicatorRoute: typeof EconomyIndicatorRoute
   EconomyCompareRoute: typeof EconomyCompareRoute
+  EconomyUsRoute: typeof EconomyUsRoute
   FinancesIndicatorRoute: typeof FinancesIndicatorRoute
   FinancesCompareRoute: typeof FinancesCompareRoute
   HealthIndicatorRoute: typeof HealthIndicatorRoute
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EconomyCompareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/economy_/us': {
+      id: '/economy_/us'
+      path: '/economy/us'
+      fullPath: '/economy/us'
+      preLoaderRoute: typeof EconomyUsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/finances_/$indicator': {
       id: '/finances_/$indicator'
       path: '/finances/$indicator'
@@ -347,6 +367,7 @@ const rootRouteChildren: RootRouteChildren = {
   WaterRoute: WaterRoute,
   EconomyIndicatorRoute: EconomyIndicatorRoute,
   EconomyCompareRoute: EconomyCompareRoute,
+  EconomyUsRoute: EconomyUsRoute,
   FinancesIndicatorRoute: FinancesIndicatorRoute,
   FinancesCompareRoute: FinancesCompareRoute,
   HealthIndicatorRoute: HealthIndicatorRoute,

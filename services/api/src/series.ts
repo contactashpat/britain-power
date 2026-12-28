@@ -4,6 +4,8 @@ import type { Sql } from "postgres";
 export interface SeriesTables {
   measures: string;
   points: string;
+  /** For tables that hold more than one country: the one to read. */
+  country?: string;
 }
 
 export interface SeriesHistory {
@@ -26,10 +28,14 @@ const MOST_DAILY_POINTS = 1500;
  */
 export async function seriesHistory(sql: Sql, tables: SeriesTables, id: string, from: string | null): Promise<SeriesHistory | null> {
   const since = from ?? "0001-01-01";
+  const { country } = tables;
+  // One country's rows only, in tables that have the column.
+  const ofCountry = (alias?: string) => (country === undefined ? sql`` : alias ? sql`and ${sql(alias)}.country = ${country}` : sql`and country = ${country}`);
+  const sameCountry = country === undefined ? sql`` : sql`and p.country = i.country`;
   const [about] = await sql<{ frequency: string; earliest: string | null; held: number }[]>`
     select i.frequency, min(p.period)::text as earliest, count(*) filter (where p.period >= ${since}::date)::int as held
-    from ${sql(tables.measures)} i left join ${sql(tables.points)} p using (indicator)
-    where i.indicator = ${id}
+    from ${sql(tables.measures)} i left join ${sql(tables.points)} p on p.indicator = i.indicator ${sameCountry}
+    where i.indicator = ${id} ${ofCountry("i")}
     group by i.frequency`;
   if (!about?.earliest) return null;
   const monthEnds = about.frequency === "daily" && about.held > MOST_DAILY_POINTS;
@@ -37,11 +43,11 @@ export async function seriesHistory(sql: Sql, tables: SeriesTables, id: string, 
   const points = monthEnds
     ? await sql<{ period: string; value: number }[]>`
         select distinct on (date_trunc('month', period)) period::text, value from ${sql(tables.points)}
-        where indicator = ${id} and period >= ${since}::date
+        where indicator = ${id} and period >= ${since}::date ${ofCountry()}
         order by date_trunc('month', period), period desc`
     : await sql<{ period: string; value: number }[]>`
         select period::text, value from ${sql(tables.points)}
-        where indicator = ${id} and period >= ${since}::date
+        where indicator = ${id} and period >= ${since}::date ${ofCountry()}
         order by period`;
   return { frequency: about.frequency, earliest: about.earliest, monthEnds, points: points.map(({ period, value }) => ({ period, value })) };
 }

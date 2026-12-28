@@ -1,0 +1,39 @@
+import type { EconomyLatest } from "@britain-power/api-contract";
+import type { Country, EconomyIndicator } from "@britain-power/events";
+import { describe, expect, it } from "vitest";
+import { aligned, countryPeriod, latestLine, SHARED_MEASURES } from "./economy-countries";
+
+const latest = (country: Country, id: EconomyIndicator, period: string, value: number): EconomyLatest => ({
+  country,
+  indicators: [{ id, frequency: "monthly", releasedOn: null, nextReleaseOn: null, latest: { period, value }, previous: null, yearAgo: null, history: [] }],
+});
+
+describe("two countries, side by side", () => {
+  it("names each measure once", () => {
+    expect(new Set(SHARED_MEASURES.map((measure) => measure.id)).size).toBe(SHARED_MEASURES.length);
+  });
+
+  it("says what stretch each country's figure covers", () => {
+    // Britain's unemployment figure is a three-month average; America's is one month.
+    expect(countryPeriod("GB", "unemployment", "2026-09-01")).toBe("Aug–Oct 2026");
+    expect(countryPeriod("US", "unemployment", "2026-11-01")).toBe("November 2026");
+    expect(countryPeriod("US", "inflation", "2026-11-01")).toBe("November 2026");
+  });
+
+  it("writes the newest figure, or nothing when there is none", () => {
+    expect(latestLine("US", "unemployment", latest("US", "unemployment", "2026-11-01", 4))).toBe("4.0% · November 2026");
+    expect(latestLine("US", "inflation", latest("US", "unemployment", "2026-11-01", 4))).toBeNull();
+    expect(latestLine("US", "inflation", null)).toBeNull();
+  });
+
+  it("puts every series on the same months", () => {
+    const { months, valuesOf } = aligned([
+      { country: "GB", id: "inflation", points: [{ period: "2026-09-01", value: 3.8 }, { period: "2026-11-01", value: 3.6 }] },
+      { country: "US", id: "inflation", points: [{ period: "2026-10-01", value: 3 }] },
+    ]);
+    expect(months).toEqual(["2026-09-01", "2026-10-01", "2026-11-01"]);
+    expect(valuesOf("GB", "inflation")).toEqual([3.8, null, 3.6]);
+    expect(valuesOf("US", "inflation")).toEqual([null, 3, null]);
+    expect(valuesOf("US", "bankRate")).toBeNull();
+  });
+});

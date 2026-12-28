@@ -2,7 +2,7 @@ import { z } from "zod";
 import { defineEvent } from "./envelope.ts";
 
 /** Every service that should be running. A status view reports any that are silent. */
-export const SERVICES = ["ingest-generation", "ingest-market", "ingest-outages", "ingest-gas", "ingest-water", "ingest-weather", "ingest-europe", "ingest-parliament", "ingest-economy", "ingest-health", "ingest-finances", "recorder", "api"] as const;
+export const SERVICES = ["ingest-generation", "ingest-market", "ingest-outages", "ingest-gas", "ingest-water", "ingest-weather", "ingest-europe", "ingest-parliament", "ingest-economy", "ingest-health", "ingest-finances", "ingest-economy-us", "recorder", "api"] as const;
 
 /** Published by every service on an interval, so others can see it is alive. */
 export const serviceHeartbeat = defineEvent(

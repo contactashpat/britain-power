@@ -71,6 +71,8 @@ function Economy() {
 
           <p className="compare-link">
             <Link to="/economy/compare">See these side by side, with what was happening at the time →</Link>
+            {" · "}
+            <Link to="/economy/us">Compare Britain with the United States →</Link>
           </p>
 
           <div className="measure-grid">

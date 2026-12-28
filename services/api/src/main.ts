@@ -1,4 +1,4 @@
-import { ECONOMY_INDICATORS, FINANCES_INDICATORS, HEALTH_INDICATORS } from "@britain-power/events";
+import { COUNTRIES, ECONOMY_INDICATORS, FINANCES_INDICATORS, HEALTH_INDICATORS } from "@britain-power/events";
 import {
   frequencySchema,
   gasHistorySchema,
@@ -57,7 +57,9 @@ const config = z
 
 const sql = postgres(config.DATABASE_URL);
 const hoursSchema = z.coerce.number().int().positive().catch(24);
-const economyHistoryQuery = z.object({ indicator: z.enum(ECONOMY_INDICATORS), from: z.iso.date().optional() });
+/** Britain unless another country is named. */
+const countryQuery = z.enum(COUNTRIES).default("GB");
+const economyHistoryQuery = z.object({ country: countryQuery, indicator: z.enum(ECONOMY_INDICATORS), from: z.iso.date().optional() });
 const financesHistoryQuery = z.object({ indicator: z.enum(FINANCES_INDICATORS), from: z.iso.date().optional() });
 const healthHistoryQuery = z.object({ indicator: z.enum(HEALTH_INDICATORS), from: z.iso.date().optional() });
 
@@ -107,11 +109,15 @@ await runService("api", async (ctx) => {
     return c.json(gasHistorySchema.parse(await gasHistory(sql, hours)));
   });
 
-  app.get("/v1/economy/latest", async (c) => c.json(economyLatestSchema.parse(await economyLatest(sql))));
+  app.get("/v1/economy/latest", async (c) => {
+    const country = countryQuery.safeParse(c.req.query("country"));
+    if (!country.success) return c.json({ error: `Give a country the site follows: ${COUNTRIES.join(", ")}` }, 400);
+    return c.json(economyLatestSchema.parse(await economyLatest(sql, country.data)));
+  });
   app.get("/v1/economy/history", async (c) => {
-    const asked = economyHistoryQuery.safeParse({ indicator: c.req.query("indicator"), from: c.req.query("from") });
+    const asked = economyHistoryQuery.safeParse({ country: c.req.query("country"), indicator: c.req.query("indicator"), from: c.req.query("from") });
     if (!asked.success) return c.json({ error: "Give an indicator, and optionally a from date such as 2010-01-01" }, 400);
-    const history = await economyHistory(sql, asked.data.indicator, asked.data.from ?? null);
+    const history = await economyHistory(sql, asked.data.country, asked.data.indicator, asked.data.from ?? null);
     if (!history) return c.json({ error: "No figures recorded for that measure yet" }, 404);
     return c.json(economyHistorySchema.parse(history));
   });

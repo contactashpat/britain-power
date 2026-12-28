@@ -1,5 +1,5 @@
 import type { EconomyHistory, EconomyLatest } from "@britain-power/api-contract";
-import { ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, type EconomyFrequency, type EconomyIndicator } from "@britain-power/events";
+import { ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, type Country, type EconomyFrequency, type EconomyIndicator } from "@britain-power/events";
 import type { Sql } from "postgres";
 import { z } from "zod";
 import { seriesHistory } from "./series.ts";
@@ -12,19 +12,20 @@ const LONGEST_YEARS = Math.max(...Object.values(HISTORY_YEARS));
 /** The day a year before `day`, both as "2026-12-23". */
 const yearBefore = (day: string) => `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
 
-/** Every measure that has figures, in the site's order. Days are read as text: a date has no time zone. */
-export async function economyLatest(sql: Sql): Promise<EconomyLatest> {
+/** Every measure one country has figures for, in the site's order. Days are read as text: a date has no time zone. */
+export async function economyLatest(sql: Sql, country: Country): Promise<EconomyLatest> {
   const [indicators, points] = await Promise.all([
     sql<{ indicator: string; frequency: string; released_on: string | null; next_release_on: string | null }[]>`
-      select indicator, frequency, released_on::text, next_release_on::text from economy_indicator`,
+      select indicator, frequency, released_on::text, next_release_on::text from economy_indicator where country = ${country}`,
     sql<{ indicator: string; period: string; value: number }[]>`
       select indicator, period::text, value from economy_point
-      where period > current_date - make_interval(years => ${LONGEST_YEARS})
+      where country = ${country} and period > current_date - make_interval(years => ${LONGEST_YEARS})
       order by indicator, period`,
   ]);
   const pointsOf = Map.groupBy(points, (point) => point.indicator);
 
   return {
+    country,
     indicators: ECONOMY_INDICATORS.flatMap((id) => {
       const about = indicators.find((each) => each.indicator === id);
       const all = (pointsOf.get(id) ?? []).map(({ period, value }) => ({ period, value }));
@@ -51,7 +52,7 @@ export async function economyLatest(sql: Sql): Promise<EconomyLatest> {
 }
 
 /** One measure from `from` onwards, or all of it when `from` is null. Null when the measure has no figures yet. */
-export async function economyHistory(sql: Sql, id: EconomyIndicator, from: string | null): Promise<EconomyHistory | null> {
-  const history = await seriesHistory(sql, { measures: "economy_indicator", points: "economy_point" }, id, from);
-  return history && { ...history, id, frequency: frequencySchema.parse(history.frequency) };
+export async function economyHistory(sql: Sql, country: Country, id: EconomyIndicator, from: string | null): Promise<EconomyHistory | null> {
+  const history = await seriesHistory(sql, { measures: "economy_indicator", points: "economy_point", country }, id, from);
+  return history && { ...history, country, id, frequency: frequencySchema.parse(history.frequency) };
 }

@@ -74,7 +74,7 @@ describe("toBankUpdates", () => {
 
 describe("inChunks", () => {
   const points = [1, 2, 3, 4, 5].map((day) => ({ period: `2026-01-0${day}`, value: day }));
-  const update = { indicator: "bankRate" as const, frequency: "daily" as const, releasedOn: null, nextReleaseOn: null, points };
+  const update = { country: "GB" as const, indicator: "bankRate" as const, frequency: "daily" as const, releasedOn: null, nextReleaseOn: null, points };
 
   it("splits a long series, oldest first, losing nothing", () => {
     const chunks = inChunks(update, 2);

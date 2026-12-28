@@ -9,6 +9,7 @@ import {
   parliamentLatestSchema,
   economyHistorySchema,
   economyLatestSchema,
+  type EconomyHistory,
   type EconomyLatest,
   financesHistorySchema,
   financesLatestSchema,
@@ -39,6 +40,7 @@ import {
   type StationOutput,
   type Status,
 } from "@britain-power/api-contract";
+import { COUNTRIES, type Country } from "@britain-power/events";
 import { createServerFn } from "@tanstack/react-start";
 import type { z } from "zod";
 
@@ -134,7 +136,7 @@ export const getOverview = createServerFn({ method: "GET" }).handler(async (): P
   ]);
   return { generation, gas, water: water && { ...water, rivers: { ...water.rivers, notable: [], normal: [] } }, europe,
     parliament,
-    economy: economy && { indicators: economy.indicators.map((indicator) => ({ ...indicator, history: [] })) },
+    economy: economy && { ...economy, indicators: economy.indicators.map((indicator) => ({ ...indicator, history: [] })) },
     health: health && { indicators: health.indicators.map((indicator) => ({ ...indicator, history: [] })) },
     finances: finances && { indicators: finances.indicators.map((indicator) => ({ ...indicator, history: [] })) },
     status,
@@ -301,6 +303,37 @@ export const getHealthMeasure = createServerFn({ method: "GET" })
 export const getHealthCompare = createServerFn({ method: "GET" })
   .validator((input: CompareAsk) => input)
   .handler(({ data }) => comparePage("health", healthHistorySchema, data));
+
+/** What the page setting two countries' economies side by side is given. A measure or country that can't be read is left out. */
+export interface CountriesPage {
+  range: HistoryRange;
+  latest: Record<Country, EconomyLatest | null>;
+  series: { country: Country; id: EconomyHistory["id"]; points: EconomyHistory["points"] }[];
+}
+
+export const getEconomyCountries = createServerFn({ method: "GET" })
+  .validator((input: { range: string; measures: string[] }) => input)
+  .handler(async ({ data }): Promise<CountriesPage> => {
+    const range = isHistoryRange(data.range) ? data.range : "15y";
+    const years = HISTORY_RANGES[range];
+    const today = new Date().toISOString().slice(0, 10);
+    const from = years === null ? "" : `&from=${Number(today.slice(0, 4)) - years}${today.slice(4, 8)}01`;
+    // Names go into an address, so only letters are let through; the API checks them against its own list.
+    const names = [...new Set(data.measures)].filter((name) => /^[A-Za-z0-9]+$/.test(name)).slice(0, 12);
+    const [gb, us, ...histories] = await Promise.all([
+      get("/v1/economy/latest?country=GB", economyLatestSchema).catch(() => null),
+      get("/v1/economy/latest?country=US", economyLatestSchema).catch(() => null),
+      ...COUNTRIES.flatMap((country) =>
+        names.map((name) => get(`/v1/economy/history?country=${country}&indicator=${name}${from}`, economyHistorySchema).catch(() => null)),
+      ),
+    ]);
+    const withoutHistory = (latest: EconomyLatest | null) => latest && { ...latest, indicators: latest.indicators.map((each) => ({ ...each, history: [] })) };
+    return {
+      range,
+      latest: { GB: withoutHistory(gb), US: withoutHistory(us) },
+      series: histories.flatMap((history) => (history ? [{ country: history.country, id: history.id, points: history.points }] : [])),
+    };
+  });
 
 export const getFinancesMeasure = createServerFn({ method: "GET" })
   .validator((input: MeasureAsk) => input)

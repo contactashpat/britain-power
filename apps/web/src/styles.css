@@ -1987,3 +1987,30 @@ main > .card {
 .tabs + .tabs {
   margin-left: 8px;
 }
+
+/* Two countries' newest figures, side by side above a chart of both. */
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin: 0 0 8px;
+}
+
+.pair dt {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.pair dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.pair dd .unit {
+  margin-left: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+}

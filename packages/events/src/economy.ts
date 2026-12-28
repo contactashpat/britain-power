@@ -15,6 +15,15 @@ export const ECONOMY_INDICATORS = [
 ] as const;
 export type EconomyIndicator = (typeof ECONOMY_INDICATORS)[number];
 
+/**
+ * The countries whose economies the site follows, by their two-letter ISO
+ * codes. The measures keep the names Britain gives them: "bankRate" is a
+ * country's central bank rate, and "giltYield10y" is what its government
+ * pays to borrow for ten years.
+ */
+export const COUNTRIES = ["GB", "US"] as const;
+export type Country = (typeof COUNTRIES)[number];
+
 /** How often a measure gets a new figure. */
 export const ECONOMY_FREQUENCIES = ["daily", "monthly", "quarterly"] as const;
 export type EconomyFrequency = (typeof ECONOMY_FREQUENCIES)[number];
@@ -27,6 +36,8 @@ export type EconomyFrequency = (typeof ECONOMY_FREQUENCIES)[number];
 export const economyIndicatorUpdated = defineEvent(
   "economy.indicator.updated",
   z.object({
+    /** Whose economy. Events from before the site followed a second country carry none, and are Britain's. */
+    country: z.enum(COUNTRIES).default("GB"),
     indicator: z.enum(ECONOMY_INDICATORS),
     frequency: z.enum(ECONOMY_FREQUENCIES),
     /** The day the publisher last put out figures for this measure. Null when it doesn't say. */
@@ -45,3 +56,17 @@ export const economyIndicatorUpdated = defineEvent(
   }),
   { durable: true },
 );
+
+type EconomyUpdate = z.infer<typeof economyIndicatorUpdated.schema>["data"];
+
+/**
+ * A long series as several updates of at most `size` figures, oldest first.
+ * Fifty years of daily figures is 13,000 points: too much for one event.
+ */
+export function inChunks(update: EconomyUpdate, size: number): EconomyUpdate[] {
+  const chunks: EconomyUpdate[] = [];
+  for (let start = 0; start < update.points.length; start += size) {
+    chunks.push({ ...update, points: update.points.slice(start, start + size) });
+  }
+  return chunks;
+}

@@ -1,4 +1,4 @@
-import { CARBON_RATINGS, ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, EUROPE_SOURCES, FINANCES_INDICATORS, HEALTH_FREQUENCIES, HEALTH_INDICATORS, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
+import { CARBON_RATINGS, ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, EUROPE_SOURCES, COUNTRIES, FINANCES_INDICATORS, HEALTH_FREQUENCIES, HEALTH_INDICATORS, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -400,6 +400,8 @@ const economyPoint = z.object({
 
 /** The headline measures of the economy: each one's newest figure, what it was before, and its recent history. */
 export const economyLatestSchema = z.object({
+  /** Whose economy: a two-letter country code. */
+  country: z.enum(COUNTRIES),
   /** Only the measures that have figures. */
   indicators: z.array(
     z.object({
@@ -421,6 +423,7 @@ export type EconomyLatest = z.infer<typeof economyLatestSchema>;
 
 /** One measure of the economy over a stretch of time, for a chart. */
 export const economyHistorySchema = z.object({
+  country: z.enum(COUNTRIES),
   id: z.enum(ECONOMY_INDICATORS),
   frequency: z.enum(ECONOMY_FREQUENCIES),
   /** The oldest figure held, whatever stretch was asked for. */

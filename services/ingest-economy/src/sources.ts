@@ -53,7 +53,7 @@ export const fetchOnsSeries = (series: OnsSeries, signal?: AbortSignal) => fetch
 export function toOnsUpdate(series: OnsSeries, answer: OnsAnswer, since: string): Update | null {
   const points = onsPoints(answer, series.frequency, since);
   if (points.length === 0) return null;
-  return { indicator: series.indicator, frequency: series.frequency, ...onsReleases(answer), points };
+  return { country: "GB", indicator: series.indicator, frequency: series.frequency, ...onsReleases(answer), points };
 }
 
 // ---- Bank of England ----
@@ -106,6 +106,7 @@ export function toBankUpdates(csv: string): Update[] {
     }
   }
   return [...pointsOf].map(([indicator, points]) => ({
+    country: "GB" as const,
     indicator,
     frequency: "daily" as const,
     releasedOn: null,
@@ -114,14 +115,4 @@ export function toBankUpdates(csv: string): Update[] {
   }));
 }
 
-/**
- * A long series as several updates of at most `size` figures, oldest first.
- * Fifty years of daily figures is 13,000 points: too much for one event.
- */
-export function inChunks(update: Update, size: number): Update[] {
-  const chunks: Update[] = [];
-  for (let start = 0; start < update.points.length; start += size) {
-    chunks.push({ ...update, points: update.points.slice(start, start + size) });
-  }
-  return chunks;
-}
+export { inChunks } from "@britain-power/events";

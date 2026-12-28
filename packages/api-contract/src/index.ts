@@ -1,4 +1,4 @@
-import { CARBON_RATINGS, ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, EUROPE_SOURCES, COUNTRIES, FINANCES_INDICATORS, HEALTH_FREQUENCIES, HEALTH_INDICATORS, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
+import { CARBON_RATINGS, ECONOMY_FREQUENCIES, ECONOMY_INDICATORS, EUROPE_SOURCES, COUNTRIES, FINANCES_INDICATORS, HEALTH_FREQUENCIES, HEALTH_INDICATORS, HIGHLIGHT_KINDS, HIGHLIGHT_SYSTEMS, PARTY_ROLES, floodWarningSchema, fuelSchema, outageSchema, weatherWarningSchema } from "@britain-power/events";
 import { z } from "zod";
 
 /** What the API promises the page. Both sides import these schemas. */
@@ -512,3 +512,30 @@ export const financesHistorySchema = z.object({
   points: z.array(financesPoint),
 });
 export type FinancesHistory = z.infer<typeof financesHistorySchema>;
+
+const highlightPoint = z.object({ period: calendarDay, value: z.number() });
+
+/** Things worth a reader's attention in the newest figures, most recently noticed first. */
+export const highlightsSchema = z.object({
+  highlights: z.array(
+    z.object({
+      id: z.string(),
+      system: z.enum(HIGHLIGHT_SYSTEMS),
+      country: z.enum(COUNTRIES),
+      /** One of the system's measure names. */
+      indicator: z.string(),
+      frequency: z.enum(["daily", "weekly", "monthly", "quarterly"]),
+      kind: z.enum(HIGHLIGHT_KINDS),
+      /** The figure the highlight is about. */
+      period: calendarDay,
+      value: z.number(),
+      /** For a record, the last time the measure was at least this high or low (null: never, in the figures held). For a change, the figure before. */
+      comparedWith: highlightPoint.nullable(),
+      /** The oldest figure held when this was worked out. */
+      historyFrom: calendarDay,
+      noticedAt: z.iso.datetime(),
+    }),
+  ),
+});
+export type Highlights = z.infer<typeof highlightsSchema>;
+export type HighlightItem = Highlights["highlights"][number];

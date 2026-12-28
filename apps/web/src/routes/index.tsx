@@ -7,6 +7,7 @@ import { britainMix, combined, countryMixes } from "../europe";
 import { formatValue, indicatorsById, periodLabel } from "../economy";
 import { formatValue as formatMoney, indicatorsById as financesById, periodLabel as moneyPeriod } from "../finances";
 import { formatStandard, formatValue as formatHealth, indicatorsById as healthById, periodLabel as healthPeriod } from "../health";
+import { highlightLines } from "../highlights";
 import { balance } from "../parliament";
 import { supplyMix } from "../sources";
 import { countOf, floodCounts, formatCount } from "../water";
@@ -42,6 +43,7 @@ function Home() {
   const finances = overview.finances && financesById(overview.finances);
   const biggestGas = gasFlows && gasByGroup(gasFlows)[0];
   const biggest = generation && supplyMix(generation)[0];
+  const noticed = highlightLines(overview.highlights, 6);
 
   const summaries: Record<SystemPath, Summary | null> = {
     "/power": generation && {
@@ -132,6 +134,25 @@ function Home() {
       <p className="summary">
         The systems a country depends on, drawn from open public data so anyone can see how they are doing.
       </p>
+      {noticed.length > 0 && (
+        <section className="card noticed">
+          <h2>Worth noticing</h2>
+          <p className="note">Figures that have just reached a level not seen for at least five years, and interest rates that have just been changed.</p>
+          <ul>
+            {noticed.map((each) => (
+              <li key={each.id}>
+                <a href={each.href}>
+                  <strong>
+                    {each.label}
+                    {each.place && <span className="place">{each.place}</span>}
+                  </strong>
+                  <span>{each.line}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="systems">
         {SYSTEMS.map((system) => {
           const summary = summaries[system.path];

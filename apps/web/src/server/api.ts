@@ -16,6 +16,8 @@ import {
   type FinancesLatest,
   healthHistorySchema,
   healthLatestSchema,
+  highlightsSchema,
+  type HighlightItem,
   type HealthLatest,
   type EuropeLatest,
   type ParliamentLatest,
@@ -118,12 +120,14 @@ export interface Overview {
   economy: EconomyLatest | null;
   health: HealthLatest | null;
   finances: FinancesLatest | null;
+  /** Empty when there are none, or they can't be read. */
+  highlights: HighlightItem[];
   status: Status | null;
 }
 
 /** The headline figure for each system, for the front page. A system that can't be read is left out, never an error. */
 export const getOverview = createServerFn({ method: "GET" }).handler(async (): Promise<Overview> => {
-  const [generation, gas, water, europe, parliament, economy, health, finances, status] = await Promise.all([
+  const [generation, gas, water, europe, parliament, economy, health, finances, noticed, status] = await Promise.all([
     get("/v1/generation/latest", latestGenerationSchema.nullable()).catch(() => null),
     get("/v1/gas/latest", gasLatestSchema).catch(() => null),
     get("/v1/water/latest", waterLatestSchema).catch(() => null),
@@ -132,6 +136,7 @@ export const getOverview = createServerFn({ method: "GET" }).handler(async (): P
     get("/v1/economy/latest", economyLatestSchema).catch(() => null),
     get("/v1/health/latest", healthLatestSchema).catch(() => null),
     get("/v1/finances/latest", financesLatestSchema).catch(() => null),
+    get("/v1/highlights", highlightsSchema).catch(() => null),
     get("/v1/status", statusSchema).catch(() => null),
   ]);
   return { generation, gas, water: water && { ...water, rivers: { ...water.rivers, notable: [], normal: [] } }, europe,
@@ -139,6 +144,7 @@ export const getOverview = createServerFn({ method: "GET" }).handler(async (): P
     economy: economy && { ...economy, indicators: economy.indicators.map((indicator) => ({ ...indicator, history: [] })) },
     health: health && { indicators: health.indicators.map((indicator) => ({ ...indicator, history: [] })) },
     finances: finances && { indicators: finances.indicators.map((indicator) => ({ ...indicator, history: [] })) },
+    highlights: noticed?.highlights ?? [],
     status,
   };
 });

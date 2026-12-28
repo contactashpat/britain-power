@@ -2,6 +2,7 @@ import {
   economyIndicatorUpdated,
   financesIndicatorUpdated,
   healthIndicatorUpdated,
+  highlightNoticed,
   europeFlowsUpdated,
   europeGenerationUpdated,
   europePriceUpdated,
@@ -330,6 +331,30 @@ await runService("recorder", async (ctx) => {
             on conflict (indicator, period) do update set value = excluded.value`;
         }
       });
+    }),
+
+    ctx.consume(highlightNoticed, async ({ data, time }) => {
+      const row = {
+        id: data.id,
+        system: data.system,
+        country: data.country,
+        indicator: data.indicator,
+        frequency: data.frequency,
+        kind: data.kind,
+        period: data.period,
+        value: data.value,
+        compared_period: data.comparedWith?.period ?? null,
+        compared_value: data.comparedWith?.value ?? null,
+        history_from: data.historyFrom,
+        noticed_at: time,
+      };
+      // When it was first noticed is kept: a later account of the same fact is not fresh news.
+      await sql`
+        insert into highlight ${sql(row)}
+        on conflict (id) do update set
+          period = excluded.period, value = excluded.value, frequency = excluded.frequency,
+          compared_period = excluded.compared_period, compared_value = excluded.compared_value,
+          history_from = excluded.history_from`;
     }),
 
     ctx.consume(europePriceUpdated, async ({ data }) => {

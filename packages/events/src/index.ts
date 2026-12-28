@@ -2,6 +2,7 @@ export * from "./envelope.ts";
 export * from "./economy.ts";
 export * from "./finances.ts";
 export * from "./health.ts";
+export * from "./highlights.ts";
 export * from "./europe.ts";
 export * from "./parliament.ts";
 export * from "./gas.ts";

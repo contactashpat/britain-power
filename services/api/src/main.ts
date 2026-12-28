@@ -19,6 +19,7 @@ import {
   economyLatestSchema,
   financesHistorySchema,
   financesLatestSchema,
+  highlightsSchema,
   healthHistorySchema,
   healthLatestSchema,
 } from "@britain-power/api-contract";
@@ -30,6 +31,7 @@ import { z } from "zod";
 import { economyHistory, economyLatest } from "./economy.ts";
 import { financesHistory, financesLatest } from "./finances.ts";
 import { healthHistory, healthLatest } from "./health.ts";
+import { highlights } from "./highlights.ts";
 import { parliamentLatest } from "./parliament.ts";
 import { watchServices } from "./status.ts";
 import {
@@ -121,6 +123,8 @@ await runService("api", async (ctx) => {
     if (!history) return c.json({ error: "No figures recorded for that measure yet" }, 404);
     return c.json(economyHistorySchema.parse(history));
   });
+
+  app.get("/v1/highlights", async (c) => c.json(highlightsSchema.parse(await highlights(sql))));
 
   app.get("/v1/finances/latest", async (c) => c.json(financesLatestSchema.parse(await financesLatest(sql))));
 

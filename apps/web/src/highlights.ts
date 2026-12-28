@@ -1,0 +1,85 @@
+import type { HighlightItem } from "@britain-power/api-contract";
+import { ECONOMY_INDICATORS, FINANCES_INDICATORS, HEALTH_INDICATORS, type EconomyIndicator, type FinancesIndicator, type HealthIndicator } from "@britain-power/events";
+import { formatValue as formatEconomy, periodLabel as economyPeriod, WORDING as ECONOMY_WORDING } from "./economy";
+import { COUNTRY_NAMES, countryPeriod, SHARED_MEASURES } from "./economy-countries";
+import { formatValue as formatFinances, periodLabel as financesPeriod, WORDING as FINANCES_WORDING } from "./finances";
+import { formatValue as formatHealth, periodLabel as healthPeriod, WORDING as HEALTH_WORDING } from "./health";
+
+/** A highlight in words, ready for the page. */
+export interface HighlightLine {
+  id: string;
+  /** The measure's name. */
+  label: string;
+  /** Named when the figure is not Britain's: "US". */
+  place: string | null;
+  /** "5.1% in Aug–Oct 2026, the highest since Mar–May 2021". */
+  line: string;
+  /** The page that shows the measure. */
+  href: string;
+}
+
+/** How one family of measures names, writes and dates its figures. */
+interface Words {
+  label: string;
+  value: (value: number) => string;
+  /** The stretch a figure covers, as it follows "since": "November 2026". */
+  period: (period: string) => string;
+  /** The word that joins a figure to its period: "4% on 18 Dec 2026", "5.1% in November 2026". */
+  joiner: string;
+  href: string;
+  place: string | null;
+}
+
+const isOneOf = <Id extends string>(all: readonly Id[], name: string): name is Id => (all as readonly string[]).includes(name);
+
+/** Null for a measure the page has no words for, such as one a newer service has started to send. */
+function wordsFor(item: HighlightItem): Words | null {
+  const { indicator, country, frequency } = item;
+  const joiner = frequency === "daily" ? "on" : frequency === "weekly" ? "in the" : "in";
+
+  if (item.system === "economy" && isOneOf<EconomyIndicator>(ECONOMY_INDICATORS, indicator)) {
+    const value = (figure: number) => formatEconomy(indicator, figure);
+    if (country === "GB") {
+      return { label: ECONOMY_WORDING[indicator].label, value, period: (period) => economyPeriod(indicator, period), joiner, href: `/economy/${indicator}`, place: null };
+    }
+    const shared = SHARED_MEASURES.find((measure) => measure.id === indicator);
+    return shared ? { label: shared.label, value, period: (period) => countryPeriod(country, indicator, period), joiner, href: "/economy/us", place: COUNTRY_NAMES[country].short } : null;
+  }
+  if (country !== "GB") return null;
+  // A bare rate means nothing on the front page, away from the heading that explains it.
+  if (item.system === "health" && isOneOf<HealthIndicator>(HEALTH_INDICATORS, indicator) && frequency !== "quarterly") {
+    return { label: HEALTH_WORDING[indicator].label, value: (figure) => `${formatHealth(indicator, figure)}${HEALTH_WORDING[indicator].unit === "per100k" ? " hospital admissions per 100,000 people" : ""}`, period: (period) => healthPeriod(frequency, period), joiner, href: `/health/${indicator}`, place: null };
+  }
+  if (item.system === "finances" && isOneOf<FinancesIndicator>(FINANCES_INDICATORS, indicator)) {
+    // "in the year to November 2026", but "at the end of November 2026".
+    const atEnd = financesPeriod(indicator, item.period).startsWith("end of");
+    return {
+      label: FINANCES_WORDING[indicator].label,
+      value: (figure) => formatFinances(indicator, figure),
+      period: (period) => (atEnd ? `the ${financesPeriod(indicator, period)}` : financesPeriod(indicator, period)),
+      joiner: atEnd ? "at" : "in",
+      href: `/finances/${indicator}`,
+      place: null,
+    };
+  }
+  return null;
+}
+
+/** A highlight as a line for the front page. Null when the page can't word it. */
+export function highlightLine(item: HighlightItem): HighlightLine | null {
+  const words = wordsFor(item);
+  if (!words) return null;
+  const figure = `${words.value(item.value)} ${words.joiner} ${words.period(item.period)}`;
+  const about = { id: item.id, label: words.label, place: words.place, href: words.href };
+
+  if (item.kind === "raised" || item.kind === "lowered") {
+    const verb = item.kind === "raised" ? "Raised" : "Cut";
+    return { ...about, line: item.comparedWith ? `${verb} from ${words.value(item.comparedWith.value)} to ${figure}` : `${verb} to ${figure}` };
+  }
+  const reach = item.comparedWith ? `since ${words.period(item.comparedWith.period)}` : `in figures going back to ${item.historyFrom.slice(0, 4)}`;
+  return { ...about, line: `${figure}, the ${item.kind} ${reach}` };
+}
+
+/** The highlights the page can word, in the order given, at most `most` of them. */
+export const highlightLines = (items: HighlightItem[], most: number): HighlightLine[] =>
+  items.flatMap((item) => highlightLine(item) ?? []).slice(0, most);

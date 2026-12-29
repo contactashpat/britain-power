@@ -12,7 +12,7 @@ export type Indicator = EconomyLatest["indicators"][number];
  * itself, but the jobs figures are averages over three months, dated by
  * their middle month, and pay by the last of its three.
  */
-type Span = "day" | "month" | "threeMonthsAround" | "threeMonthsTo" | "quarter";
+export type Span = "day" | "month" | "threeMonthsAround" | "threeMonthsTo" | "quarter";
 
 interface Wording {
   label: string;
@@ -166,9 +166,12 @@ function months(firstYear: number, firstMonth: number, count: number): string {
 }
 
 /** The stretch of time a figure covers, in words: "November 2026", "Aug–Oct 2026", "23 Dec 2026". */
-export function periodLabel(id: EconomyIndicator, period: string): string {
+export const periodLabel = (id: EconomyIndicator, period: string): string => spanLabel(WORDING[id].span, period);
+
+/** A period in words, for a figure that covers the given stretch. Other countries' figures can cover a different stretch from Britain's. */
+export function spanLabel(span: Span, period: string): string {
   const [year, month, day] = period.split("-").map(Number) as [number, number, number];
-  switch (WORDING[id].span) {
+  switch (span) {
     case "day":
       return `${day} ${MONTHS[month - 1]} ${year}`;
     case "month":

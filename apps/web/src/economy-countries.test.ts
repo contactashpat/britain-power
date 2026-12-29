@@ -18,6 +18,9 @@ describe("two countries, side by side", () => {
     expect(countryPeriod("GB", "unemployment", "2026-09-01")).toBe("Aug–Oct 2026");
     expect(countryPeriod("US", "unemployment", "2026-11-01")).toBe("November 2026");
     expect(countryPeriod("US", "inflation", "2026-11-01")).toBe("November 2026");
+    // Germany's pay figure is for a whole quarter.
+    expect(countryPeriod("DE", "wageGrowth", "2026-07-01")).toBe("Jul–Sep 2026");
+    expect(countryPeriod("DE", "unemployment", "2026-10-01")).toBe("October 2026");
   });
 
   it("writes the newest figure, or nothing when there is none", () => {

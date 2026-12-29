@@ -1,7 +1,7 @@
 import type { HighlightItem } from "@britain-power/api-contract";
 import { ECONOMY_INDICATORS, FINANCES_INDICATORS, HEALTH_INDICATORS, type EconomyIndicator, type FinancesIndicator, type HealthIndicator } from "@britain-power/events";
 import { formatValue as formatEconomy, periodLabel as economyPeriod, WORDING as ECONOMY_WORDING } from "./economy";
-import { COMPARISONS, COUNTRY_NAMES, countryPeriod, SHARED_MEASURES } from "./economy-countries";
+import { countryHref, COUNTRY_NAMES, countryPeriod, SHARED_MEASURES } from "./economy-countries";
 import { formatValue as formatFinances, periodLabel as financesPeriod, WORDING as FINANCES_WORDING } from "./finances";
 import { formatValue as formatHealth, periodLabel as healthPeriod, WORDING as HEALTH_WORDING } from "./health";
 
@@ -43,7 +43,7 @@ function wordsFor(item: HighlightItem): Words | null {
       return { label: ECONOMY_WORDING[indicator].label, value, period: (period) => economyPeriod(indicator, period), joiner, href: `/economy/${indicator}`, place: null };
     }
     const shared = SHARED_MEASURES.find((measure) => measure.id === indicator);
-    return shared ? { label: shared.label, value, period: (period) => countryPeriod(country, indicator, period), joiner, href: COMPARISONS[country].path, place: COUNTRY_NAMES[country].short } : null;
+    return shared ? { label: shared.label, value, period: (period) => countryPeriod(country, indicator, period), joiner, href: countryHref(country), place: COUNTRY_NAMES[country].short } : null;
   }
   if (country !== "GB") return null;
   // A bare rate means nothing on the front page, away from the heading that explains it.

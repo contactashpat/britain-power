@@ -20,6 +20,7 @@ import { Route as PowerRouteImport } from './routes/power'
 import { Route as WaterRouteImport } from './routes/water'
 import { Route as EconomyIndicatorRouteImport } from './routes/economy_.$indicator'
 import { Route as EconomyCompareRouteImport } from './routes/economy_.compare'
+import { Route as EconomyCountriesRouteImport } from './routes/economy_.countries'
 import { Route as EconomyDeRouteImport } from './routes/economy_.de'
 import { Route as EconomyUsRouteImport } from './routes/economy_.us'
 import { Route as FinancesIndicatorRouteImport } from './routes/finances_.$indicator'
@@ -82,6 +83,11 @@ const EconomyCompareRoute = EconomyCompareRouteImport.update({
   path: '/economy/compare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EconomyCountriesRoute = EconomyCountriesRouteImport.update({
+  id: '/economy_/countries',
+  path: '/economy/countries',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EconomyDeRoute = EconomyDeRouteImport.update({
   id: '/economy_/de',
   path: '/economy/de',
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/water': typeof WaterRoute
   '/economy/$indicator': typeof EconomyIndicatorRoute
   '/economy/compare': typeof EconomyCompareRoute
+  '/economy/countries': typeof EconomyCountriesRoute
   '/economy/de': typeof EconomyDeRoute
   '/economy/us': typeof EconomyUsRoute
   '/finances/$indicator': typeof FinancesIndicatorRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/water': typeof WaterRoute
   '/economy/$indicator': typeof EconomyIndicatorRoute
   '/economy/compare': typeof EconomyCompareRoute
+  '/economy/countries': typeof EconomyCountriesRoute
   '/economy/de': typeof EconomyDeRoute
   '/economy/us': typeof EconomyUsRoute
   '/finances/$indicator': typeof FinancesIndicatorRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/water': typeof WaterRoute
   '/economy_/$indicator': typeof EconomyIndicatorRoute
   '/economy_/compare': typeof EconomyCompareRoute
+  '/economy_/countries': typeof EconomyCountriesRoute
   '/economy_/de': typeof EconomyDeRoute
   '/economy_/us': typeof EconomyUsRoute
   '/finances_/$indicator': typeof FinancesIndicatorRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy/$indicator'
     | '/economy/compare'
+    | '/economy/countries'
     | '/economy/de'
     | '/economy/us'
     | '/finances/$indicator'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy/$indicator'
     | '/economy/compare'
+    | '/economy/countries'
     | '/economy/de'
     | '/economy/us'
     | '/finances/$indicator'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/water'
     | '/economy_/$indicator'
     | '/economy_/compare'
+    | '/economy_/countries'
     | '/economy_/de'
     | '/economy_/us'
     | '/finances_/$indicator'
@@ -243,6 +255,7 @@ export interface RootRouteChildren {
   WaterRoute: typeof WaterRoute
   EconomyIndicatorRoute: typeof EconomyIndicatorRoute
   EconomyCompareRoute: typeof EconomyCompareRoute
+  EconomyCountriesRoute: typeof EconomyCountriesRoute
   EconomyDeRoute: typeof EconomyDeRoute
   EconomyUsRoute: typeof EconomyUsRoute
   FinancesIndicatorRoute: typeof FinancesIndicatorRoute
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EconomyCompareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/economy_/countries': {
+      id: '/economy_/countries'
+      path: '/economy/countries'
+      fullPath: '/economy/countries'
+      preLoaderRoute: typeof EconomyCountriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/economy_/de': {
       id: '/economy_/de'
       path: '/economy/de'
@@ -387,6 +407,7 @@ const rootRouteChildren: RootRouteChildren = {
   WaterRoute: WaterRoute,
   EconomyIndicatorRoute: EconomyIndicatorRoute,
   EconomyCompareRoute: EconomyCompareRoute,
+  EconomyCountriesRoute: EconomyCountriesRoute,
   EconomyDeRoute: EconomyDeRoute,
   EconomyUsRoute: EconomyUsRoute,
   FinancesIndicatorRoute: FinancesIndicatorRoute,

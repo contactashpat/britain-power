@@ -1,7 +1,7 @@
 import type { EconomyHistory, EconomyLatest } from "@britain-power/api-contract";
 import type { Country, EconomyIndicator } from "@britain-power/events";
 import { formatValue, periodLabel, spanLabel, type Span } from "./economy";
-import { onMonths } from "./measures";
+import { chosenFrom, onMonths, toggledIn } from "./measures";
 
 /** How each country is named in a sentence and in a chart's key. */
 export const COUNTRY_NAMES: Record<Country, { short: string; long: string }> = {
@@ -13,25 +13,33 @@ export const COUNTRY_NAMES: Record<Country, { short: string; long: string }> = {
 /** The countries Britain can be set beside. */
 export type OtherCountry = Exclude<Country, "GB">;
 
-/** Where each comparison lives, and what its page says. */
-export const COMPARISONS: Record<OtherCountry, { path: "/economy/us" | "/economy/de"; title: string; why: string; sources: string }> = {
-  US: {
-    path: "/economy/us",
-    title: "The economies of Britain and the United States, side by side",
-    why: "The United States is Britain's largest trading partner, and its interest rates and its dollar move markets everywhere.",
-    sources: "Bureau of Labor Statistics, Federal Reserve Bank of New York, US Treasury and OECD for the United States",
-  },
-  DE: {
-    path: "/economy/de",
-    title: "The economies of Britain and Germany, side by side",
-    why: "Germany is Europe's largest economy and one of Britain's biggest trading partners. It shares its currency and its central bank with the rest of the euro area.",
-    sources: "Eurostat, the European Central Bank and the Deutsche Bundesbank for Germany",
-  },
+/** Every country that can be set beside Britain, in the order the page offers them. */
+export const OTHER_COUNTRIES: OtherCountry[] = ["US", "DE"];
+
+/** The one page that sets Britain beside other countries. */
+export const COUNTRIES_PATH = "/economy/countries";
+
+/** Who publishes each country's figures. */
+export const COUNTRY_SOURCES: Record<Country, string> = {
+  GB: "Office for National Statistics and Bank of England for Britain",
+  US: "Bureau of Labor Statistics, Federal Reserve Bank of New York, US Treasury and OECD for the United States",
+  DE: "Eurostat, the European Central Bank and the Deutsche Bundesbank for Germany",
 };
 
+/** The countries named in an address ("US,DE"), in page order. All of them when none is named or known. */
+export const countriesFrom = (text: unknown): OtherCountry[] => chosenFrom(OTHER_COUNTRIES, OTHER_COUNTRIES, text);
+
+/** The selection with one country switched on or off. The last one can't be switched off. */
+export const toggledCountry = (shown: OtherCountry[], country: OtherCountry): OtherCountry[] => toggledIn(OTHER_COUNTRIES, shown, country);
+
+/** What to put in the address for a selection: nothing when it is every country. */
+export const withParam = (shown: OtherCountry[]): { with?: string } => (shown.length === OTHER_COUNTRIES.length ? {} : { with: shown.join(",") });
+
+/** The address of the page with only one country beside Britain. */
+export const countryHref = (country: OtherCountry) => `${COUNTRIES_PATH}?with=${country}`;
+
 /** One colour per country, the same on every chart. */
-/** A page shows Britain and one other country, so the others can share a colour. */
-export const COUNTRY_COLOURS: Record<Country, string> = { GB: "#338ced", US: "#e76624", DE: "#e76624" };
+export const COUNTRY_COLOURS: Record<Country, string> = { GB: "#338ced", US: "#e76624", DE: "#00a888" };
 
 export interface SharedMeasure {
   id: EconomyIndicator;

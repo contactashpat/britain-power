@@ -2061,3 +2061,19 @@ main > .card {
   font-size: 11px;
   font-weight: 500;
 }
+
+/* A chip that can't be switched off: Britain, on the page that sets other countries beside it. */
+.chips .fixed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.chips .fixed .swatch {
+  border-color: transparent;
+}

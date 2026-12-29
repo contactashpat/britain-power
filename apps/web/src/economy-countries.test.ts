@@ -1,7 +1,7 @@
 import type { EconomyLatest } from "@britain-power/api-contract";
 import type { Country, EconomyIndicator } from "@britain-power/events";
 import { describe, expect, it } from "vitest";
-import { aligned, countryPeriod, latestLine, SHARED_MEASURES } from "./economy-countries";
+import { aligned, countriesFrom, countryPeriod, latestLine, SHARED_MEASURES, toggledCountry, withParam } from "./economy-countries";
 
 const latest = (country: Country, id: EconomyIndicator, period: string, value: number): EconomyLatest => ({
   country,
@@ -27,6 +27,24 @@ describe("two countries, side by side", () => {
     expect(latestLine("US", "unemployment", latest("US", "unemployment", "2026-11-01", 4))).toBe("4.0% · November 2026");
     expect(latestLine("US", "inflation", latest("US", "unemployment", "2026-11-01", 4))).toBeNull();
     expect(latestLine("US", "inflation", null)).toBeNull();
+  });
+
+  it("reads the countries to show from the address, and shows all when none is named", () => {
+    expect(countriesFrom("DE")).toEqual(["DE"]);
+    expect(countriesFrom("DE,US,FR")).toEqual(["US", "DE"]);
+    expect(countriesFrom(undefined)).toEqual(["US", "DE"]);
+    expect(countriesFrom("GB")).toEqual(["US", "DE"]);
+  });
+
+  it("switches a country on or off, but never the last one", () => {
+    expect(toggledCountry(["US", "DE"], "US")).toEqual(["DE"]);
+    expect(toggledCountry(["DE"], "US")).toEqual(["US", "DE"]);
+    expect(toggledCountry(["DE"], "DE")).toEqual(["DE"]);
+  });
+
+  it("keeps the address short when every country is shown", () => {
+    expect(withParam(["US", "DE"])).toEqual({});
+    expect(withParam(["DE"])).toEqual({ with: "DE" });
   });
 
   it("puts every series on the same months", () => {

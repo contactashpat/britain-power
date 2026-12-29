@@ -313,36 +313,37 @@ export const getHealthCompare = createServerFn({ method: "GET" })
 /** What the page setting two countries' economies side by side is given. A measure or country that can't be read is left out. */
 export interface CountriesPage {
   range: HistoryRange;
-  /** The country set beside Britain. */
-  other: Exclude<Country, "GB">;
+  /** The countries set beside Britain, in page order. */
+  others: Exclude<Country, "GB">[];
   latest: Partial<Record<Country, EconomyLatest | null>>;
   series: { country: Country; id: EconomyHistory["id"]; points: EconomyHistory["points"] }[];
 }
 
 export const getEconomyCountries = createServerFn({ method: "GET" })
-  .validator((input: { range: string; other: string; measures: string[] }) => input)
+  .validator((input: { range: string; others: string[]; measures: string[] }) => input)
   .handler(async ({ data }): Promise<CountriesPage> => {
     const range = isHistoryRange(data.range) ? data.range : "15y";
-    const other = COUNTRIES.find((country) => country === data.other && country !== "GB") as CountriesPage["other"] | undefined;
-    if (!other) throw new Error("No such country to compare with");
+    // Only countries the site follows are asked for, whatever the address said.
+    const others = COUNTRIES.filter((country): country is CountriesPage["others"][number] => country !== "GB" && data.others.includes(country));
     const years = HISTORY_RANGES[range];
     const today = new Date().toISOString().slice(0, 10);
     const from = years === null ? "" : `&from=${Number(today.slice(0, 4)) - years}${today.slice(4, 8)}01`;
     // Names go into an address, so only letters are let through; the API checks them against its own list.
     const names = [...new Set(data.measures)].filter((name) => /^[A-Za-z0-9]+$/.test(name)).slice(0, 12);
-    const both: Country[] = ["GB", other];
-    const [home, away, ...histories] = await Promise.all([
-      get("/v1/economy/latest?country=GB", economyLatestSchema).catch(() => null),
-      get(`/v1/economy/latest?country=${other}`, economyLatestSchema).catch(() => null),
-      ...both.flatMap((country) =>
-        names.map((name) => get(`/v1/economy/history?country=${country}&indicator=${name}${from}`, economyHistorySchema).catch(() => null)),
+    const shown: Country[] = ["GB", ...others];
+    const [latest, histories] = await Promise.all([
+      Promise.all(shown.map((country) => get(`/v1/economy/latest?country=${country}`, economyLatestSchema).catch(() => null))),
+      Promise.all(
+        shown.flatMap((country) =>
+          names.map((name) => get(`/v1/economy/history?country=${country}&indicator=${name}${from}`, economyHistorySchema).catch(() => null)),
+        ),
       ),
     ]);
-    const withoutHistory = (latest: EconomyLatest | null) => latest && { ...latest, indicators: latest.indicators.map((each) => ({ ...each, history: [] })) };
+    const withoutHistory = (each: EconomyLatest | null) => each && { ...each, indicators: each.indicators.map((indicator) => ({ ...indicator, history: [] })) };
     return {
       range,
-      other,
-      latest: { GB: withoutHistory(home), [other]: withoutHistory(away) },
+      others,
+      latest: Object.fromEntries(shown.map((country, index) => [country, withoutHistory(latest[index] ?? null)])),
       series: histories.flatMap((history) => (history ? [{ country: history.country, id: history.id, points: history.points }] : [])),
     };
   });

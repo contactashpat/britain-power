@@ -33,7 +33,7 @@ describe("highlightLine", () => {
 
   it("names the country when it is not Britain, and links to the comparison", () => {
     const us = item({ country: "US", indicator: "giltYield10y", frequency: "daily", period: "2026-12-24", value: 5.04, comparedWith: { period: "2007-07-10", value: 5.05 } });
-    expect(highlightLine(us)).toMatchObject({ label: "Cost of government borrowing", place: "US", href: "/economy/us", line: "5.04% on 24 Dec 2026, the highest since 10 Jul 2007" });
+    expect(highlightLine(us)).toMatchObject({ label: "Cost of government borrowing", place: "US", href: "/economy/countries?with=US", line: "5.04% on 24 Dec 2026, the highest since 10 Jul 2007" });
   });
 
   it("words health and public money in their own terms", () => {

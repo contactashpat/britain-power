@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { EUROSTAT_SERIES, periodStart, toBundesbankUpdate, toEcbUpdate, toEurostatUpdate, type EurostatAnswer } from "./sources.ts";
+import { eurostatSeries, periodStart, toBundesbankUpdate, toEcbUpdate, toEurostatUpdate, type EurostatAnswer } from "./sources.ts";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
-const seriesOf = (indicator: string) => EUROSTAT_SERIES.find((series) => series.indicator === indicator)!;
+const seriesOf = (indicator: string) => eurostatSeries("DE").find((series) => series.indicator === indicator)!;
 
 describe("periodStart", () => {
   it("gives the first day of a month or a quarter", () => {
@@ -14,7 +14,24 @@ describe("periodStart", () => {
   });
 });
 
+describe("eurostatSeries", () => {
+  it("asks for each country by its own code", () => {
+    expect(eurostatSeries("FR").every((series) => series.country === "FR" && series.filters.geo === "FR")).toBe(true);
+  });
+
+  it("reads a monthly bond yield only where there is no daily one", () => {
+    expect(eurostatSeries("DE").map((series) => series.indicator)).not.toContain("giltYield10y");
+    expect(eurostatSeries("FR").find((series) => series.indicator === "giltYield10y")).toMatchObject({ frequency: "monthly", dataset: "irt_lt_mcby_m" });
+  });
+});
+
 describe("toEurostatUpdate", () => {
+  it("files the figures under the series' country", () => {
+    const french = eurostatSeries("FR").find((series) => series.indicator === "unemployment")!;
+    expect(toEurostatUpdate(french, JSON.parse(fixture("eurostat-unemployment.json")) as EurostatAnswer)?.country).toBe("FR");
+    expect(toEcbUpdate(fixture("ecb.csv"), "2026-12-28", "FR")?.country).toBe("FR");
+  });
+
   const unemployment = JSON.parse(fixture("eurostat-unemployment.json")) as EurostatAnswer;
 
   it("reads a monthly series, leaving out months with no figure yet", () => {
@@ -47,14 +64,14 @@ describe("toEurostatUpdate", () => {
 
 describe("toEcbUpdate", () => {
   it("reads the rate for each day, up to today", () => {
-    const update = toEcbUpdate(fixture("ecb.csv"), "2026-12-28")!;
+    const update = toEcbUpdate(fixture("ecb.csv"), "2026-12-28", "DE")!;
     expect(update).toMatchObject({ country: "DE", indicator: "bankRate", frequency: "daily" });
     expect(update.points[0]).toEqual({ period: "1999-01-01", value: 2 });
     expect(update.points.at(-1)).toEqual({ period: "2026-12-28", value: 2.75 });
   });
 
   it("says so when the table has changed shape", () => {
-    expect(() => toEcbUpdate("A,B\n1,2", "2026-12-28")).toThrow(/no date or value column/);
+    expect(() => toEcbUpdate("A,B\n1,2", "2026-12-28", "DE")).toThrow(/no date or value column/);
   });
 });
 

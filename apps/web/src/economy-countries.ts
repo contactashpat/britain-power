@@ -8,13 +8,14 @@ export const COUNTRY_NAMES: Record<Country, { short: string; long: string }> = {
   GB: { short: "UK", long: "the United Kingdom" },
   US: { short: "US", long: "the United States" },
   DE: { short: "Germany", long: "Germany" },
+  FR: { short: "France", long: "France" },
 };
 
 /** The countries Britain can be set beside. */
 export type OtherCountry = Exclude<Country, "GB">;
 
 /** Every country that can be set beside Britain, in the order the page offers them. */
-export const OTHER_COUNTRIES: OtherCountry[] = ["US", "DE"];
+export const OTHER_COUNTRIES: OtherCountry[] = ["US", "DE", "FR"];
 
 /** The one page that sets Britain beside other countries. */
 export const COUNTRIES_PATH = "/economy/countries";
@@ -24,6 +25,7 @@ export const COUNTRY_SOURCES: Record<Country, string> = {
   GB: "Office for National Statistics and Bank of England for Britain",
   US: "Bureau of Labor Statistics, Federal Reserve Bank of New York, US Treasury and OECD for the United States",
   DE: "Eurostat, the European Central Bank and the Deutsche Bundesbank for Germany",
+  FR: "Eurostat and the European Central Bank for France",
 };
 
 /** The countries named in an address ("US,DE"), in page order. All of them when none is named or known. */
@@ -39,7 +41,7 @@ export const withParam = (shown: OtherCountry[]): { with?: string } => (shown.le
 export const countryHref = (country: OtherCountry) => `${COUNTRIES_PATH}?with=${country}`;
 
 /** One colour per country, the same on every chart. */
-export const COUNTRY_COLOURS: Record<Country, string> = { GB: "#338ced", US: "#e76624", DE: "#00a888" };
+export const COUNTRY_COLOURS: Record<Country, string> = { GB: "#338ced", US: "#e76624", DE: "#00a888", FR: "#9887ef" };
 
 export interface SharedMeasure {
   id: EconomyIndicator;
@@ -60,6 +62,7 @@ export const SHARED_MEASURES: SharedMeasure[] = [
     caveats: {
       US: "The Federal Reserve sets a range a quarter of a point wide; this is the top of it, the figure usually quoted. The US figures start in 2000.",
       DE: "Germany's rate is set by the European Central Bank for every country that uses the euro. This is its deposit rate, the one that steers the euro area's interest rates today, from the euro's start in 1999.",
+      FR: "France's rate is the European Central Bank's too, so its line lies exactly on Germany's and hides it.",
     },
     fromZero: true,
   },
@@ -70,6 +73,7 @@ export const SHARED_MEASURES: SharedMeasure[] = [
     caveats: {
       US: "The two price indexes are built differently: the American one counts the cost of owning a home, the British one does not.",
       DE: "Both are built to the same European rules, and neither counts the cost of owning a home. Germany's own national index differs a little from this one.",
+      FR: "France's is built to the same European rules as Britain's and Germany's.",
     },
     fromZero: true,
   },
@@ -80,6 +84,7 @@ export const SHARED_MEASURES: SharedMeasure[] = [
     caveats: {
       US: "Britain's figure is an average over three months, America's is for one month, so America's moves sooner and jumps more.",
       DE: "Britain's figure is an average over three months, Germany's is for one month. This is the internationally comparable rate; the one usually quoted in Germany counts everyone registered as unemployed and is about two points higher.",
+      FR: "France's is for one month, by the internationally comparable definition.",
     },
     fromZero: true,
   },
@@ -90,6 +95,7 @@ export const SHARED_MEASURES: SharedMeasure[] = [
     caveats: {
       US: "Britain's is weekly pay averaged over three months; America's is hourly pay in private firms, for one month, from 2007.",
       DE: "Britain's is weekly pay averaged over three months; Germany's is hourly pay in businesses for a whole quarter, from 1997, and jumps more.",
+      FR: "France's is hourly pay in businesses for a whole quarter, from 2009.",
     },
     fromZero: true,
   },
@@ -100,6 +106,7 @@ export const SHARED_MEASURES: SharedMeasure[] = [
     caveats: {
       US: "American headlines quote growth as a yearly pace, about four times these figures. Here both are the change in one quarter.",
       DE: "The German figures start in 1991, after reunification.",
+      FR: "The French figures start in 1980.",
     },
     fromZero: true,
   },
@@ -110,6 +117,7 @@ export const SHARED_MEASURES: SharedMeasure[] = [
     caveats: {
       US: "",
       DE: "The German figures start in 1997.",
+      FR: "France's is the average over each month, from 1980, so it is smoother than the daily figures.",
     },
     fromZero: true,
   },
@@ -119,6 +127,7 @@ export const SHARED_MEASURES: SharedMeasure[] = [
 const SPANS: Record<OtherCountry, Partial<Record<EconomyIndicator, Span>>> = {
   US: { unemployment: "month", wageGrowth: "month" },
   DE: { unemployment: "month", wageGrowth: "quarter" },
+  FR: { unemployment: "month", wageGrowth: "quarter", giltYield10y: "month" },
 };
 
 /** The stretch of time a country's figure covers, in words. */

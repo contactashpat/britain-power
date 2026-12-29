@@ -102,9 +102,9 @@ services:
     <<: *backend
     build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-economy-us } }
 
-  ingest-economy-de:
+  ingest-economy-eu:
     <<: *backend
-    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-economy-de } }
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: ingest-economy-eu } }
 
   highlights:
     <<: *backend

@@ -21,6 +21,8 @@ describe("two countries, side by side", () => {
     // Germany's pay figure is for a whole quarter.
     expect(countryPeriod("DE", "wageGrowth", "2026-07-01")).toBe("Jul–Sep 2026");
     expect(countryPeriod("DE", "unemployment", "2026-10-01")).toBe("October 2026");
+    // France's borrowing cost is a monthly average, where the others are for a day.
+    expect(countryPeriod("FR", "giltYield10y", "2026-11-01")).toBe("November 2026");
   });
 
   it("writes the newest figure, or nothing when there is none", () => {
@@ -31,19 +33,20 @@ describe("two countries, side by side", () => {
 
   it("reads the countries to show from the address, and shows all when none is named", () => {
     expect(countriesFrom("DE")).toEqual(["DE"]);
-    expect(countriesFrom("DE,US,FR")).toEqual(["US", "DE"]);
-    expect(countriesFrom(undefined)).toEqual(["US", "DE"]);
-    expect(countriesFrom("GB")).toEqual(["US", "DE"]);
+    expect(countriesFrom("DE,US,IT")).toEqual(["US", "DE"]);
+    expect(countriesFrom(undefined)).toEqual(["US", "DE", "FR"]);
+    expect(countriesFrom("GB")).toEqual(["US", "DE", "FR"]);
   });
 
   it("switches a country on or off, but never the last one", () => {
     expect(toggledCountry(["US", "DE"], "US")).toEqual(["DE"]);
-    expect(toggledCountry(["DE"], "US")).toEqual(["US", "DE"]);
+    expect(toggledCountry(["DE", "FR"], "US")).toEqual(["US", "DE", "FR"]);
     expect(toggledCountry(["DE"], "DE")).toEqual(["DE"]);
   });
 
   it("keeps the address short when every country is shown", () => {
-    expect(withParam(["US", "DE"])).toEqual({});
+    expect(withParam(["US", "DE", "FR"])).toEqual({});
+    expect(withParam(["US", "DE"])).toEqual({ with: "US,DE" });
     expect(withParam(["DE"])).toEqual({ with: "DE" });
   });
 

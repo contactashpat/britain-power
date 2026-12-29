@@ -2,15 +2,21 @@ import type { DataOf, EconomyFrequency, EconomyIndicator, economyIndicatorUpdate
 import { z } from "zod";
 
 /**
- * The publishers of Germany's headline economic figures. None needs a key.
- * This file is the only place that knows their addresses, series codes and
- * formats.
+ * The publishers of the headline economic figures of countries that use
+ * the euro. None needs a key. This file is the only place that knows their
+ * addresses, series codes and formats.
  *
  *  - Eurostat: unemployment, prices, growth and pay, measured the same way
- *    in every EU country, so another country is a change of one code
- *  - European Central Bank: the interest rate it sets for the euro area
- *  - Deutsche Bundesbank: what the German government pays to borrow
+ *    in every EU country, so another country is one more code in the list
+ *  - European Central Bank: the interest rate it sets for all of them
+ *  - Deutsche Bundesbank: what the German government pays to borrow, daily
+ *  - Eurostat again: what other governments pay to borrow, monthly
  */
+
+/** The euro countries read, by the two-letter codes the site and Eurostat share. */
+export const EURO_COUNTRIES = ["DE", "FR"] as const;
+export type EuroCountry = (typeof EURO_COUNTRIES)[number];
+
 const EUROSTAT = process.env.EUROSTAT_URL ?? "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data";
 const ECB = process.env.ECB_URL ?? "https://data-api.ecb.europa.eu";
 const BUNDESBANK = process.env.BUNDESBANK_URL ?? "https://api.statistiken.bundesbank.de";
@@ -29,14 +35,15 @@ async function get(url: string, signal?: AbortSignal): Promise<Response> {
 
 const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text);
 
-function update(indicator: EconomyIndicator, frequency: EconomyFrequency, points: Point[], releasedOn: string | null = null): Update | null {
+function update(country: EuroCountry, indicator: EconomyIndicator, frequency: EconomyFrequency, points: Point[], releasedOn: string | null = null): Update | null {
   if (points.length === 0) return null;
-  return { country: "DE", indicator, frequency, releasedOn, nextReleaseOn: null, points: points.sort((a, b) => a.period.localeCompare(b.period)) };
+  return { country, indicator, frequency, releasedOn, nextReleaseOn: null, points: points.sort((a, b) => a.period.localeCompare(b.period)) };
 }
 
 // ---- Eurostat ----
 
 export interface EurostatSeries {
+  country: EuroCountry;
   indicator: EconomyIndicator;
   frequency: "monthly" | "quarterly";
   dataset: string;
@@ -44,18 +51,27 @@ export interface EurostatSeries {
   filters: Record<string, string>;
 }
 
-const GERMANY = "DE";
+/** Countries with no daily bond yield to read: Eurostat's monthly average stands in. Germany's comes daily from the Bundesbank. */
+const MONTHLY_YIELD: readonly EuroCountry[] = ["FR"];
 
-export const EUROSTAT_SERIES: EurostatSeries[] = [
-  // Share of the workforce without work, by the international definition, seasonally adjusted. From 1991.
-  { indicator: "unemployment", frequency: "monthly", dataset: "une_rt_m", filters: { geo: GERMANY, s_adj: "SA", age: "TOTAL", sex: "T", unit: "PC_ACT" } },
-  // The harmonised index of consumer prices, all items, against a year earlier.
-  { indicator: "inflation", frequency: "monthly", dataset: "prc_hicp_minr", filters: { geo: GERMANY, unit: "RCH_A", coicop18: "TOTAL" } },
-  // What the economy produced, against the quarter before, adjusted for prices, seasons and working days. From 1991.
-  { indicator: "gdpGrowth", frequency: "quarterly", dataset: "namq_10_gdp", filters: { geo: GERMANY, unit: "CLV_PCH_PRE", s_adj: "SCA", na_item: "B1GQ" } },
-  // Wages and salaries per hour worked in businesses, against the same quarter a year earlier. From 1997.
-  { indicator: "wageGrowth", frequency: "quarterly", dataset: "lc_lci_r2_q", filters: { geo: GERMANY, unit: "PCH_SM", s_adj: "SCA", nace_r2: "B-S", lcstruct: "D11" } },
-];
+/** The series Eurostat is asked for, for one country. */
+export function eurostatSeries(country: EuroCountry): EurostatSeries[] {
+  const geo = country;
+  return [
+    // Share of the workforce without work, by the international definition, seasonally adjusted.
+    { country, indicator: "unemployment", frequency: "monthly", dataset: "une_rt_m", filters: { geo, s_adj: "SA", age: "TOTAL", sex: "T", unit: "PC_ACT" } },
+    // The harmonised index of consumer prices, all items, against a year earlier.
+    { country, indicator: "inflation", frequency: "monthly", dataset: "prc_hicp_minr", filters: { geo, unit: "RCH_A", coicop18: "TOTAL" } },
+    // What the economy produced, against the quarter before, adjusted for prices, seasons and working days.
+    { country, indicator: "gdpGrowth", frequency: "quarterly", dataset: "namq_10_gdp", filters: { geo, unit: "CLV_PCH_PRE", s_adj: "SCA", na_item: "B1GQ" } },
+    // Wages and salaries per hour worked in businesses, against the same quarter a year earlier.
+    { country, indicator: "wageGrowth", frequency: "quarterly", dataset: "lc_lci_r2_q", filters: { geo, unit: "PCH_SM", s_adj: "SCA", nace_r2: "B-S", lcstruct: "D11" } },
+    // The yield on government bonds with about ten years to run, averaged over the month.
+    ...(MONTHLY_YIELD.includes(country)
+      ? [{ country, indicator: "giltYield10y", frequency: "monthly", dataset: "irt_lt_mcby_m", filters: { geo, int_rt: "MCBY" } } satisfies EurostatSeries]
+      : []),
+  ];
+}
 
 /** Eurostat's format: values keyed by their position in a grid whose shape is given by `size`. */
 const eurostatSchema = z.object({
@@ -89,7 +105,7 @@ export function toEurostatUpdate(series: EurostatSeries, answer: EurostatAnswer)
     const [period, value] = [periodStart(time), answer.value[String(position)]];
     if (period && typeof value === "number") points.push({ period, value });
   }
-  return update(series.indicator, series.frequency, points, answer.updated && isDay(answer.updated.slice(0, 10)) ? answer.updated.slice(0, 10) : null);
+  return update(series.country, series.indicator, series.frequency, points, answer.updated && isDay(answer.updated.slice(0, 10)) ? answer.updated.slice(0, 10) : null);
 }
 
 // ---- European Central Bank ----
@@ -102,7 +118,8 @@ export function toEurostatUpdate(series: EurostatSeries, answer: EurostatAnswer)
 export const fetchEcb = async (signal?: AbortSignal) =>
   (await get(`${ECB}/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV?format=csvdata&detail=dataonly`, signal)).text();
 
-export function toEcbUpdate(table: string, today: string): Update | null {
+/** The same rate holds in every euro country, so each gets it as its own. */
+export function toEcbUpdate(table: string, today: string, country: EuroCountry): Update | null {
   const [header, ...rows] = table.trim().split(/\r?\n/);
   const columns = header?.split(",") ?? [];
   const [day, value] = [columns.indexOf("TIME_PERIOD"), columns.indexOf("OBS_VALUE")];
@@ -113,7 +130,7 @@ export function toEcbUpdate(table: string, today: string): Update | null {
     // The table can run a few days ahead, since a rate holds until it is changed.
     return isDay(period) && period <= today && cells[value] !== "" && Number.isFinite(rate) ? [{ period, value: rate }] : [];
   });
-  return update("bankRate", "daily", points);
+  return update(country, "bankRate", "daily", points);
 }
 
 // ---- Deutsche Bundesbank ----
@@ -128,5 +145,5 @@ export function toBundesbankUpdate(table: string): Update | null {
     const [period = "", figure = ""] = row.split(",");
     return isDay(period) && /^-?\d+(\.\d+)?$/.test(figure) ? [{ period, value: Number(figure) }] : [];
   });
-  return update("giltYield10y", "daily", points);
+  return update("DE", "giltYield10y", "daily", points);
 }

@@ -2,7 +2,7 @@ import { economyIndicatorUpdated, inChunks, type DataOf } from "@britain-power/e
 import { pollEvery, runService } from "@britain-power/service-kit";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
-import { EUROSTAT_SERIES, fetchBundesbank, fetchEcb, fetchEurostat, toBundesbankUpdate, toEcbUpdate, toEurostatUpdate } from "./sources.ts";
+import { EURO_COUNTRIES, eurostatSeries, fetchBundesbank, fetchEcb, fetchEurostat, toBundesbankUpdate, toEcbUpdate, toEurostatUpdate } from "./sources.ts";
 
 const hours = (n: number) => n * 3_600_000;
 
@@ -19,7 +19,7 @@ const config = z
   })
   .parse(process.env);
 
-await runService("ingest-economy-de", async (ctx) => {
+await runService("ingest-economy-eu", async (ctx) => {
   // The stretch covered and the newest figure are in the key, so an unchanged series within the stream's memory is published once.
   const publish = async (update: DataOf<typeof economyIndicatorUpdated> | null, source: string) => {
     if (!update) throw new Error(`${source} held no figures`);
@@ -30,19 +30,19 @@ await runService("ingest-economy-de", async (ctx) => {
       });
     }
     const newest = update.points.at(-1)!;
-    ctx.log("published German figures", { indicator: update.indicator, newest: newest.period, value: newest.value, figures: update.points.length, from: update.points[0]!.period });
+    ctx.log("published figures", { country: update.country, indicator: update.indicator, newest: newest.period, value: newest.value, figures: update.points.length, from: update.points[0]!.period });
   };
 
   await Promise.all([
     pollEvery(ctx, { name: "Eurostat figures", intervalMs: config.EUROSTAT_INTERVAL_MS }, async () => {
       const failed: string[] = [];
-      for (const series of EUROSTAT_SERIES) {
+      for (const series of EURO_COUNTRIES.flatMap(eurostatSeries)) {
         if (ctx.signal.aborted) return;
         try {
           await publish(toEurostatUpdate(series, await fetchEurostat(series, ctx.signal)), `Eurostat's ${series.dataset}`);
         } catch (error) {
-          failed.push(series.indicator);
-          ctx.log("could not read Eurostat series", { indicator: series.indicator, error: String(error) });
+          failed.push(`${series.country} ${series.indicator}`);
+          ctx.log("could not read Eurostat series", { country: series.country, indicator: series.indicator, error: String(error) });
         }
         await sleep(config.GAP_MS, undefined, { signal: ctx.signal }).catch(() => {});
       }
@@ -50,7 +50,8 @@ await runService("ingest-economy-de", async (ctx) => {
     }),
 
     pollEvery(ctx, { name: "European Central Bank rate", intervalMs: config.DAILY_INTERVAL_MS }, async () => {
-      await publish(toEcbUpdate(await fetchEcb(ctx.signal), new Date().toISOString().slice(0, 10)), "the central bank's table");
+      const table = await fetchEcb(ctx.signal);
+      for (const country of EURO_COUNTRIES) await publish(toEcbUpdate(table, new Date().toISOString().slice(0, 10), country), "the central bank's table");
     }),
 
     pollEvery(ctx, { name: "Bundesbank bond yields", intervalMs: config.DAILY_INTERVAL_MS }, async () => {

@@ -21,7 +21,7 @@ export type EconomyIndicator = (typeof ECONOMY_INDICATORS)[number];
  * country's central bank rate, and "giltYield10y" is what its government
  * pays to borrow for ten years.
  */
-export const COUNTRIES = ["GB", "US", "DE"] as const;
+export const COUNTRIES = ["GB", "US", "DE", "FR"] as const;
 export type Country = (typeof COUNTRIES)[number];
 
 /** How often a measure gets a new figure. */

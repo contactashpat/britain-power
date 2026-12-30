@@ -36,7 +36,7 @@ test.describe("comparing countries", () => {
   test("switching a country off takes it out of the page and the address", async ({ page }) => {
     await open(page, COUNTRIES);
     const germany = chips(page).getByRole("link", { name: "Germany" });
-    const figures = page.locator("dl.pair").first();
+    const figures = page.locator("table.latest").first();
     await expect(germany).toHaveAttribute("aria-pressed", "true");
     await expect(figures.getByText("Germany")).toBeVisible();
 
@@ -49,6 +49,15 @@ test.describe("comparing countries", () => {
     await germany.click();
     await expect(page).not.toHaveURL(/with=/);
     await expect(figures.getByText("Germany")).toBeVisible();
+  });
+
+  test("the notes on how countries differ are folded away until asked for", async ({ page }) => {
+    await open(page, COUNTRIES);
+    const card = page.locator("section.measure").first();
+    const note = card.locator("details .note").first();
+    await expect(note).toBeHidden();
+    await card.getByText("How these figures differ").click();
+    await expect(note).toBeVisible();
   });
 
   test("a shorter stretch starts the charts later", async ({ page }) => {

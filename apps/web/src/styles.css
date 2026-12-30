@@ -337,12 +337,6 @@ thead th {
 
 /* ---- Charts ---- */
 
-.pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 12px;
-}
-
 .chart {
   position: relative;
 }
@@ -1998,30 +1992,40 @@ main > .card {
 }
 
 /* Two countries' newest figures, side by side above a chart of both. */
-.pair {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 28px;
+/* Each country's newest figure, one to a row, above the chart they share. */
+.latest {
   margin: 0 0 8px;
-}
-
-.pair dt {
-  color: var(--text-secondary);
+  border-collapse: collapse;
   font-size: 13px;
 }
 
-.pair dd {
-  margin: 0;
-  font-size: 24px;
+.latest th,
+.latest td {
+  padding: 2px 0;
+  text-align: left;
+  font-weight: 400;
+}
+
+.latest th {
+  padding-right: 16px;
+  color: var(--text-secondary);
+}
+
+.latest th .swatch {
+  margin-right: 6px;
+}
+
+.latest .figure {
+  padding-right: 12px;
+  color: var(--text);
+  font-size: 16px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
-.pair dd .unit {
-  margin-left: 6px;
+.latest .when {
   color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 400;
 }
 
 /* The front page's short list of what has just changed. */

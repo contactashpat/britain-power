@@ -89,15 +89,18 @@ export function CountriesCompare({ page }: { page: CountriesPage }) {
         <div className="measure-grid pairs">
           {measures.map(({ measure, lines }) => {
             const all = lines.flatMap((line) => line.values.filter((value) => value !== null));
+            const differences = page.others.flatMap((country) => (measure.caveats[country] ? [[country, measure.caveats[country]] as const] : []));
             return (
               <section className="card measure" key={measure.id}>
                 <h2>{measure.label}</h2>
                 <p className="meaning">{measure.meaning}</p>
-                <dl className="pair">
-                  {shown.map((country) => (
-                    <Latest key={country} country={country} line={latestLine(country, measure.id, page.latest[country] ?? null)} />
-                  ))}
-                </dl>
+                <table className="latest">
+                  <tbody>
+                    {shown.map((country) => (
+                      <Latest key={country} country={country} line={latestLine(country, measure.id, page.latest[country] ?? null)} />
+                    ))}
+                  </tbody>
+                </table>
                 <TimeChart
                   times={times}
                   series={lines.map(({ country, values }) => ({ key: country, label: COUNTRY_NAMES[country].short, color: COUNTRY_COLOURS[country], values }))}
@@ -112,11 +115,16 @@ export function CountriesCompare({ page }: { page: CountriesPage }) {
                   legend={false}
                   ariaLabel={`Line chart of ${measure.label.toLowerCase()} in ${lines.map(({ country }) => COUNTRY_NAMES[country].long).join(", ")}, ${monthYear.format(times[0]!)} to ${monthYear.format(times.at(-1)!)}`}
                 />
-                {page.others.map((country) => measure.caveats[country] && (
-                  <p className="note" key={country}>
-                    {measure.caveats[country]}
-                  </p>
-                ))}
+                {differences.length > 0 && (
+                  <details className="about">
+                    <summary>How these figures differ</summary>
+                    {differences.map(([country, caveat]) => (
+                      <p className="note" key={country}>
+                        {caveat}
+                      </p>
+                    ))}
+                  </details>
+                )}
               </section>
             );
           })}
@@ -133,19 +141,17 @@ export function CountriesCompare({ page }: { page: CountriesPage }) {
   );
 }
 
-/** One country's newest figure, with its colour beside its name so the chart's key isn't the only guide. */
+/** One country's newest figure as a row, with its colour beside its name so the chart's key isn't the only guide. */
 function Latest({ country, line }: { country: Country; line: string | null }) {
   const [figure, period] = line?.split(" · ") ?? [];
   return (
-    <div>
-      <dt>
+    <tr>
+      <th scope="row">
         <span className="swatch" style={{ background: COUNTRY_COLOURS[country] }} aria-hidden="true" />
         {COUNTRY_NAMES[country].short}
-      </dt>
-      <dd>
-        {figure ?? "No figure yet"}
-        {period && <span className="unit">{period}</span>}
-      </dd>
-    </div>
+      </th>
+      <td className="figure">{figure ?? "No figure yet"}</td>
+      <td className="when">{period}</td>
+    </tr>
   );
 }

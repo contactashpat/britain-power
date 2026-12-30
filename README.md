@@ -16,6 +16,18 @@ Then open http://localhost:3000. On first start the ingestor fetches the last 24
 
 `pnpm events:tail` prints every event on the bus. `pnpm typecheck` and `pnpm test` check the code. `pnpm infra:down` stops the infrastructure; add `-v` to also delete its data.
 
+### Browser tests
+
+`pnpm test:browser` builds the site and opens every page in a real browser, at desktop and phone widths. It checks that each page loads without errors and fits the screen, then clicks through the controls: country chips, range tabs, measure toggles, chart hover, the top bar and the front page's links.
+
+The tests need nothing running. The site is pointed at a stand-in API (`apps/web/e2e/stand-in-api.ts`) that replays answers recorded from the real one, kept in `apps/web/e2e/fixtures`. Every answer is still checked against the shared contract, so if the API's shape changes the tests fail until the recordings are made again:
+
+```sh
+API_URL=http://localhost:4000 pnpm --filter @britain-power/web test:browser:record
+```
+
+The first run on a machine needs the browser: `pnpm --filter @britain-power/web exec playwright install chromium`.
+
 ## How data flows
 
 ```
@@ -103,4 +115,4 @@ To show it to someone else, `pnpm prod:share` opens a temporary public address (
 
 While it is stopped nothing is recorded. On the next start the readers fetch about the last 24 hours again.
 
-Every push runs typecheck, tests and the image builds in GitHub Actions (`.github/workflows/ci.yml`).
+Every push runs typecheck, tests, the browser tests and the image builds in GitHub Actions (`.github/workflows/ci.yml`).

@@ -16,7 +16,8 @@
     "dev": "pnpm -r --parallel dev",
     "events:tail": "node scripts/tail-events.ts",
     "typecheck": "pnpm -r typecheck && tsc -p scripts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "pnpm --filter @britain-power/web test:browser"
   },
   "devDependencies": {
     "@britain-power/events": "workspace:*",

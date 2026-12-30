@@ -19,6 +19,15 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm --filter @britain-power/web build
+      # Opens every page in a real browser, at desktop and phone widths.
+      - run: pnpm --filter @britain-power/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @britain-power/web exec playwright test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-test-traces
+          path: apps/web/test-results
+          retention-days: 7
 
   images:
     runs-on: ubuntu-latest

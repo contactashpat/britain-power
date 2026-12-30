@@ -57,6 +57,13 @@ h2 {
   white-space: nowrap;
 }
 
+/* A long time stamp is wider than a phone. */
+@media (max-width: 700px) {
+  .summary .updated {
+    white-space: normal;
+  }
+}
+
 /* A sentence of explanation, not a short time stamp. */
 .summary .updated.wraps {
   white-space: normal;
@@ -1169,6 +1176,8 @@ main > .card {
 
 .site-bar nav {
   display: flex;
+  /* Eight links don't fit across a phone, so they run onto a second row. */
+  flex-wrap: wrap;
   gap: 4px;
 }
 

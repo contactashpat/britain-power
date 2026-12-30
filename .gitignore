@@ -5,3 +5,5 @@ dist/
 *.log
 .tanstack/
 .idea/
+test-results/
+playwright-report/

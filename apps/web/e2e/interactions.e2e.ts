@@ -1,0 +1,146 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const COUNTRIES = "/economy/countries";
+const chips = (page: Page) => page.getByRole("navigation", { name: "Countries to show beside Britain" });
+const ranges = (page: Page) => page.getByRole("navigation", { name: "How far back to show" });
+const charts = (page: Page) => page.locator(".chart svg[role=img]");
+
+/** Opens a page and waits until its controls answer to clicks. */
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await page.waitForLoadState("networkidle");
+}
+
+test.describe("comparing countries", () => {
+  test("pointing at one chart shows that month on every chart", async ({ page, isMobile }) => {
+    test.skip(isMobile, "There is no pointer to hover with on a phone");
+    await open(page, COUNTRIES);
+    const count = await charts(page).count();
+    expect(count).toBeGreaterThan(1);
+    await expect(page.locator(".chart-tooltip")).toHaveCount(0);
+
+    const box = (await charts(page).first().boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
+
+    const tips = page.locator(".chart-tooltip");
+    await expect(tips).toHaveCount(count);
+    const month = await tips.first().locator(".chart-tooltip-time").innerText();
+    expect(month).toMatch(/^[A-Z][a-z]+ \d{4}$/);
+    for (const tip of await tips.all()) await expect(tip.locator(".chart-tooltip-time")).toHaveText(month);
+    await expect(tips.first().locator(".chart-tooltip-row").first()).toContainText(/\d/);
+
+    await page.mouse.move(0, 0);
+    await expect(tips).toHaveCount(0);
+  });
+
+  test("switching a country off takes it out of the page and the address", async ({ page }) => {
+    await open(page, COUNTRIES);
+    const germany = chips(page).getByRole("link", { name: "Germany" });
+    const figures = page.locator("dl.pair").first();
+    await expect(germany).toHaveAttribute("aria-pressed", "true");
+    await expect(figures.getByText("Germany")).toBeVisible();
+
+    await germany.click();
+    await expect(page).toHaveURL(/with=US(%2C|,)FR/);
+    await expect(germany).toHaveAttribute("aria-pressed", "false");
+    await expect(figures.getByText("Germany")).toHaveCount(0);
+    await expect(figures.getByText("France")).toBeVisible();
+
+    await germany.click();
+    await expect(page).not.toHaveURL(/with=/);
+    await expect(figures.getByText("Germany")).toBeVisible();
+  });
+
+  test("a shorter stretch starts the charts later", async ({ page }) => {
+    await open(page, COUNTRIES);
+    const startYear = async () => Number((await charts(page).first().getAttribute("aria-label"))!.match(/(\d{4}) to /)![1]);
+    const fifteen = await startYear();
+
+    await ranges(page).getByRole("link", { name: "5 years", exact: true }).click();
+    await expect(page).toHaveURL(/range=5y/);
+    await expect(ranges(page).getByRole("link", { name: "5 years", exact: true })).toHaveClass(/chosen/);
+    await expect.poll(startYear).toBeGreaterThan(fifteen);
+
+    await ranges(page).getByRole("link", { name: "All" }).click();
+    await expect(page).toHaveURL(/range=all/);
+    await expect.poll(startYear).toBeLessThan(fifteen);
+  });
+
+  for (const [old, country] of [["/economy/us", "US"], ["/economy/de", "Germany"]] as const) {
+    test(`the old ${old} address lands on the shared page with only that country`, async ({ page }) => {
+      await open(page, old);
+      await expect(page).toHaveURL(/\/economy\/countries\?with=(US|DE)$/);
+      for (const chip of await chips(page).getByRole("link").all()) {
+        await expect(chip).toHaveAttribute("aria-pressed", String((await chip.innerText()).trim() === country));
+      }
+    });
+  }
+});
+
+test.describe("comparing measures", () => {
+  test("switching a measure off and on changes the charts", async ({ page }) => {
+    await open(page, "/economy/compare");
+    const measures = page.getByRole("navigation", { name: "Measures to show" });
+    const on = measures.locator("a[aria-pressed=true]");
+    const before = await on.count();
+    expect(before).toBeGreaterThan(1);
+    const first = on.first();
+    const name = (await first.innerText()).trim();
+    const chip = measures.getByRole("link", { name, exact: true });
+
+    await chip.click();
+    await expect(chip).toHaveAttribute("aria-pressed", "false");
+    await expect(on).toHaveCount(before - 1);
+    await expect(page).toHaveURL(/show=/);
+
+    await measures.getByRole("link", { name: "Select all" }).click();
+    await expect(measures.locator("a[aria-pressed=false]")).toHaveCount(0);
+  });
+
+  test("one chart and separate charts can be swapped", async ({ page }) => {
+    await open(page, "/economy/compare");
+    await page.getByRole("navigation", { name: "Measures to show" }).getByRole("link", { name: "Select all" }).click();
+    await expect.poll(() => charts(page).count()).toBeGreaterThan(1);
+    const how = page.getByRole("navigation", { name: "How to draw them" });
+    await how.getByRole("link", { name: "One chart" }).click();
+    await expect(page).toHaveURL(/view=one/);
+    await expect(charts(page)).toHaveCount(1);
+    await how.getByRole("link", { name: "Separate charts" }).click();
+    await expect.poll(() => charts(page).count()).toBeGreaterThan(1);
+  });
+});
+
+test.describe("one measure", () => {
+  test("a card on the economy page opens that measure's history, and the stretch can be changed", async ({ page }) => {
+    await open(page, "/economy/bankRate");
+    await expect(charts(page).first()).toBeVisible();
+    await ranges(page).getByRole("link", { name: "5 years", exact: true }).click();
+    await expect(page).toHaveURL(/\/economy\/bankRate\?range=5y/);
+    await expect(ranges(page).getByRole("link", { name: "5 years", exact: true })).toHaveClass(/chosen/);
+  });
+});
+
+test.describe("getting around", () => {
+  test("the top bar goes to each system and marks where you are", async ({ page }) => {
+    await open(page, "/");
+    const bar = page.getByRole("navigation", { name: "Systems" });
+    for (const name of ["Gas", "Economy", "Parliament"]) {
+      await bar.getByRole("link", { name, exact: true }).click();
+      await expect(bar.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    }
+  });
+
+  test("every line under Worth noticing leads to a page that opens", async ({ page, request }) => {
+    await open(page, "/");
+    const links = page.locator(".noticed a");
+    expect(await links.count()).toBeGreaterThan(0);
+    const addresses = [...new Set(await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")!)))];
+    for (const address of addresses) expect((await request.get(address)).status(), address).toBe(200);
+
+    await links.first().click();
+    await expect(page).toHaveURL(new RegExp(addresses[0]!.replace(/[?]/g, "\\?").replace(/,/g, "(,|%2C)") + "$"));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("There is no measure by that name")).toHaveCount(0);
+  });
+});

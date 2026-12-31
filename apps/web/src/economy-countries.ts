@@ -50,6 +50,8 @@ export interface SharedMeasure {
   meaning: string;
   /** Where each country measures it differently from Britain, so the lines aren't read too closely. Empty when they match. */
   caveats: Record<OtherCountry, string>;
+  /** Said beside the chart, not folded away, when all these countries are shown: their lines are one and the same. */
+  sameLine?: { countries: OtherCountry[]; note: string };
   fromZero: boolean;
 }
 
@@ -62,8 +64,9 @@ export const SHARED_MEASURES: SharedMeasure[] = [
     caveats: {
       US: "The Federal Reserve sets a range a quarter of a point wide; this is the top of it, the figure usually quoted. The US figures start in 2000.",
       DE: "Germany's rate is set by the European Central Bank for every country that uses the euro. This is its deposit rate, the one that steers the euro area's interest rates today, from the euro's start in 1999.",
-      FR: "France's rate is the European Central Bank's too, so its line lies exactly on Germany's and hides it.",
+      FR: "France's rate is the European Central Bank's too, the same figure as Germany's.",
     },
+    sameLine: { countries: ["DE", "FR"], note: "Germany and France share one rate, so France's line lies exactly on Germany's and hides it." },
     fromZero: true,
   },
   {

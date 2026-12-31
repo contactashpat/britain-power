@@ -115,6 +115,7 @@ export function CountriesCompare({ page }: { page: CountriesPage }) {
                   legend={false}
                   ariaLabel={`Line chart of ${measure.label.toLowerCase()} in ${lines.map(({ country }) => COUNTRY_NAMES[country].long).join(", ")}, ${monthYear.format(times[0]!)} to ${monthYear.format(times.at(-1)!)}`}
                 />
+                {measure.sameLine?.countries.every((country) => page.others.includes(country)) && <p className="note">{measure.sameLine.note}</p>}
                 {differences.length > 0 && (
                   <details className="about">
                     <summary>How these figures differ</summary>

@@ -40,8 +40,13 @@ test.describe("comparing countries", () => {
     await expect(germany).toHaveAttribute("aria-pressed", "true");
     await expect(figures.getByText("Germany")).toBeVisible();
 
+    // Two countries with one interest rate draw one line, and the page says so without being asked.
+    const sameLine = page.getByText("France's line lies exactly on Germany's");
+    await expect(sameLine).toBeVisible();
+
     await germany.click();
     await expect(page).toHaveURL(/with=US(%2C|,)FR/);
+    await expect(sameLine).toHaveCount(0);
     await expect(germany).toHaveAttribute("aria-pressed", "false");
     await expect(figures.getByText("Germany")).toHaveCount(0);
     await expect(figures.getByText("France")).toBeVisible();

@@ -62,3 +62,10 @@ describe("the euro area's one interest rate", () => {
     expect(highlightLines([item({ country: "DE" }), item({ country: "FR" })], 6).map((line) => line.place)).toEqual(["Germany", "France"]);
   });
 });
+
+describe("the order of the lines", () => {
+  it("puts Britain's first and keeps the order given within each group", () => {
+    const lines = highlightLines([item({ id: "de", country: "DE" }), item({ id: "gb1" }), item({ id: "us", country: "US" }), item({ id: "gb2", indicator: "inflation" })], 3);
+    expect(lines.map((line) => line.id)).toEqual(["gb1", "gb2", "de"]);
+  });
+});

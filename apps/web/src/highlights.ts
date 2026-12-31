@@ -97,11 +97,15 @@ function euroRatesAsOne(items: HighlightItem[]): { item: HighlightItem; place?: 
   });
 }
 
-/** The highlights the page can word, in the order given, at most `most` of them. */
-export const highlightLines = (items: HighlightItem[], most: number): HighlightLine[] =>
-  euroRatesAsOne(items)
-    .flatMap(({ item, place }) => {
-      const line = highlightLine(item);
-      return line ? [place ? { ...line, place } : line] : [];
-    })
-    .slice(0, most);
+/**
+ * The highlights the page can word, at most `most` of them. Britain's come
+ * first, however recently the others were noticed: nine other countries
+ * would otherwise push them off the page. Within each group the order given is kept.
+ */
+export const highlightLines = (items: HighlightItem[], most: number): HighlightLine[] => {
+  const worded = euroRatesAsOne(items).flatMap(({ item, place }) => {
+    const line = highlightLine(item);
+    return line ? [place ? { ...line, place } : line] : [];
+  });
+  return [...worded.filter((line) => line.place === null), ...worded.filter((line) => line.place !== null)].slice(0, most);
+};

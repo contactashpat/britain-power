@@ -3,7 +3,8 @@ import type { Sql } from "postgres";
 
 /** A highlight is shown for this long after it was first noticed. */
 const NEWS_DAYS = 45;
-const MOST = 12;
+/** More than a page shows: one change to the euro's rate arrives once per euro country, and the page tells it once. */
+const MOST = 40;
 
 interface Row {
   id: string;

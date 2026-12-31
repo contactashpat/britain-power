@@ -28,6 +28,8 @@ export function Producers({ output }: { output: StationOutput }) {
   const fuels = GROUPS.find((g) => g.key === group)?.fuels;
   const matching = output.stations.filter((station) => !fuels || fuels.includes(station.fuel));
   const rows = showAll ? matching : matching.slice(0, ROWS_TO_START);
+  const windTurnedDown = output.stations.filter((station) => station.fuel === "wind" && station.turnedDownMw > 0);
+  const windHeldBack = windTurnedDown.reduce((sum, station) => sum + station.turnedDownMw, 0);
   const producing = output.stations.reduce((sum, station) => sum + Math.max(station.mw ?? 0, 0), 0);
 
   return (
@@ -36,12 +38,19 @@ export function Producers({ output }: { output: StationOutput }) {
         <h2>Biggest producers right now</h2>
         {output.measuredAt && (
           <p className="headline-figure">
-            <strong>{formatGw(producing)} GW</strong> planned from {output.stations.length} large stations
+            <strong>{formatGw(producing)} GW</strong> expected from {output.stations.length} large stations
           </p>
         )}
       </div>
       {output.measuredAt ? (
         <div className="card-body">
+          {windHeldBack > 0 && (
+            <p className="note held-back">
+              <strong>{formatMw(windHeldBack)} MW of wind is being held back.</strong> The control room has told{" "}
+              {new Intl.ListFormat("en-GB").format(windTurnedDown.map((station) => station.name))} to make less than planned, usually because the
+              wires nearby cannot carry more.
+            </p>
+          )}
           <div className="tabs" role="group" aria-label="Show stations of this type">
             {GROUPS.map((g) => (
               <button
@@ -73,7 +82,10 @@ export function Producers({ output }: { output: StationOutput }) {
                 const fraction = Math.min(Math.max((station.mw ?? 0) / station.capacityMw, 0), 1);
                 return (
                   <tr key={station.id}>
-                    <th scope="row">{station.name}</th>
+                    <th scope="row">
+                      {station.name}
+                      {station.turnedDownMw > 0 && <span className="told"> told to make {formatMw(station.turnedDownMw)} MW less</span>}
+                    </th>
                     <td className="type">
                       <span className="swatch round" style={{ background: source.color }} />
                       {source.label}
@@ -103,8 +115,8 @@ export function Producers({ output }: { output: StationOutput }) {
           )}
           <About>
             Stations of 300 MW or more, as of {formatTime(output.measuredAt)}. These are the plans operators
-            give the grid for each half-hour, not meter readings: for wind farms they are forecasts, and
-            last-minute instructions from the control room aren't included.
+            give the grid for each half-hour, changed by any instruction the control room has given since.
+            They are not meter readings: for wind farms the plans are forecasts.
           </About>
         </div>
       ) : (

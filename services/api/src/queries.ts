@@ -185,10 +185,10 @@ const STATION_OUTPUT_MAX_AGE_MINUTES = 30;
 
 /** Every station on the register, largest output first, then those with no reading. */
 export async function stationOutput(sql: Sql): Promise<StationOutput> {
-  const rows = await sql<{ station_id: string; measured_at: Date; mw: number }[]>`
-    select station_id, measured_at, mw from station_output
+  const rows = await sql<{ station_id: string; measured_at: Date; mw: number; turned_down_mw: number }[]>`
+    select station_id, measured_at, mw, turned_down_mw from station_output
     where measured_at > now() - make_interval(mins => ${STATION_OUTPUT_MAX_AGE_MINUTES})`;
-  const mwById = new Map(rows.map((row) => [row.station_id, row.mw]));
+  const byId = new Map(rows.map((row) => [row.station_id, row]));
   const newest = rows.reduce((max, row) => Math.max(max, row.measured_at.getTime()), 0);
   return {
     measuredAt: newest ? new Date(newest).toISOString() : null,
@@ -197,7 +197,8 @@ export async function stationOutput(sql: Sql): Promise<StationOutput> {
       name,
       fuel,
       capacityMw,
-      mw: mwById.get(id) ?? null,
+      mw: byId.get(id)?.mw ?? null,
+      turnedDownMw: byId.get(id)?.turned_down_mw ?? 0,
     })).sort((a, b) => (b.mw ?? -Infinity) - (a.mw ?? -Infinity) || b.capacityMw - a.capacityMw),
   };
 }

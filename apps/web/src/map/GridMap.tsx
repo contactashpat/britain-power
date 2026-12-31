@@ -61,6 +61,8 @@ interface StationMarker extends Marker {
   color: string;
   /** For a wind farm: seconds per turn of its blades, `null` when still. Not set for other stations. */
   turn?: number | null;
+  /** The control room has told it to make less than it planned. */
+  turnedDown: boolean;
 }
 
 /**
@@ -86,6 +88,7 @@ export function GridMap({
     mwByCountry.set(link.country, (mwByCountry.get(link.country) ?? 0) + link.mw);
   }
   const outputMw = new Map(output.stations.map((station) => [station.id, station.mw]));
+  const turnedDownMw = new Map(output.stations.map((station) => [station.id, station.turnedDownMw]));
 
   // The mark under the pointer, or focused with the keyboard.
   const [active, setActive] = useState<Marker | null>(null);
@@ -213,6 +216,7 @@ export function GridMap({
   const stations = STATIONS.filter((station) => !hidden.has(station.fuel));
   const stationMarkers: StationMarker[] = stations.map((station) => {
     const mw = outputMw.get(station.id) ?? null;
+    const toldLess = turnedDownMw.get(station.id) ?? 0;
     const making = mw === null ? "" : mw < 0 ? `pumping ${formatPower(-mw)} · ` : `${formatPower(mw)} of `;
     return {
       key: station.id,
@@ -221,7 +225,8 @@ export function GridMap({
       radius: stationRadius(station.capacityMw) * markScale,
       color: SOURCES[station.fuel].color,
       title: station.name,
-      detail: `${SOURCES[station.fuel].label} · ${making}${formatPower(station.capacityMw)}`,
+      detail: `${SOURCES[station.fuel].label} · ${making}${formatPower(station.capacityMw)}${toldLess ? ` · told to make ${formatPower(toldLess)} less` : ""}`,
+      turnedDown: toldLess > 0,
       ...(station.fuel === "wind" && { turn: turnSeconds(mw, station.capacityMw) }),
     };
   });
@@ -347,6 +352,17 @@ export function GridMap({
               </g>
             );
           })}
+          {stationMarkers
+            .filter((marker) => marker.turnedDown)
+            .map((marker) => (
+              <circle
+                key={marker.key}
+                className="turned-down"
+                cx={marker.x}
+                cy={marker.y}
+                r={(marker.turn !== undefined ? marker.radius * TURBINE_SCALE * view.zoom ** 0.4 : marker.radius) * s + 3 * s}
+              />
+            ))}
           {/* Shape as well as colour: stations are round, cuts are diamonds; planned work is hollow. */}
           {cutMarkers.map((marker) => {
             const half = marker.radius * s * 0.9;
@@ -420,6 +436,11 @@ export function GridMap({
             </span>
           </>
         )}
+        {stationMarkers.some((marker) => marker.turnedDown) && (
+          <span className="key-item">
+            <span className="swatch ring" /> Told to make less than planned
+          </span>
+        )}
         <span className="key-item">(cuts: {outages.operators.map((operator) => operator.name).join(", ")} area only)</span>
         <span className="key-item">
           <span className="key in" /> Importing
@@ -430,7 +451,9 @@ export function GridMap({
       </figcaption>
       <About label="About this map">
         Round dots are power stations of 300 MW or more; a bigger dot can produce more. Wind farms of
-        that size are turbines that turn with their planned output. The small grey turbines are every
+        that size are turbines that turn with their planned output. A dashed ring marks a station the
+        control room has told to make less than it planned, most often a wind farm whose power the
+        wires near it cannot carry away. The small grey turbines are every
         other working wind farm in Great Britain, from the government's Renewable Energy Planning
         Database (Open Government Licence v3.0); they don't report output one by one, so they stand still.
         Point at any mark for details. Dashes move the way the power flows; thicker lines carry more.

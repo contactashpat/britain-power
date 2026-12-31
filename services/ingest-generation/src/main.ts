@@ -4,7 +4,7 @@ import { z } from "zod";
 import { fetchFuelInst, toReadings } from "./elexon.ts";
 import { fetchFrequency, toSamples } from "./frequency.ts";
 import { fetchPvLive, solarVersion, toSolar } from "./solar.ts";
-import { fetchPlans, toStationOutput } from "./stations.ts";
+import { fetchInstructions, fetchPlans, toStationOutput } from "./stations.ts";
 
 const config = z
   .object({
@@ -86,7 +86,9 @@ await runService("ingest-generation", async (ctx) => {
   // A snapshot of the present, so there is nothing to resume or backfill.
   const pollStations = async () => {
     const at = new Date(Math.floor(Date.now() / 60_000) * 60_000);
-    const output = toStationOutput(await fetchPlans(at, ctx.signal), at);
+    // Both or neither: plans without the instructions would show a farm that has been turned off as running.
+    const [plans, instructions] = await Promise.all([fetchPlans(at, ctx.signal), fetchInstructions(at, ctx.signal)]);
+    const output = toStationOutput(plans, at, undefined, instructions);
     if (output) await ctx.publish(stationsUpdated, output, { dedupeKey: output.measuredAt });
   };
 

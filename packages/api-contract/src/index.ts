@@ -92,7 +92,7 @@ export const statusSchema = z.object({
 });
 export type Status = z.infer<typeof statusSchema>;
 
-/** What each large station plans to be producing, largest first. Empty until the first reading. */
+/** What each large station should be producing, by its plan and the control room's instructions, largest first. Empty until the first reading. */
 export const stationOutputSchema = z.object({
   measuredAt: z.iso.datetime().nullable(),
   stations: z.array(
@@ -103,6 +103,8 @@ export const stationOutputSchema = z.object({
       capacityMw: z.number(),
       /** Null when the station has no reading. Negative while pumping. */
       mw: z.number().nullable(),
+      /** How far below its plan the control room has told it to run. Zero when it has not. */
+      turnedDownMw: z.number().nonnegative(),
     }),
   ),
 });

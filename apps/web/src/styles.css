@@ -576,6 +576,33 @@ thead th {
   stroke-width: 1;
 }
 
+/* A station told to make less than it planned. Dashed, so it is not read as one more colour of dot. */
+.turned-down {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.held-back {
+  margin-bottom: 10px;
+}
+
+.producers .told {
+  display: block;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.swatch.ring {
+  background: transparent;
+  border: 1.5px dashed var(--text);
+  border-radius: 50%;
+}
+
 /* ---- Wind farms: a turbine each, turning when the farm is generating ---- */
 
 .turbine,

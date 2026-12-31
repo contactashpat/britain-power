@@ -43,7 +43,7 @@ Elexon, NESO, Octopus ───poll──▶ ingest-market ──────mar
 
 | Path | What it does |
 |---|---|
-| `services/ingest-generation` | Polls Elexon's fuel-mix feed, translates its codes into our own, publishes `generation.updated`. Resumes from the last reading on the bus. Also polls Sheffield Solar's estimate of solar output (`generation.solar.updated`), each large station's planned output (`generation.stations.updated`) and the grid's frequency (`grid.frequency.updated`). |
+| `services/ingest-generation` | Polls Elexon's fuel-mix feed, translates its codes into our own, publishes `generation.updated`. Resumes from the last reading on the bus. Also polls Sheffield Solar's estimate of solar output (`generation.solar.updated`), each large station's planned output, changed by the control room's instructions to run above or below it (`generation.stations.updated`) and the grid's frequency (`grid.frequency.updated`). |
 | `services/ingest-market` | Polls Elexon's wholesale price, NESO's carbon intensity and Octopus's Agile household tariff, publishes `market.price.updated`, `market.carbon.updated` and `market.household.updated`. The tariff's region is set by `OCTOPUS_REGION` (default `C`, London). |
 | `services/ingest-outages` | Polls UK Power Networks' open list of live power cuts and publishes the whole list as `outages.updated`. Covers London, the South East and the East of England only. |
 | `services/ingest-gas` | Polls National Gas Transmission's data portal: live flows (what each entry point is putting in, what each kind of user is taking, gas in the pipes) every 10 minutes as `gas.flows.updated`, and the once-a-day figures (price, storage, opening linepack) hourly as `gas.daily.updated`. |

@@ -160,6 +160,13 @@ test.describe("getting around", () => {
 });
 
 test.describe("the power page's drawings", () => {
+  test("the power page says which wind farms have been told to make less", async ({ page }) => {
+    await page.goto("/power");
+    await expect(page.getByText("of wind is being held back")).toBeVisible();
+    await expect(page.locator(".turned-down")).toHaveCount(3);
+    await expect(page.getByRole("img", { name: /Moray East.*told to make 492 MW less/ })).toHaveCount(1);
+  });
+
   test("no label in the flow diagram is cut off at its edge", async ({ page }) => {
     await open(page, "/power");
     const drawing = (await page.locator(".flowchart svg").boundingBox())!;

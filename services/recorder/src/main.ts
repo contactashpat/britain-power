@@ -97,11 +97,11 @@ await runService("recorder", async (ctx) => {
     }),
 
     ctx.consume(stationsUpdated, async ({ data }) => {
-      const rows = data.stations.map((s) => ({ station_id: s.id, measured_at: data.measuredAt, mw: s.mw }));
+      const rows = data.stations.map((s) => ({ station_id: s.id, measured_at: data.measuredAt, mw: s.mw, turned_down_mw: s.turnedDownMw }));
       // Only the newest plan is kept, so an older event arriving late changes nothing.
       await sql`
         insert into station_output ${sql(rows)}
-        on conflict (station_id) do update set measured_at = excluded.measured_at, mw = excluded.mw
+        on conflict (station_id) do update set measured_at = excluded.measured_at, mw = excluded.mw, turned_down_mw = excluded.turned_down_mw
         where excluded.measured_at >= station_output.measured_at`;
     }),
 

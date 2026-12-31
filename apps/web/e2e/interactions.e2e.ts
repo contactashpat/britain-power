@@ -158,3 +158,26 @@ test.describe("getting around", () => {
     await expect(page.getByText("There is no measure by that name")).toHaveCount(0);
   });
 });
+
+test.describe("the power page's drawings", () => {
+  test("no label in the flow diagram is cut off at its edge", async ({ page }) => {
+    await open(page, "/power");
+    const drawing = (await page.locator(".flowchart svg").boundingBox())!;
+    const labels = await page.locator(".flowchart-node text").all();
+    expect(labels.length).toBeGreaterThan(2);
+    for (const label of labels) {
+      const box = (await label.boundingBox())!;
+      expect(box.x, await label.textContent() ?? "").toBeGreaterThanOrEqual(drawing.x);
+      expect(box.x + box.width, await label.textContent() ?? "").toBeLessThanOrEqual(drawing.x + drawing.width);
+    }
+  });
+
+  test("on a phone the zoom buttons sit beneath the map, not over it", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "On a wide screen the buttons sit in the map's corner, clear of its labels");
+    await open(page, "/power");
+    const map = (await page.locator(".map-frame").boundingBox())!;
+    const buttons = page.locator(".zoom button");
+    await expect(buttons.first()).toBeVisible();
+    for (const button of await buttons.all()) expect((await button.boundingBox())!.y).toBeGreaterThanOrEqual(map.y + map.height);
+  });
+});

@@ -17,6 +17,8 @@ interface Props {
 const MIN_HEIGHT = 260;
 const TOP = 24;
 const BAR = 12;
+/** How wide a letter is on average, as a share of the font size. Generous, so a label is never cut. */
+const CHARACTER_WIDTH = 0.56;
 
 /**
  * Power flowing from its sources, through the grid, to where it is used.
@@ -31,8 +33,11 @@ export function FlowChart({ sources, uses, middleLabel, smaller, ariaLabel }: Pr
   const narrow = width < 520;
   // Room for the labels on each side.
   const tight = width < 400;
-  const leftBar = tight ? 122 : narrow ? 136 : 190;
-  const rightBar = width - (tight ? 116 : narrow ? 148 : 190) - BAR;
+  // The labels' own length decides it on a small screen, where the usual room would cut a long one short.
+  const fontSize = tight ? 11 : narrow ? 12 : 13;
+  const roomFor = (nodes: FlowNode[]) => Math.ceil(Math.max(0, ...nodes.map((node) => `${node.label} 00%`.length)) * fontSize * CHARACTER_WIDTH) + 10;
+  const leftBar = Math.max(tight ? 122 : narrow ? 136 : 190, roomFor(sources));
+  const rightBar = width - Math.max(tight ? 116 : narrow ? 148 : 190, roomFor(uses)) - BAR;
   const middleBar = (leftBar + rightBar) / 2;
 
   const room = HEIGHT - TOP - 4;

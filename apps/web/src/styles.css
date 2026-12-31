@@ -1015,6 +1015,25 @@ thead th {
   gap: 4px;
 }
 
+/* On a phone the buttons would cover the map's own labels, so they sit in a row beneath it. */
+@media (max-width: 700px) {
+  .map-frame {
+    margin-bottom: 44px;
+    /* The frame normally clips to its rounded corners; here the drawing does, so the buttons can sit outside. */
+    overflow: visible;
+  }
+
+  .map-frame svg {
+    border-radius: 6px;
+  }
+
+  .zoom {
+    top: calc(100% + 6px);
+    right: 0;
+    flex-direction: row;
+  }
+}
+
 .zoom button {
   min-width: 32px;
   height: 32px;

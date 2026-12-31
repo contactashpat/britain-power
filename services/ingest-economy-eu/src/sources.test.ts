@@ -90,3 +90,41 @@ describe("toBundesbankUpdate", () => {
     expect(toBundesbankUpdate("nothing,here")).toBeNull();
   });
 });
+
+describe("the wider list of countries", () => {
+  it("gives only euro countries the European Central Bank's rate", async () => {
+    const { EURO_COUNTRIES, EUROPEAN_COUNTRIES } = await import("./sources.ts");
+    expect(EURO_COUNTRIES).not.toContain("SE");
+    expect(EUROPEAN_COUNTRIES).toEqual(expect.arrayContaining(["IT", "ES", "NL", "SE", "DK", "NO"]));
+  });
+
+  it("reads no Eurostat bond yield for Norway, which has none there", () => {
+    expect(eurostatSeries("NO").map((series) => series.indicator)).not.toContain("giltYield10y");
+    expect(eurostatSeries("SE").map((series) => series.indicator)).toContain("giltYield10y");
+  });
+});
+
+describe("toRiksbankUpdate", () => {
+  it("reads Sweden's rate for each day", async () => {
+    const { toRiksbankUpdate } = await import("./sources.ts");
+    const update = toRiksbankUpdate(JSON.parse(fixture("riksbank.json")))!;
+    expect(update).toMatchObject({ country: "SE", indicator: "bankRate", frequency: "daily" });
+    expect(update.points[0]).toEqual({ period: "1994-06-01", value: 6.95 });
+    expect(update.points.at(-1)).toEqual({ period: "2026-12-30", value: 2 });
+  });
+});
+
+describe("toNorgesBankUpdate", () => {
+  it("reads Norway's rate and bond yield from tables split by semicolons", async () => {
+    const { toNorgesBankUpdate } = await import("./sources.ts");
+    const rate = toNorgesBankUpdate(fixture("norges-bank-rate.csv"), "bankRate")!;
+    expect(rate).toMatchObject({ country: "NO", indicator: "bankRate", frequency: "daily" });
+    expect(rate.points.at(-1)).toEqual({ period: "2026-12-30", value: 4.5 });
+    expect(toNorgesBankUpdate(fixture("norges-bank-yield.csv"), "giltYield10y")!.points.at(-1)).toEqual({ period: "2026-12-30", value: 4.36 });
+  });
+
+  it("says so when the table has changed shape", async () => {
+    const { toNorgesBankUpdate } = await import("./sources.ts");
+    expect(() => toNorgesBankUpdate("a;b\n1;2", "bankRate")).toThrow();
+  });
+});

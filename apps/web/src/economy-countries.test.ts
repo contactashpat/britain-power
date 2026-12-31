@@ -1,7 +1,7 @@
 import type { EconomyLatest } from "@britain-power/api-contract";
 import type { Country, EconomyIndicator } from "@britain-power/events";
 import { describe, expect, it } from "vitest";
-import { aligned, countriesFrom, countryPeriod, latestLine, SHARED_MEASURES, toggledCountry, withParam } from "./economy-countries";
+import { aligned, COUNTRY_COLOURS, countriesFrom, MOST_COUNTRIES, OTHER_COUNTRIES, countryPeriod, latestLine, SHARED_MEASURES, toggledCountry, withParam } from "./economy-countries";
 
 const latest = (country: Country, id: EconomyIndicator, period: string, value: number): EconomyLatest => ({
   country,
@@ -31,9 +31,12 @@ describe("two countries, side by side", () => {
     expect(latestLine("US", "inflation", null)).toBeNull();
   });
 
-  it("reads the countries to show from the address, and shows all when none is named", () => {
+  it("reads the countries to show from the address, and shows the usual three when none is named", () => {
     expect(countriesFrom("DE")).toEqual(["DE"]);
-    expect(countriesFrom("DE,US,IT")).toEqual(["US", "DE"]);
+    expect(countriesFrom("DE,US,XX")).toEqual(["US", "DE"]);
+    expect(countriesFrom("NO,SE,DK")).toEqual(["SE", "DK", "NO"]);
+    // More than fit: the first few in page order.
+    expect(countriesFrom(OTHER_COUNTRIES.join(","))).toHaveLength(MOST_COUNTRIES);
     expect(countriesFrom(undefined)).toEqual(["US", "DE", "FR"]);
     expect(countriesFrom("GB")).toEqual(["US", "DE", "FR"]);
   });
@@ -44,7 +47,19 @@ describe("two countries, side by side", () => {
     expect(toggledCountry(["DE"], "DE")).toEqual(["DE"]);
   });
 
-  it("keeps the address short when every country is shown", () => {
+  it("won't switch on one more than fit, but still lets one be switched off", () => {
+    const full = OTHER_COUNTRIES.slice(0, MOST_COUNTRIES);
+    expect(toggledCountry(full, "NO")).toEqual(full);
+    expect(toggledCountry(full, full[0]!)).toEqual(full.slice(1));
+  });
+
+  it("gives every country its own colour and a note for every measure", () => {
+    expect(new Set(Object.values(COUNTRY_COLOURS)).size).toBe(OTHER_COUNTRIES.length + 1);
+    for (const measure of SHARED_MEASURES) for (const country of OTHER_COUNTRIES) expect(measure.caveats[country], `${measure.id} ${country}`).toEqual(expect.any(String));
+    expect(SHARED_MEASURES.find((measure) => measure.id === "wageGrowth")!.caveats.NL).toBe("The Netherlands' is hourly pay in businesses for a whole quarter, from 2000.");
+  });
+
+  it("keeps the address short when the usual countries are shown", () => {
     expect(withParam(["US", "DE", "FR"])).toEqual({});
     expect(withParam(["US", "DE"])).toEqual({ with: "US,DE" });
     expect(withParam(["DE"])).toEqual({ with: "DE" });

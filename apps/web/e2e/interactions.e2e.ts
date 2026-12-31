@@ -41,7 +41,7 @@ test.describe("comparing countries", () => {
     await expect(figures.getByText("Germany")).toBeVisible();
 
     // Two countries with one interest rate draw one line, and the page says so without being asked.
-    const sameLine = page.getByText("France's line lies exactly on Germany's");
+    const sameLine = page.getByText("Countries that use the euro share one rate");
     await expect(sameLine).toBeVisible();
 
     await germany.click();
@@ -179,5 +179,19 @@ test.describe("the power page's drawings", () => {
     const buttons = page.locator(".zoom button");
     await expect(buttons.first()).toBeVisible();
     for (const button of await buttons.all()) expect((await button.boundingBox())!.y).toBeGreaterThanOrEqual(map.y + map.height);
+  });
+});
+
+test.describe("more countries than fit", () => {
+  test("a sixth can't be switched on until one is switched off", async ({ page }) => {
+    await open(page, `${COUNTRIES}?with=US,DE,FR,IT,ES`);
+    const sweden = chips(page).getByText("Sweden");
+    await expect(sweden).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByText("Up to 5 countries can be shown")).toBeVisible();
+
+    await chips(page).getByRole("link", { name: "US" }).click();
+    await chips(page).getByRole("link", { name: "Sweden" }).click();
+    await expect(page).toHaveURL(/with=DE(%2C|,)FR(%2C|,)IT(%2C|,)ES(%2C|,)SE/);
+    await expect(page.locator("table.latest").first().getByText("Sweden")).toBeVisible();
   });
 });

@@ -2,24 +2,30 @@ import type { DataOf, EconomyFrequency, EconomyIndicator, economyIndicatorUpdate
 import { z } from "zod";
 
 /**
- * The publishers of the headline economic figures of countries that use
- * the euro. None needs a key. This file is the only place that knows their
- * addresses, series codes and formats.
+ * The publishers of the headline economic figures of European countries.
+ * None needs a key. This file is the only place that knows their addresses,
+ * series codes and formats.
  *
  *  - Eurostat: unemployment, prices, growth and pay, measured the same way
- *    in every EU country, so another country is one more code in the list
- *  - European Central Bank: the interest rate it sets for all of them
- *  - Deutsche Bundesbank: what the German government pays to borrow, daily
+ *    in every country it covers, so another country is one more code in the list
+ *  - European Central Bank: the interest rate it sets for every euro country
+ *  - Sveriges Riksbank and Norges Bank: the rates Sweden and Norway set for themselves
+ *  - Deutsche Bundesbank and Norges Bank: what their governments pay to borrow, daily
  *  - Eurostat again: what other governments pay to borrow, monthly
  */
 
-/** The euro countries read, by the two-letter codes the site and Eurostat share. */
-export const EURO_COUNTRIES = ["DE", "FR"] as const;
-export type EuroCountry = (typeof EURO_COUNTRIES)[number];
+/** The countries read, by the two-letter codes the site and Eurostat share. */
+export const EUROPEAN_COUNTRIES = ["DE", "FR", "IT", "ES", "NL", "SE", "DK", "NO"] as const;
+export type EuropeanCountry = (typeof EUROPEAN_COUNTRIES)[number];
+
+/** The ones that use the euro, and so share the European Central Bank's rate. */
+export const EURO_COUNTRIES = ["DE", "FR", "IT", "ES", "NL"] as const satisfies readonly EuropeanCountry[];
 
 const EUROSTAT = process.env.EUROSTAT_URL ?? "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data";
 const ECB = process.env.ECB_URL ?? "https://data-api.ecb.europa.eu";
 const BUNDESBANK = process.env.BUNDESBANK_URL ?? "https://api.statistiken.bundesbank.de";
+const RIKSBANK = process.env.RIKSBANK_URL ?? "https://api.riksbank.se";
+const NORGES_BANK = process.env.NORGES_BANK_URL ?? "https://data.norges-bank.no";
 const REQUEST_TIMEOUT_MS = 60_000;
 const HEADERS = { "user-agent": "Mozilla/5.0 (compatible; open-data-dashboard)" };
 
@@ -35,7 +41,7 @@ async function get(url: string, signal?: AbortSignal): Promise<Response> {
 
 const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text);
 
-function update(country: EuroCountry, indicator: EconomyIndicator, frequency: EconomyFrequency, points: Point[], releasedOn: string | null = null): Update | null {
+function update(country: EuropeanCountry, indicator: EconomyIndicator, frequency: EconomyFrequency, points: Point[], releasedOn: string | null = null): Update | null {
   if (points.length === 0) return null;
   return { country, indicator, frequency, releasedOn, nextReleaseOn: null, points: points.sort((a, b) => a.period.localeCompare(b.period)) };
 }
@@ -43,7 +49,7 @@ function update(country: EuroCountry, indicator: EconomyIndicator, frequency: Ec
 // ---- Eurostat ----
 
 export interface EurostatSeries {
-  country: EuroCountry;
+  country: EuropeanCountry;
   indicator: EconomyIndicator;
   frequency: "monthly" | "quarterly";
   dataset: string;
@@ -51,11 +57,14 @@ export interface EurostatSeries {
   filters: Record<string, string>;
 }
 
-/** Countries with no daily bond yield to read: Eurostat's monthly average stands in. Germany's comes daily from the Bundesbank. */
-const MONTHLY_YIELD: readonly EuroCountry[] = ["FR"];
+/**
+ * Countries with no daily bond yield to read: Eurostat's monthly average stands in.
+ * Germany's and Norway's come daily from their central banks; Eurostat has none for Norway.
+ */
+const MONTHLY_YIELD: readonly EuropeanCountry[] = ["FR", "IT", "ES", "NL", "SE", "DK"];
 
 /** The series Eurostat is asked for, for one country. */
-export function eurostatSeries(country: EuroCountry): EurostatSeries[] {
+export function eurostatSeries(country: EuropeanCountry): EurostatSeries[] {
   const geo = country;
   return [
     // Share of the workforce without work, by the international definition, seasonally adjusted.
@@ -119,7 +128,7 @@ export const fetchEcb = async (signal?: AbortSignal) =>
   (await get(`${ECB}/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV?format=csvdata&detail=dataonly`, signal)).text();
 
 /** The same rate holds in every euro country, so each gets it as its own. */
-export function toEcbUpdate(table: string, today: string, country: EuroCountry): Update | null {
+export function toEcbUpdate(table: string, today: string, country: (typeof EURO_COUNTRIES)[number]): Update | null {
   const [header, ...rows] = table.trim().split(/\r?\n/);
   const columns = header?.split(",") ?? [];
   const [day, value] = [columns.indexOf("TIME_PERIOD"), columns.indexOf("OBS_VALUE")];
@@ -146,4 +155,40 @@ export function toBundesbankUpdate(table: string): Update | null {
     return isDay(period) && /^-?\d+(\.\d+)?$/.test(figure) ? [{ period, value: Number(figure) }] : [];
   });
   return update("DE", "giltYield10y", "daily", points);
+}
+
+// ---- Sveriges Riksbank ----
+
+/** Sweden's policy rate for each working day since 1994. */
+const riksbankSchema = z.array(z.object({ date: z.string(), value: z.number() }));
+export type RiksbankAnswer = z.infer<typeof riksbankSchema>;
+
+export const fetchRiksbank = async (signal?: AbortSignal) =>
+  riksbankSchema.parse(await (await get(`${RIKSBANK}/swea/v1/Observations/SECBREPOEFF/1994-06-01`, signal)).json());
+
+export const toRiksbankUpdate = (answer: RiksbankAnswer): Update | null =>
+  update("SE", "bankRate", "daily", answer.flatMap(({ date, value }) => (isDay(date) ? [{ period: date, value }] : [])));
+
+// ---- Norges Bank ----
+
+/** Norway's policy rate, each working day from 1991. */
+export const fetchNorgesBankRate = async (signal?: AbortSignal) =>
+  (await get(`${NORGES_BANK}/api/data/IR/B.KPRA.SD.R?format=csv&locale=en`, signal)).text();
+
+/** The yield on Norwegian government bonds with ten years left to run, each working day from 2019. */
+export const fetchNorgesBankYield = async (signal?: AbortSignal) =>
+  (await get(`${NORGES_BANK}/api/data/GOVT_GENERIC_RATES/B.10Y.GBON?format=csv&locale=en`, signal)).text();
+
+/** Norges Bank's tables separate their columns with semicolons and name the two that matter. */
+export function toNorgesBankUpdate(table: string, indicator: "bankRate" | "giltYield10y"): Update | null {
+  const [header, ...rows] = table.trim().split(/\r?\n/);
+  const columns = header?.split(";") ?? [];
+  const [day, value] = [columns.indexOf("TIME_PERIOD"), columns.indexOf("OBS_VALUE")];
+  if (day < 0 || value < 0) throw new Error("Norges Bank's table has no date or value column");
+  const points = rows.flatMap((row) => {
+    const cells = row.split(";");
+    const [period, figure] = [cells[day] ?? "", cells[value] ?? ""];
+    return isDay(period) && /^-?\d+(\.\d+)?$/.test(figure) ? [{ period, value: Number(figure) }] : [];
+  });
+  return update("NO", indicator, "daily", points);
 }

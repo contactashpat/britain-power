@@ -2,7 +2,22 @@ import { economyIndicatorUpdated, inChunks, type DataOf } from "@britain-power/e
 import { pollEvery, runService } from "@britain-power/service-kit";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
-import { EURO_COUNTRIES, eurostatSeries, fetchBundesbank, fetchEcb, fetchEurostat, toBundesbankUpdate, toEcbUpdate, toEurostatUpdate } from "./sources.ts";
+import {
+  EURO_COUNTRIES,
+  EUROPEAN_COUNTRIES,
+  eurostatSeries,
+  fetchBundesbank,
+  fetchEcb,
+  fetchEurostat,
+  fetchNorgesBankRate,
+  fetchNorgesBankYield,
+  fetchRiksbank,
+  toBundesbankUpdate,
+  toEcbUpdate,
+  toEurostatUpdate,
+  toNorgesBankUpdate,
+  toRiksbankUpdate,
+} from "./sources.ts";
 
 const hours = (n: number) => n * 3_600_000;
 
@@ -36,7 +51,7 @@ await runService("ingest-economy-eu", async (ctx) => {
   await Promise.all([
     pollEvery(ctx, { name: "Eurostat figures", intervalMs: config.EUROSTAT_INTERVAL_MS }, async () => {
       const failed: string[] = [];
-      for (const series of EURO_COUNTRIES.flatMap(eurostatSeries)) {
+      for (const series of EUROPEAN_COUNTRIES.flatMap(eurostatSeries)) {
         if (ctx.signal.aborted) return;
         try {
           await publish(toEurostatUpdate(series, await fetchEurostat(series, ctx.signal)), `Eurostat's ${series.dataset}`);
@@ -52,6 +67,18 @@ await runService("ingest-economy-eu", async (ctx) => {
     pollEvery(ctx, { name: "European Central Bank rate", intervalMs: config.DAILY_INTERVAL_MS }, async () => {
       const table = await fetchEcb(ctx.signal);
       for (const country of EURO_COUNTRIES) await publish(toEcbUpdate(table, new Date().toISOString().slice(0, 10), country), "the central bank's table");
+    }),
+
+    pollEvery(ctx, { name: "Riksbank rate", intervalMs: config.DAILY_INTERVAL_MS }, async () => {
+      await publish(toRiksbankUpdate(await fetchRiksbank(ctx.signal)), "the Riksbank's answer");
+    }),
+
+    pollEvery(ctx, { name: "Norges Bank rate", intervalMs: config.DAILY_INTERVAL_MS }, async () => {
+      await publish(toNorgesBankUpdate(await fetchNorgesBankRate(ctx.signal), "bankRate"), "Norges Bank's rate table");
+    }),
+
+    pollEvery(ctx, { name: "Norges Bank bond yields", intervalMs: config.DAILY_INTERVAL_MS }, async () => {
+      await publish(toNorgesBankUpdate(await fetchNorgesBankYield(ctx.signal), "giltYield10y"), "Norges Bank's yield table");
     }),
 
     pollEvery(ctx, { name: "Bundesbank bond yields", intervalMs: config.DAILY_INTERVAL_MS }, async () => {

@@ -1,7 +1,7 @@
 import type { HighlightItem } from "@britain-power/api-contract";
 import { ECONOMY_INDICATORS, FINANCES_INDICATORS, HEALTH_INDICATORS, type EconomyIndicator, type FinancesIndicator, type HealthIndicator } from "@britain-power/events";
 import { formatValue as formatEconomy, periodLabel as economyPeriod, WORDING as ECONOMY_WORDING } from "./economy";
-import { countryHref, COUNTRY_NAMES, countryPeriod, SHARED_MEASURES } from "./economy-countries";
+import { countryHref, COUNTRY_NAMES, countryPeriod, EURO_AREA, SHARED_MEASURES } from "./economy-countries";
 import { formatValue as formatFinances, periodLabel as financesPeriod, WORDING as FINANCES_WORDING } from "./finances";
 import { formatValue as formatHealth, periodLabel as healthPeriod, WORDING as HEALTH_WORDING } from "./health";
 
@@ -80,6 +80,28 @@ export function highlightLine(item: HighlightItem): HighlightLine | null {
   return { ...about, line: `${figure}, the ${item.kind} ${reach}` };
 }
 
+const isEuroRate = (item: HighlightItem) => item.system === "economy" && item.indicator === "bankRate" && (EURO_AREA as string[]).includes(item.country);
+
+/**
+ * The euro countries share one central bank, so one change to its rate arrives
+ * once per country. They are told as one: the first is kept and named "Euro area".
+ */
+function euroRatesAsOne(items: HighlightItem[]): { item: HighlightItem; place?: string }[] {
+  const told = new Set<string>();
+  return items.flatMap((item) => {
+    if (!isEuroRate(item)) return [{ item }];
+    const change = `${item.kind}|${item.period}|${item.value}`;
+    if (told.has(change)) return [];
+    told.add(change);
+    return [{ item, place: "Euro area" }];
+  });
+}
+
 /** The highlights the page can word, in the order given, at most `most` of them. */
 export const highlightLines = (items: HighlightItem[], most: number): HighlightLine[] =>
-  items.flatMap((item) => highlightLine(item) ?? []).slice(0, most);
+  euroRatesAsOne(items)
+    .flatMap(({ item, place }) => {
+      const line = highlightLine(item);
+      return line ? [place ? { ...line, place } : line] : [];
+    })
+    .slice(0, most);

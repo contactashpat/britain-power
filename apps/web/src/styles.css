@@ -2010,7 +2010,19 @@ main > .card {
   margin-left: 8px;
 }
 
-/* Two countries' newest figures, side by side above a chart of both. */
+/* A country that can't be switched on until another is switched off. */
+.chips .full {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px dashed var(--hairline);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  opacity: 0.55;
+}
+
 /* Each country's newest figure, one to a row, above the chart they share. */
 .latest {
   margin: 0 0 8px;

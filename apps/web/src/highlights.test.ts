@@ -47,3 +47,18 @@ describe("highlightLine", () => {
     expect(highlightLines([item({ indicator: "somethingNew" }), item({ id: "a" }), item({ id: "b" })], 1).map((line) => line.id)).toEqual(["a"]);
   });
 });
+
+describe("the euro area's one interest rate", () => {
+  const rise = (country: HighlightItem["country"]) =>
+    item({ id: country, country, indicator: "bankRate", frequency: "daily", kind: "raised", period: "2026-12-23", value: 2.75, comparedWith: { period: "2026-12-22", value: 2.5 } });
+
+  it("is told once, however many euro countries report it", () => {
+    const lines = highlightLines([rise("DE"), rise("FR"), rise("IT"), rise("US")], 6);
+    expect(lines.map((line) => line.place)).toEqual(["Euro area", "US"]);
+    expect(lines[0]!.line).toBe("Raised from 2.5% to 2.75% on 23 Dec 2026");
+  });
+
+  it("leaves other measures from euro countries as they are", () => {
+    expect(highlightLines([item({ country: "DE" }), item({ country: "FR" })], 6).map((line) => line.place)).toEqual(["Germany", "France"]);
+  });
+});

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { calendarTicks, niceTicks } from "./charts/scale";
 import { TimeChart } from "./charts/TimeChart";
 import { formatTick, formatValue } from "./economy";
-import { aligned, COUNTRIES_PATH, COUNTRY_COLOURS, COUNTRY_NAMES, COUNTRY_SOURCES, latestLine, OTHER_COUNTRIES, SHARED_MEASURES, toggledCountry, withParam, type OtherCountry } from "./economy-countries";
+import { aligned, COUNTRIES_PATH, COUNTRY_COLOURS, COUNTRY_NAMES, COUNTRY_SOURCES, latestLine, MOST_COUNTRIES, OTHER_COUNTRIES, roomForMore, SHARED_MEASURES, toggledCountry, withParam, type OtherCountry } from "./economy-countries";
 import { RANGE_LABELS } from "./history/HistoryPage";
 import { Page } from "./page";
 import { isHistoryRange, type CountriesPage, type HistoryRange } from "./server/api";
@@ -53,7 +53,7 @@ export function CountriesCompare({ page }: { page: CountriesPage }) {
   return (
     <Page title={COUNTRIES_TITLE}>
       <p className="summary">
-        Pick countries to set beside Britain.{" "}
+        Pick up to {MOST_COUNTRIES} countries to set beside Britain.{" "}
         <span className="updated wraps">
           Each chart shows the same measure for every country on one scale, and pointing at one shows that month on all of them. Daily figures
           are shown as the last of each month. Countries don't always measure a thing the same way; each chart says where they differ.
@@ -67,6 +67,15 @@ export function CountriesCompare({ page }: { page: CountriesPage }) {
         </span>
         {OTHER_COUNTRIES.map((country) => {
           const on = page.others.includes(country);
+          // Full up: the rest wait until one is switched off.
+          if (!on && !roomForMore(page.others)) {
+            return (
+              <span key={country} className="full" aria-disabled="true">
+                <span className="swatch" style={{ background: "transparent" }} />
+                {COUNTRY_NAMES[country].short}
+              </span>
+            );
+          }
           return (
             <Link key={country} to={COUNTRIES_PATH} search={searchFor(toggledCountry(page.others, country), page.range)} className={on ? "chosen" : undefined} aria-pressed={on} replace>
               <span className="swatch" style={{ background: on ? COUNTRY_COLOURS[country] : "transparent" }} />
@@ -75,6 +84,7 @@ export function CountriesCompare({ page }: { page: CountriesPage }) {
           );
         })}
       </nav>
+      {!roomForMore(page.others) && <p className="note">Up to {MOST_COUNTRIES} countries can be shown beside Britain at once. Switch one off to pick another.</p>}
       <nav className="tabs" aria-label="How far back to show">
         {RANGES.map((each) => (
           <Link key={each} to={COUNTRIES_PATH} search={searchFor(page.others, each)} className={each === page.range ? "chosen" : undefined} replace>
@@ -115,7 +125,7 @@ export function CountriesCompare({ page }: { page: CountriesPage }) {
                   legend={false}
                   ariaLabel={`Line chart of ${measure.label.toLowerCase()} in ${lines.map(({ country }) => COUNTRY_NAMES[country].long).join(", ")}, ${monthYear.format(times[0]!)} to ${monthYear.format(times.at(-1)!)}`}
                 />
-                {measure.sameLine?.countries.every((country) => page.others.includes(country)) && <p className="note">{measure.sameLine.note}</p>}
+                {measure.sameLine && measure.sameLine.countries.filter((country) => page.others.includes(country)).length > 1 && <p className="note">{measure.sameLine.note}</p>}
                 {differences.length > 0 && (
                   <details className="about">
                     <summary>How these figures differ</summary>

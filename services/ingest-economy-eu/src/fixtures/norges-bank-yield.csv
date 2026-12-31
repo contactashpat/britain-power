@@ -1,0 +1,6 @@
+FREQ;Frequency;TENOR;Tenor;INSTRUMENT_TYPE;Instrument Type;DECIMALS;Decimals;TIME_PERIOD;OBS_VALUE
+B;Business;10Y;10 years;GBON;Government bonds;3;Three;2026-12-22;4.276
+B;Business;10Y;10 years;GBON;Government bonds;3;Three;2026-12-23;4.298
+B;Business;10Y;10 years;GBON;Government bonds;3;Three;2026-12-28;4.309
+B;Business;10Y;10 years;GBON;Government bonds;3;Three;2026-12-29;4.347
+B;Business;10Y;10 years;GBON;Government bonds;3;Three;2026-12-30;4.36

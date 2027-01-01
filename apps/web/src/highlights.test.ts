@@ -1,6 +1,7 @@
 import type { HighlightItem } from "@britain-power/api-contract";
 import { describe, expect, it } from "vitest";
-import { highlightLine, highlightLines } from "./highlights";
+import { COUNTRY_NAMES } from "./economy-countries";
+import { countryHighlightLines, highlightLine, highlightLines } from "./highlights";
 
 const item = (about: Partial<HighlightItem>): HighlightItem => ({
   id: "x",
@@ -19,7 +20,7 @@ const item = (about: Partial<HighlightItem>): HighlightItem => ({
 
 describe("highlightLine", () => {
   it("words a record with when the measure was last there", () => {
-    expect(highlightLine(item({}))).toEqual({ id: "x", label: "Unemployment", place: null, line: "5.1% in Aug–Oct 2026, the highest since Feb–Apr 2021", href: "/economy/unemployment" });
+    expect(highlightLine(item({}))).toEqual({ id: "x", label: "Unemployment", place: null, line: "5.1% in Aug–Oct 2026, the highest since Feb–Apr 2021", href: "/economy/unemployment", country: "GB" });
   });
 
   it("says how far back the figures go when there is no earlier match", () => {
@@ -67,5 +68,22 @@ describe("the order of the lines", () => {
   it("puts Britain's first and keeps the order given within each group", () => {
     const lines = highlightLines([item({ id: "de", country: "DE" }), item({ id: "gb1" }), item({ id: "us", country: "US" }), item({ id: "gb2", indicator: "inflation" })], 3);
     expect(lines.map((line) => line.id)).toEqual(["gb1", "gb2", "de"]);
+  });
+});
+
+describe("the lines for a page of chosen countries", () => {
+  it("keeps the economy figures of those countries only, and names each one's place", () => {
+    const lines = countryHighlightLines(
+      [item({ id: "nl", country: "NL" }), item({ id: "gb" }), item({ id: "us", country: "US" }), item({ id: "rsv", system: "health", indicator: "rsvAdmissions" })],
+      ["GB", "NL"],
+      8,
+    );
+    expect(lines.map((line) => [line.id, line.place])).toEqual([["nl", "Netherlands"], ["gb", COUNTRY_NAMES.GB.short]]);
+  });
+
+  it("tells the euro's rate once, for whichever euro countries are shown", () => {
+    const rise = (country: HighlightItem["country"]) =>
+      item({ id: country, country, indicator: "bankRate", frequency: "daily", kind: "raised", period: "2026-12-23", value: 2.75, comparedWith: { period: "2026-12-22", value: 2.5 } });
+    expect(countryHighlightLines([rise("DE"), rise("FR"), rise("IT")], ["GB", "FR", "IT"], 8).map((line) => line.place)).toEqual(["Euro area"]);
   });
 });

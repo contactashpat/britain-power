@@ -5,6 +5,7 @@ import { calendarTicks, niceTicks } from "./charts/scale";
 import { TimeChart } from "./charts/TimeChart";
 import { formatTick, formatValue } from "./economy";
 import { aligned, COUNTRIES_PATH, COUNTRY_COLOURS, COUNTRY_NAMES, COUNTRY_SOURCES, latestLine, MOST_COUNTRIES, OTHER_COUNTRIES, roomForMore, SHARED_MEASURES, toggledCountry, withParam, type OtherCountry } from "./economy-countries";
+import { countryHighlightLines } from "./highlights";
 import { RANGE_LABELS } from "./history/HistoryPage";
 import { Page } from "./page";
 import { isHistoryRange, type CountriesPage, type HistoryRange } from "./server/api";
@@ -40,6 +41,7 @@ export function CountriesCompare({ page }: { page: CountriesPage }) {
   const searchFor = (others: OtherCountry[], range: HistoryRange): CountriesSearch => ({ ...withParam(others), ...(range === COUNTRIES_DEFAULT_RANGE ? {} : { range }) });
   // Pointing at one chart shows the same month on all of them.
   const [hover, setHover] = useState<number | null>(null);
+  const noticed = countryHighlightLines(page.highlights, shown, 8);
   const { months, valuesOf } = aligned(page.series);
   const times = months.map(time);
   const measures = SHARED_MEASURES.flatMap((measure) => {
@@ -148,6 +150,28 @@ export function CountriesCompare({ page }: { page: CountriesPage }) {
       <p className="note">
         <Link to="/economy">← All economy measures</Link>
       </p>
+      {noticed.length > 0 && (
+        <section className="card noticed">
+          <h2>Worth noticing</h2>
+          <p className="note">Among the countries shown: figures that have just reached a level not seen for at least five years, and interest rates that have just been changed.</p>
+          <ul>
+            {noticed.map((each) => (
+              <li key={each.id}>
+                <div className="line">
+                  <strong>
+                    {each.label}
+                    <span className="place">
+                      {each.place !== "Euro area" && <span className="swatch" style={{ background: COUNTRY_COLOURS[each.country] }} />}
+                      {each.place}
+                    </span>
+                  </strong>
+                  <span>{each.line}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </Page>
   );
 }

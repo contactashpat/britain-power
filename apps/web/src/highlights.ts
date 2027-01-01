@@ -16,6 +16,8 @@ export interface HighlightLine {
   line: string;
   /** The page that shows the measure. */
   href: string;
+  /** Whose figure it is. */
+  country: HighlightItem["country"];
 }
 
 /** How one family of measures names, writes and dates its figures. */
@@ -70,7 +72,7 @@ export function highlightLine(item: HighlightItem): HighlightLine | null {
   const words = wordsFor(item);
   if (!words) return null;
   const figure = `${words.value(item.value)} ${words.joiner} ${words.period(item.period)}`;
-  const about = { id: item.id, label: words.label, place: words.place, href: words.href };
+  const about = { id: item.id, label: words.label, place: words.place, href: words.href, country: item.country };
 
   if (item.kind === "raised" || item.kind === "lowered") {
     const verb = item.kind === "raised" ? "Raised" : "Cut";
@@ -109,3 +111,17 @@ export const highlightLines = (items: HighlightItem[], most: number): HighlightL
   });
   return [...worded.filter((line) => line.place === null), ...worded.filter((line) => line.place !== null)].slice(0, most);
 };
+
+/**
+ * The highlights about the economies of the countries a page is showing, in
+ * the order given, at most `most` of them. Every line names its place, as
+ * Britain is only one of several here; the euro's rate is told once when any
+ * euro country is among them.
+ */
+export const countryHighlightLines = (items: HighlightItem[], shown: readonly HighlightItem["country"][], most: number): HighlightLine[] =>
+  euroRatesAsOne(items.filter((item) => item.system === "economy" && shown.includes(item.country) && SHARED_MEASURES.some((measure) => measure.id === item.indicator)))
+    .flatMap(({ item, place }) => {
+      const line = highlightLine(item);
+      return line ? [{ ...line, place: place ?? COUNTRY_NAMES[item.country].short }] : [];
+    })
+    .slice(0, most);

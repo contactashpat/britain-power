@@ -317,6 +317,8 @@ export interface CountriesPage {
   others: Exclude<Country, "GB">[];
   latest: Partial<Record<Country, EconomyLatest | null>>;
   series: { country: Country; id: EconomyHistory["id"]; points: EconomyHistory["points"] }[];
+  /** What has been noticed lately, about any country. Empty when it can't be read. */
+  highlights: HighlightItem[];
 }
 
 export const getEconomyCountries = createServerFn({ method: "GET" })
@@ -331,7 +333,8 @@ export const getEconomyCountries = createServerFn({ method: "GET" })
     // Names go into an address, so only letters are let through; the API checks them against its own list.
     const names = [...new Set(data.measures)].filter((name) => /^[A-Za-z0-9]+$/.test(name)).slice(0, 12);
     const shown: Country[] = ["GB", ...others];
-    const [latest, histories] = await Promise.all([
+    const [noticed, latest, histories] = await Promise.all([
+      get("/v1/highlights", highlightsSchema).catch(() => null),
       Promise.all(shown.map((country) => get(`/v1/economy/latest?country=${country}`, economyLatestSchema).catch(() => null))),
       Promise.all(
         shown.flatMap((country) =>
@@ -345,6 +348,7 @@ export const getEconomyCountries = createServerFn({ method: "GET" })
       others,
       latest: Object.fromEntries(shown.map((country, index) => [country, withoutHistory(latest[index] ?? null)])),
       series: histories.flatMap((history) => (history ? [{ country: history.country, id: history.id, points: history.points }] : [])),
+      highlights: noticed?.highlights ?? [],
     };
   });
 

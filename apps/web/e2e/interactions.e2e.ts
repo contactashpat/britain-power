@@ -58,6 +58,16 @@ test.describe("comparing countries", () => {
     await expect(figures.getByText("Germany")).toBeVisible();
   });
 
+  test("what is worth noticing is listed for the countries shown, and only those", async ({ page }) => {
+    const places = page.locator(".noticed .place");
+    await open(page, COUNTRIES);
+    await expect(places.filter({ hasText: "Euro area" })).toHaveCount(1);
+    await expect(places.filter({ hasText: "US" })).not.toHaveCount(0);
+    await open(page, `${COUNTRIES}?with=US`);
+    await expect(places.filter({ hasText: "US" })).not.toHaveCount(0);
+    await expect(places.filter({ hasText: "Euro area" })).toHaveCount(0);
+  });
+
   test("the notes on how countries differ are folded away until asked for", async ({ page }) => {
     await open(page, COUNTRIES);
     const card = page.locator("section.measure").first();

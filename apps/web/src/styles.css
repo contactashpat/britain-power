@@ -2132,7 +2132,8 @@ main > .card {
   list-style: none;
 }
 
-.noticed a {
+.noticed a,
+.noticed .line {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -2142,13 +2143,20 @@ main > .card {
   font-size: 14px;
 }
 
-.noticed a span {
+.noticed a span,
+.noticed .line span {
   color: var(--text-secondary);
 }
 
 .noticed a:hover strong,
 .noticed a:focus-visible strong {
   text-decoration: underline;
+}
+
+.noticed .place .swatch {
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
 }
 
 .noticed .place {

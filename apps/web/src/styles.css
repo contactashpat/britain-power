@@ -220,6 +220,27 @@ h2 {
     min-height: 0;
     aspect-ratio: auto;
   }
+
+  /*
+   * The card is as tall as the screen allows, so an opened list scrolls in a
+   * space of its own instead of squeezing the map away. Its heading stays
+   * in view to close it again.
+   */
+  .area-map .stations[open] {
+    flex: none;
+    max-height: 30%;
+    overflow-y: auto;
+  }
+
+  .area-map .stations[open] summary {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    width: auto;
+    margin-bottom: 0;
+    padding-bottom: 8px;
+    background: var(--surface);
+  }
 }
 
 /* ---- Small print, folded away ---- */

@@ -167,6 +167,20 @@ test.describe("the power page's drawings", () => {
     await expect(page.getByRole("img", { name: /Moray East.*told to make 492 MW less/ })).toHaveCount(1);
   });
 
+  test("the list of stations opens beneath the map without hiding it, and closes again", async ({ page }) => {
+    await page.goto("/power");
+    const map = page.locator(".area-map .map-frame");
+    const heading = page.locator(".stations summary");
+    const closed = (await map.boundingBox())!.height;
+    await heading.click();
+    await expect(page.getByRole("cell", { name: "Nuclear" }).first()).toBeVisible();
+    expect((await map.boundingBox())!.height).toBeGreaterThan(150);
+    await page.locator(".stations").evaluate((list) => (list.scrollTop = 400));
+    await expect(heading).toBeInViewport();
+    await heading.click();
+    expect((await map.boundingBox())!.height).toBe(closed);
+  });
+
   test("no label in the flow diagram is cut off at its edge", async ({ page }) => {
     await open(page, "/power");
     const drawing = (await page.locator(".flowchart svg").boundingBox())!;

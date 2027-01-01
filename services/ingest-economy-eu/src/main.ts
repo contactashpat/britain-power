@@ -9,12 +9,14 @@ import {
   fetchBundesbank,
   fetchEcb,
   fetchEurostat,
+  fetchNationalbanken,
   fetchNorgesBankRate,
   fetchNorgesBankYield,
   fetchRiksbank,
   toBundesbankUpdate,
   toEcbUpdate,
   toEurostatUpdate,
+  toNationalbankenUpdate,
   toNorgesBankUpdate,
   toRiksbankUpdate,
 } from "./sources.ts";
@@ -71,6 +73,10 @@ await runService("ingest-economy-eu", async (ctx) => {
 
     pollEvery(ctx, { name: "Riksbank rate", intervalMs: config.DAILY_INTERVAL_MS }, async () => {
       await publish(toRiksbankUpdate(await fetchRiksbank(ctx.signal)), "the Riksbank's answer");
+    }),
+
+    pollEvery(ctx, { name: "Nationalbanken rate", intervalMs: config.DAILY_INTERVAL_MS }, async () => {
+      await publish(toNationalbankenUpdate(await fetchNationalbanken(ctx.signal), new Date().toISOString().slice(0, 10)), "Danmarks Nationalbank's answer");
     }),
 
     pollEvery(ctx, { name: "Norges Bank rate", intervalMs: config.DAILY_INTERVAL_MS }, async () => {

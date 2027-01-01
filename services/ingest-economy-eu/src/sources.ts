@@ -9,7 +9,7 @@ import { z } from "zod";
  *  - Eurostat: unemployment, prices, growth and pay, measured the same way
  *    in every country it covers, so another country is one more code in the list
  *  - European Central Bank: the interest rate it sets for every euro country
- *  - Sveriges Riksbank and Norges Bank: the rates Sweden and Norway set for themselves
+ *  - Sveriges Riksbank, Norges Bank and Danmarks Nationalbank: the rates Sweden, Norway and Denmark set for themselves
  *  - Deutsche Bundesbank and Norges Bank: what their governments pay to borrow, daily
  *  - Eurostat again: what other governments pay to borrow, monthly
  */
@@ -26,6 +26,7 @@ const ECB = process.env.ECB_URL ?? "https://data-api.ecb.europa.eu";
 const BUNDESBANK = process.env.BUNDESBANK_URL ?? "https://api.statistiken.bundesbank.de";
 const RIKSBANK = process.env.RIKSBANK_URL ?? "https://api.riksbank.se";
 const NORGES_BANK = process.env.NORGES_BANK_URL ?? "https://data.norges-bank.no";
+const NATIONALBANKEN = process.env.NATIONALBANKEN_URL ?? "https://www.nationalbanken.dk";
 const REQUEST_TIMEOUT_MS = 60_000;
 const HEADERS = { "user-agent": "Mozilla/5.0 (compatible; open-data-dashboard)" };
 
@@ -191,4 +192,39 @@ export function toNorgesBankUpdate(table: string, indicator: "bankRate" | "giltY
     return isDay(period) && /^-?\d+(\.\d+)?$/.test(figure) ? [{ period, value: Number(figure) }] : [];
   });
   return update("NO", indicator, "daily", points);
+}
+
+// ---- Danmarks Nationalbank ----
+
+const nationalbankenSchema = z.object({
+  rates: z.array(z.object({ rateCode: z.object({ code: z.string() }), date: z.string(), rate: z.number() })),
+});
+export type NationalbankenAnswer = z.infer<typeof nationalbankenSchema>;
+
+/** The bank's four rates, each as the days it was changed. */
+export const fetchNationalbanken = async (signal?: AbortSignal) =>
+  nationalbankenSchema.parse(await (await get(`${NATIONALBANKEN}/api/interestrates?format=json&lang=en&startDate=1992-04-01`, signal)).json());
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The certificates of deposit rate: what banks earn on money placed with the
+ * central bank, and the rate it moves to hold the krone steady against the
+ * euro. The bank gives only the days the rate changed, so every day up to
+ * `today` is filled in with the rate then in force, as the other central
+ * banks' tables are.
+ */
+export function toNationalbankenUpdate(answer: NationalbankenAnswer, today: string): Update | null {
+  const changes = answer.rates
+    .flatMap(({ rateCode, date, rate }) => (rateCode.code === "IND" && isDay(date.slice(0, 10)) ? [{ period: date.slice(0, 10), value: rate }] : []))
+    .filter((change) => change.period <= today)
+    .sort((a, b) => a.period.localeCompare(b.period));
+  const points: Point[] = [];
+  changes.forEach((change, index) => {
+    const until = changes[index + 1]?.period ?? new Date(Date.parse(today) + DAY_MS).toISOString().slice(0, 10);
+    for (let day = Date.parse(change.period); day < Date.parse(until); day += DAY_MS) {
+      points.push({ period: new Date(day).toISOString().slice(0, 10), value: change.value });
+    }
+  });
+  return update("DK", "bankRate", "daily", points);
 }

@@ -114,6 +114,26 @@ describe("toRiksbankUpdate", () => {
   });
 });
 
+describe("toNationalbankenUpdate", () => {
+  it("fills every day with the rate in force, from the days Denmark's rate changed", async () => {
+    const { toNationalbankenUpdate } = await import("./sources.ts");
+    const update = toNationalbankenUpdate(JSON.parse(fixture("nationalbanken.json")), "2026-12-31")!;
+    expect(update).toMatchObject({ country: "DK", indicator: "bankRate", frequency: "daily" });
+    expect(update.points[0]).toEqual({ period: "1992-04-01", value: 9.9 });
+    const on = (day: string) => update.points.find((point) => point.period === day)?.value;
+    expect([on("2026-12-17"), on("2026-12-18"), on("2026-12-31")]).toEqual([2.1, 2.35, 2.35]);
+    expect(update.points.at(-1)!.period).toBe("2026-12-31");
+    expect(new Set(update.points.map((point) => point.period)).size).toBe(update.points.length);
+  });
+
+  it("leaves out a change dated after today", async () => {
+    const { toNationalbankenUpdate } = await import("./sources.ts");
+    const rate = (date: string, value: number) => ({ rateCode: { code: "IND" }, date: `${date}T00:00:00`, rate: value });
+    const update = toNationalbankenUpdate({ rates: [rate("2026-12-01", 2), rate("2027-01-05", 3), { ...rate("2026-12-02", 9), rateCode: { code: "UDL" } }] }, "2026-12-03")!;
+    expect(update.points).toEqual([{ period: "2026-12-01", value: 2 }, { period: "2026-12-02", value: 2 }, { period: "2026-12-03", value: 2 }]);
+  });
+});
+
 describe("toNorgesBankUpdate", () => {
   it("reads Norway's rate and bond yield from tables split by semicolons", async () => {
     const { toNorgesBankUpdate } = await import("./sources.ts");

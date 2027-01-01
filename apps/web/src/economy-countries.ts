@@ -45,7 +45,7 @@ export const COUNTRY_SOURCES: Record<Country, string> = {
   ES: "Eurostat and the European Central Bank for Spain",
   NL: "Eurostat and the European Central Bank for the Netherlands",
   SE: "Eurostat and Sveriges Riksbank for Sweden",
-  DK: "Eurostat for Denmark",
+  DK: "Eurostat and Danmarks Nationalbank for Denmark",
   NO: "Eurostat and Norges Bank for Norway",
 };
 
@@ -123,7 +123,7 @@ export const SHARED_MEASURES: SharedMeasure[] = [
           : code === "NO"
             ? "Norway's is the policy rate of its own central bank, Norges Bank, from 1991."
             : code === "DK"
-              ? "Denmark sets its own rate to hold the krone steady against the euro. It is not shown yet."
+              ? "Denmark's is the rate its own central bank, Danmarks Nationalbank, pays on certificates of deposit, from 1992. The bank moves it to hold the krone steady against the euro."
               : `${possessive(name)} rate is the European Central Bank's too.`,
       ),
     },

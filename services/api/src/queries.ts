@@ -23,7 +23,7 @@ import {
 import { BRITAIN, EUROPE_COUNTRIES } from "@britain-power/europe-grid";
 import { z } from "zod";
 import { GAS_ENTRY_POINTS } from "@britain-power/gas-network";
-import { STATIONS } from "@britain-power/stations";
+import { METERED_WIND_FARMS, STATIONS } from "@britain-power/stations";
 import type { GasHistory, GasLatest, EuropeLatest, RainHistory, RiverState, WaterLatest, WeatherLatest } from "@britain-power/api-contract";
 import type { Sql } from "postgres";
 import { SOLAR_HOLD_MS, solarAt, type SolarReading } from "./solar.ts";
@@ -200,6 +200,10 @@ export async function stationOutput(sql: Sql): Promise<StationOutput> {
       mw: byId.get(id)?.mw ?? null,
       turnedDownMw: byId.get(id)?.turned_down_mw ?? 0,
     })).sort((a, b) => (b.mw ?? -Infinity) - (a.mw ?? -Infinity) || b.capacityMw - a.capacityMw),
+    windFarms: METERED_WIND_FARMS.flatMap(({ id, name, capacityMw }) => {
+      const row = byId.get(id);
+      return row ? [{ id, name, capacityMw, mw: row.mw, turnedDownMw: row.turned_down_mw }] : [];
+    }),
   };
 }
 

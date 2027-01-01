@@ -1,5 +1,5 @@
 import type { DataOf, stationsUpdated } from "@britain-power/events";
-import { STATIONS, type Station } from "@britain-power/stations";
+import { METERED } from "@britain-power/stations";
 import { z } from "zod";
 
 /**
@@ -116,7 +116,8 @@ export function instructedLevels(segments: InstructionSegment[], at: Date): Map<
 }
 
 /**
- * Add up each station's units at `at`: what each planned, or what it has
+ * Add up each station's units at `at`, for the large stations and the
+ * smaller wind farms that report to the grid: what each planned, or what it has
  * been told to do instead. A unit with no plan for that moment counts as
  * zero; a station none of whose units has one is left out, so "no reading"
  * is never mistaken for "switched off".
@@ -124,7 +125,7 @@ export function instructedLevels(segments: InstructionSegment[], at: Date): Map<
 export function toStationOutput(
   segments: PlanSegment[],
   at: Date,
-  stations: Station[] = STATIONS,
+  stations: { id: string; units: string[] }[] = METERED,
   instructions: InstructionSegment[] = [],
 ): StationOutput | null {
   const time = at.getTime();

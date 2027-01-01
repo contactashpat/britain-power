@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import type { StationOutput } from "@britain-power/api-contract";
 import { expect, test, type Page } from "@playwright/test";
 
 const COUNTRIES = "/economy/countries";
@@ -160,11 +162,17 @@ test.describe("getting around", () => {
 });
 
 test.describe("the power page's drawings", () => {
-  test("the power page says which wind farms have been told to make less", async ({ page }) => {
+  test("the power page marks every station told to make less, and adds up the wind held back", async ({ page }) => {
+    // Worked out from the recording, so recording again on a day with nothing held back does not break this.
+    const recorded: StationOutput = JSON.parse(readFileSync(new URL("./fixtures/generation.stations.json", import.meta.url), "utf8"));
+    const told = [...recorded.stations, ...recorded.windFarms].filter((station) => station.turnedDownMw > 0);
+    const windHeldBack = [...recorded.stations.filter((station) => station.fuel === "wind"), ...recorded.windFarms].reduce((sum, farm) => sum + farm.turnedDownMw, 0);
+
     await page.goto("/power");
-    await expect(page.getByText("of wind is being held back")).toBeVisible();
-    await expect(page.locator(".turned-down")).toHaveCount(3);
-    await expect(page.getByRole("img", { name: /Moray East.*told to make 492 MW less/ })).toHaveCount(1);
+    await expect(page.locator(".turned-down")).toHaveCount(told.length);
+    await expect(page.getByText("of wind is being held back")).toHaveCount(windHeldBack > 0 ? 1 : 0);
+    if (windHeldBack > 0) await expect(page.locator(".held-back strong")).toHaveText(`${windHeldBack.toLocaleString("en-GB")} MW of wind is being held back.`);
+    await expect(page.locator(".farms g.making")).not.toHaveCount(0);
   });
 
   test("the list of stations opens beneath the map without hiding it, and closes again", async ({ page }) => {

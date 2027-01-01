@@ -105,9 +105,10 @@ const data = {
       return { id, name, fuel, capacityMw, x, y };
     }),
   // Smallest last, as for stations. One or two may fall off the edge of the map; those are left out.
-  windFarms: WIND_FARMS.map(({ name, capacityMw, lon, lat }) => {
+  // A farm with an id reports to the grid, so the page can look up what it is making.
+  windFarms: WIND_FARMS.map(({ id, name, capacityMw, lon, lat }) => {
     const [x, y] = round(projection([lon, lat]));
-    return { name, capacityMw, x, y };
+    return { ...(id && { id }), name, capacityMw, x, y };
   }).filter(({ x, y }) => x >= 0 && x <= WIDTH && y >= 0 && y <= height),
 };
 

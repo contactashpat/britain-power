@@ -1,5 +1,5 @@
 import type { LatestGeneration, Outages, StationOutput } from "@britain-power/api-contract";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { About } from "../About";
 import { formatMw, formatPower, formatWhen } from "../format";
 import { useSize } from "../charts/useWidth";
@@ -29,15 +29,27 @@ export interface Station {
 }
 /** Britain's largest power stations and wind farms, biggest first. */
 export const STATIONS = map.stations as Station[];
-/** Every other working wind farm: too small to report its output one by one, so drawn without a reading. */
-const WIND_FARMS = map.windFarms.map((farm, index): Marker => ({
+/** Every other working wind farm. Most are too small to report their output one by one; those that do have an id. */
+interface FarmMarker extends Marker {
+  id?: string;
+  capacityMw: number;
+}
+const WIND_FARMS = (map.windFarms as { id?: string; name: string; capacityMw: number; x: number; y: number }[]).map((farm, index): FarmMarker => ({
   key: `farm-${index}`,
+  id: farm.id,
+  capacityMw: farm.capacityMw,
   x: farm.x,
   y: farm.y,
   radius: 2.6 + Math.sqrt(farm.capacityMw) / 4,
   title: farm.name,
   detail: `Wind · ${formatPower(farm.capacityMw)} · no live reading`,
 }));
+type FarmReading = StationOutput["windFarms"][number];
+/** A farm's mark as it stands now: with what it is making, when it reports that. */
+const withReading = (farm: FarmMarker, reading: FarmReading | undefined): FarmMarker =>
+  reading
+    ? { ...farm, detail: `Wind · ${formatPower(Math.max(reading.mw, 0))} of ${formatPower(farm.capacityMw)}${reading.turnedDownMw > 0 ? ` · told to make ${formatPower(reading.turnedDownMw)} less` : ""}` }
+    : farm;
 /** The kinds of station on the map, in the order the buttons list them. */
 const STATION_FUELS = (["wind", "gas", "nuclear", "biomass", "pumpedStorage"] as const).filter((fuel) =>
   STATIONS.some((station) => station.fuel === fuel),
@@ -89,11 +101,13 @@ export function GridMap({
   }
   const outputMw = new Map(output.stations.map((station) => [station.id, station.mw]));
   const turnedDownMw = new Map(output.stations.map((station) => [station.id, station.turnedDownMw]));
+  const farmReadings = useMemo(() => new Map(output.windFarms.map((farm) => [farm.id, farm])), [output.windFarms]);
 
   // The mark under the pointer, or focused with the keyboard.
   const [active, setActive] = useState<Marker | null>(null);
   // Layers switched off with the buttons. Everything is shown to begin with.
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const farmsTurnedDown = hidden.has("wind") ? [] : WIND_FARMS.filter((farm) => farm.id && (farmReadings.get(farm.id)?.turnedDownMw ?? 0) > 0);
   const toggle = (layer: string) => {
     const next = new Set(hidden);
     if (!next.delete(layer)) next.add(layer);
@@ -304,7 +318,7 @@ export function GridMap({
         >
           <path className="neighbours" d={map.neighbours} />
           <path className="britain" d={map.britain} />
-          {!hidden.has("wind") && <WindFarms onHover={hoverFarm} />}
+          {!hidden.has("wind") && <WindFarms readings={farmReadings} onHover={hoverFarm} />}
           {stationMarkers.map((marker, index) =>
             marker.turn !== undefined ? (
               <Turbine
@@ -363,6 +377,9 @@ export function GridMap({
                 r={(marker.turn !== undefined ? marker.radius * TURBINE_SCALE * view.zoom ** 0.4 : marker.radius) * s + 3 * s}
               />
             ))}
+          {farmsTurnedDown.map((farm) => (
+            <circle key={farm.key} className="turned-down" cx={farm.x} cy={farm.y} r={farm.radius * markScale * view.zoom ** 0.4 * s + 2 * s} />
+          ))}
           {/* Shape as well as colour: stations are round, cuts are diamonds; planned work is hollow. */}
           {cutMarkers.map((marker) => {
             const half = marker.radius * s * 0.9;
@@ -432,11 +449,11 @@ export function GridMap({
               <TurbineIcon still /> Not generating
             </span>
             <span className="key-item">
-              <TurbineIcon small /> Smaller wind farm, no live reading
+              <TurbineIcon small /> Smaller wind farm, green when generating
             </span>
           </>
         )}
-        {stationMarkers.some((marker) => marker.turnedDown) && (
+        {(stationMarkers.some((marker) => marker.turnedDown) || farmsTurnedDown.length > 0) && (
           <span className="key-item">
             <span className="swatch ring" /> Told to make less than planned
           </span>
@@ -455,7 +472,8 @@ export function GridMap({
         control room has told to make less than it planned, most often a wind farm whose power the
         wires near it cannot carry away. The small grey turbines are every
         other working wind farm in Great Britain, from the government's Renewable Energy Planning
-        Database (Open Government Licence v3.0); they don't report output one by one, so they stand still.
+        Database (Open Government Licence v3.0). About a hundred of them report their output to the grid and turn
+        green while they are generating; the rest don't report one by one. None of them spin.
         Point at any mark for details. Dashes move the way the power flows; thicker lines carry more.
         Zoom with the buttons, by pinching, or by scrolling with Ctrl or ⌘ held; then drag to move the map. Power cuts are shown for{" "}
         {outages.operators.map((operator) => `${operator.name} (${operator.area})`).join(", ")} only. The rest
@@ -502,10 +520,12 @@ export function GridMap({
  * left alone: their size follows the zoom through CSS, and one pair of
  * listeners on the group serves them all.
  */
-const WindFarms = memo(function WindFarms({ onHover }: { onHover: (marker: Marker | null) => void }) {
+const WindFarms = memo(function WindFarms({ readings, onHover }: { readings: Map<string, FarmReading>; onHover: (marker: Marker | null) => void }) {
+  const readingOf = (farm: FarmMarker) => (farm.id ? readings.get(farm.id) : undefined);
   const farmAt = (event: React.PointerEvent) => {
     const index = (event.target as Element).closest<SVGGElement>("[data-farm]")?.dataset.farm;
-    return index === undefined ? null : (WIND_FARMS[Number(index)] ?? null);
+    const farm = index === undefined ? undefined : WIND_FARMS[Number(index)];
+    return farm ? withReading(farm, readingOf(farm)) : null;
   };
   return (
     <g className="farms" onPointerOver={(event) => onHover(farmAt(event))} onPointerOut={() => onHover(null)}>
@@ -513,6 +533,7 @@ const WindFarms = memo(function WindFarms({ onHover }: { onHover: (marker: Marke
         <g
           key={farm.key}
           data-farm={index}
+          className={turnSeconds(readingOf(farm)?.mw ?? null, farm.capacityMw) === null ? undefined : "making"}
           style={{
             transform: `translate(${farm.x}px, ${farm.y}px) scale(calc(var(--s) * var(--farm) * ${farm.radius.toFixed(2)}))`,
           }}

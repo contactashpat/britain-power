@@ -1,0 +1,353 @@
+{
+  "A'Chruach (Phase 1)": [
+    "ACHRW-1"
+  ],
+  "Afton Wind Farm": [
+    "AFTOW-1"
+  ],
+  "Aikengall II, Wester Dod Community Wind Farm": [
+    "AKGLW-2"
+  ],
+  "Aikengall IIa Community Wind Farm": [
+    "AKGLW-3"
+  ],
+  "Airies Farm": [
+    "AIRSW-1"
+  ],
+  "An Suidhe": [
+    "ANSUW-1"
+  ],
+  "Andershaw": [
+    "ASHWW-1"
+  ],
+  "Arecleoch Windfarm": [
+    "ARCHW-1"
+  ],
+  "Assel Valley Wind Farm": [
+    "ASLVW-1"
+  ],
+  "Auchrobert Wind Farm": [
+    "ABRTW-1"
+  ],
+  "Bad a Cheo Wind Farm": [
+    "BDCHW-1"
+  ],
+  "Baillie Wind Farm": [
+    "BABAW-1"
+  ],
+  "Barrow": [
+    "BOWLW-1"
+  ],
+  "Beinn an Tuirc Phase 2": [
+    "BTUIW-2"
+  ],
+  "Beinneun": [
+    "BEINW-1"
+  ],
+  "Benbrack Wind Farm": [
+    "BENBW-1"
+  ],
+  "Berry Burn": [
+    "BRYBW-1"
+  ],
+  "Bhlaraidh (previously Balmacaan)": [
+    "BHLAW-1"
+  ],
+  "Black Law": [
+    "BLLA-1"
+  ],
+  "Black Law Extension - 1a": [
+    "BLLA-2"
+  ],
+  "Blackcraig": [
+    "BLKWW-1"
+  ],
+  "Blary Hill Wind Farm": [
+    "BLARW-1"
+  ],
+  "Braes O'Doune": [
+    "BRDUW-1"
+  ],
+  "Brochloch Rig (formerly Windy Standard II)": [
+    "WISTW-2"
+  ],
+  "Broken Cross (Former Surface Mine)": [
+    "BROCW-1"
+  ],
+  "Burn of Whilk": [
+    "BNWKW-1"
+  ],
+  "Camster": [
+    "CMSTW-1"
+  ],
+  "Camster II": [
+    "CMSTW-2"
+  ],
+  "Carraig Gheal": [
+    "CRGHW-1"
+  ],
+  "Causeymire": [
+    "CAUSW-1"
+  ],
+  "Clachan Flats Wind Farm": [
+    "CLFLW-1"
+  ],
+  "Coire Na Cloiche Wind Farm": [
+    "CNCLW-1"
+  ],
+  "Corriegarth": [
+    "CGTHW-1"
+  ],
+  "Corriemoillie": [
+    "CRMLW-1"
+  ],
+  "Cour Wind Farm": [
+    "COUWW-1"
+  ],
+  "Creag Riabhach Wind Farm": [
+    "CREAW-1"
+  ],
+  "Crossdykes": [
+    "CRDEW-1",
+    "CRDEW-2"
+  ],
+  "Crystal Rig Wind Farm Phase 2a": [
+    "CRYRW-2"
+  ],
+  "Crystal Rig Wind Farm Phase III": [
+    "CRYRW-3"
+  ],
+  "Cumberhead Wind Farm": [
+    "CUMHW-1"
+  ],
+  "Dalquhandy Windfarm": [
+    "DALQW-1"
+  ],
+  "Dalswinton": [
+    "DALSW-1"
+  ],
+  "Dersalloch": [
+    "DRSLW-1"
+  ],
+  "Dorenell Wind Farm (Previously Site A and B Scaut Hill)": [
+    "DOREW-1",
+    "DOREW-2"
+  ],
+  "Douglas West and Dalquhandy Renewable Energy Project": [
+    "DOUGW-1"
+  ],
+  "Dun Law Extension": [
+    "DNLWW-1"
+  ],
+  "Dunmaglass Wind Farm": [
+    "DUNGW-1"
+  ],
+  "Easter Tulloch Wind Farm (Tullo Extension)": [
+    "TULWW-2"
+  ],
+  "Edinbane Wind Farm": [
+    "EDINW-1"
+  ],
+  "Enoch Hill": [
+    "ENHLW-1"
+  ],
+  "European Offshore Wind Deployment Centre (EOWDC) (Aberdeen Bay - Demonstration site)": [
+    "ABRBO-1"
+  ],
+  "Ewe Hill (extension)": [
+    "EWHLW-1"
+  ],
+  "Fallago Rig": [
+    "FALGW-1"
+  ],
+  "Farr Wind Farm": [
+    "FAARW-1",
+    "FAARW-2"
+  ],
+  "Freasdail Wind Farm": [
+    "FSDLW-1"
+  ],
+  "Galawhistle": [
+    "GLWSW-1"
+  ],
+  "Glen App": [
+    "GNAPW-1"
+  ],
+  "Glen Kyllachy Wind Farm": [
+    "GLNKW-1"
+  ],
+  "Glenchamber Wind Farm": [
+    "GLCHW-1"
+  ],
+  "Glens of Foudland": [
+    "GLOFW-1"
+  ],
+  "Gordonbush": [
+    "GORDW-1"
+  ],
+  "Gordonbush (extension)": [
+    "GORDW-2"
+  ],
+  "Gordonstown Hill Wind Farm": [
+    "GDSTW-1"
+  ],
+  "Greengairs East Wind Farm": [
+    "GRGRW-1"
+  ],
+  "Griffin Wind farm": [
+    "GRIFW-1",
+    "GRIFW-2"
+  ],
+  "Gunfleet Sands II": [
+    "GNFSW-2"
+  ],
+  "Gunfleet Sands Offshore Wind Scheme": [
+    "GNFSW-1"
+  ],
+  "Hadyard Hill": [
+    "HADHW-1"
+  ],
+  "Hagshaw Hill (Repowering)": [
+    "HAGHW-2",
+    "HAHAW-1"
+  ],
+  "Halsary Wind Farm": [
+    "HALSW-1"
+  ],
+  "Harburnhead Wind Farm": [
+    "HBHDW-1"
+  ],
+  "Hare Hill Extension": [
+    "HRHLW-1"
+  ],
+  "Harestanes": [
+    "HRSTW-1"
+  ],
+  "Hill of Glaschyle Wind Farm": [
+    "HLGLW-1"
+  ],
+  "Hill of Towie (Drummuir)": [
+    "HLTWW-1"
+  ],
+  "Humber Gateway A": [
+    "HMGTO-1",
+    "HMGTO-2"
+  ],
+  "Hywind Scotland Pilot Park (Hywind 2) Demonstrator": [
+    "HYWDW-1"
+  ],
+  "Keith Hill": [
+    "KTHLW-1"
+  ],
+  "Kilbraur Windfarm": [
+    "KILBW-1"
+  ],
+  "Kilgallioch wind farm": [
+    "KLGLW-1"
+  ],
+  "Kincardine Offshore Windfarm": [
+    "KINCW-1"
+  ],
+  "Kype Muir Wind Farm": [
+    "KPMRW-1"
+  ],
+  "Kype Muir Wind Farm Extension": [
+    "KYPEW-1"
+  ],
+  "Limekiln Wind Farm": [
+    "LIMKW-1"
+  ],
+  "Lochluichart": [
+    "LCLTW-1"
+  ],
+  "Mark Hill": [
+    "MKHLW-1"
+  ],
+  "Mid Hill I": [
+    "MDHLW-1"
+  ],
+  "Middle Muir Wind Farm": [
+    "MIDMW-1"
+  ],
+  "Millennium Windfarm": [
+    "MILWW-1"
+  ],
+  "Minnygap": [
+    "MYGPW-1"
+  ],
+  "Minsca": [
+    "MINSW-1"
+  ],
+  "Moy Wind Farm (2nd Application)": [
+    "MOYEW-1"
+  ],
+  "Ormonde Offshore": [
+    "OMNDO-1"
+  ],
+  "Paul's Hill and Extension": [
+    "PAUHW-1"
+  ],
+  "Pen Y Cymoedd": [
+    "PNYCW-1"
+  ],
+  "Pines Burn Wind Farm": [
+    "PIBUW-1"
+  ],
+  "Robin Rigg East": [
+    "RREW-1"
+  ],
+  "Robin Rigg West": [
+    "RRWW-1"
+  ],
+  "Rosehall Hill Forest Windfarm": [
+    "RSHLW-1"
+  ],
+  "Rothes Wind (Cairn Uish)": [
+    "ROTHW-1"
+  ],
+  "Rothes Wind Farm (Extension) (II)": [
+    "CAIRW-2"
+  ],
+  "Sandy Knowe Wind Farm": [
+    "SAKNW-1"
+  ],
+  "Sanquhar Community Windfarm": [
+    "SANQW-1"
+  ],
+  "Solwaybank Wind Farm": [
+    "SWBKW-1"
+  ],
+  "Strathy North": [
+    "STRNW-1"
+  ],
+  "Toddleburn": [
+    "TDBNW-1"
+  ],
+  "Tom Nan Clach": [
+    "TMNCW-1"
+  ],
+  "Tralorg Wind Farm": [
+    "TRLGW-1"
+  ],
+  "Tullo Farm": [
+    "TULWW-1"
+  ],
+  "Tullymurdoch Wind Farm": [
+    "TLYMW-1"
+  ],
+  "Viking Wind Farm": [
+    "VKNGW-1",
+    "VKNGW-2",
+    "VKNGW-3",
+    "VKNGW-4"
+  ],
+  "Westermost Rough A": [
+    "WTMSO-1"
+  ],
+  "Whiteside Hill": [
+    "WHIHW-1"
+  ],
+  "Windy Rig Wind Farm": [
+    "WDRGW-1"
+  ]
+}

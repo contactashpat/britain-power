@@ -28,7 +28,12 @@ export function Producers({ output }: { output: StationOutput }) {
   const fuels = GROUPS.find((g) => g.key === group)?.fuels;
   const matching = output.stations.filter((station) => !fuels || fuels.includes(station.fuel));
   const rows = showAll ? matching : matching.slice(0, ROWS_TO_START);
-  const windTurnedDown = output.stations.filter((station) => station.fuel === "wind" && station.turnedDownMw > 0);
+  const windTurnedDown = [...output.stations.filter((station) => station.fuel === "wind"), ...output.windFarms]
+    .filter((farm) => farm.turnedDownMw > 0)
+    .sort((a, b) => b.turnedDownMw - a.turnedDownMw);
+  // The biggest are named; a long list of farms would bury the figure.
+  const named = windTurnedDown.slice(0, 3).map((farm) => farm.name);
+  const unnamed = windTurnedDown.length - named.length;
   const windHeldBack = windTurnedDown.reduce((sum, station) => sum + station.turnedDownMw, 0);
   const producing = output.stations.reduce((sum, station) => sum + Math.max(station.mw ?? 0, 0), 0);
 
@@ -47,7 +52,7 @@ export function Producers({ output }: { output: StationOutput }) {
           {windHeldBack > 0 && (
             <p className="note held-back">
               <strong>{formatMw(windHeldBack)} MW of wind is being held back.</strong> The control room has told{" "}
-              {new Intl.ListFormat("en-GB").format(windTurnedDown.map((station) => station.name))} to make less than planned, usually because the
+              {new Intl.ListFormat("en-GB").format(unnamed > 0 ? [...named, `${unnamed} other wind ${unnamed === 1 ? "farm" : "farms"}`] : named)} to make less than planned, usually because the
               wires nearby cannot carry more.
             </p>
           )}

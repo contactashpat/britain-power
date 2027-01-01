@@ -107,6 +107,16 @@ export const stationOutputSchema = z.object({
       turnedDownMw: z.number().nonnegative(),
     }),
   ),
+  /** The smaller wind farms that report to the grid, with the same figures. Only those with a reading. */
+  windFarms: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      capacityMw: z.number(),
+      mw: z.number(),
+      turnedDownMw: z.number().nonnegative(),
+    }),
+  ),
 });
 export type StationOutput = z.infer<typeof stationOutputSchema>;
 

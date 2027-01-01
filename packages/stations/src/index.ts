@@ -1,5 +1,6 @@
 import type { Fuel } from "@britain-power/events";
 import list from "./stations.json" with { type: "json" };
+import windFarmUnits from "./wind-farm-units.json" with { type: "json" };
 import windFarms from "./wind-farms.json" with { type: "json" };
 
 /**
@@ -39,6 +40,26 @@ export interface WindFarm {
   lon: number;
   lat: number;
   offshore?: boolean;
+  /** Set, with `units`, for a farm that does report to the grid. */
+  id?: string;
+  /** Elexon's codes for its generating units. */
+  units?: string[];
 }
 
-export const WIND_FARMS = windFarms as WindFarm[];
+/**
+ * Which of those farms report to the grid after all, by name, with their
+ * unit codes. Matched by hand against Elexon's register of generating units
+ * in wind-farm-units.json, which is kept apart so that rebuilding the list
+ * of farms does not lose it. A farm whose name changes there drops out here.
+ */
+const UNITS: Record<string, string[]> = windFarmUnits;
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+export const WIND_FARMS = (windFarms as WindFarm[]).map((farm) => (UNITS[farm.name] ? { ...farm, id: `farm-${slug(farm.name)}`, units: UNITS[farm.name] } : farm));
+
+/** A smaller wind farm that reports to the grid. */
+export type MeteredWindFarm = WindFarm & { id: string; units: string[] };
+export const METERED_WIND_FARMS = WIND_FARMS.filter((farm): farm is MeteredWindFarm => farm.id !== undefined);
+
+/** Everything whose output can be read from the grid's feeds: the large stations and those farms. */
+export const METERED: { id: string; units: string[] }[] = [...STATIONS, ...METERED_WIND_FARMS];

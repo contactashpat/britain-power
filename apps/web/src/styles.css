@@ -704,6 +704,12 @@ thead th {
   cursor: pointer;
 }
 
+/* A smaller farm that reports it is generating. */
+.farms g.making {
+  color: #00a88a;
+  opacity: 0.75;
+}
+
 .farms g:hover {
   color: var(--text);
 }

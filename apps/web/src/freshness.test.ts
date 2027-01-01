@@ -18,7 +18,7 @@ const dashboard = (overrides: Partial<Dashboard>): Dashboard => ({
   market: { price: null, carbon: null, household: null },
   generationHistory: { hours: 24, points: [] },
   marketHistory: { hours: 24, prices: [], carbon: [], household: [] },
-  stations: { measuredAt: null, stations: [] },
+  stations: { measuredAt: null, stations: [], windFarms: [] },
   frequency: { minutes: 60, points: [] },
   outages: { operators: [], outages: [] },
   status: null,

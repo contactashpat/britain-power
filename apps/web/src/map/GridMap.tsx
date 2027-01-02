@@ -13,11 +13,16 @@ import { clampView, MAX_ZOOM, viewAround, zoomAbout, type View } from "./view";
 
 type Point = [number, number];
 interface LinkGeometry {
+  /** What the map calls the link: "NSL". */
+  name: string;
   from: Point;
   to: Point;
-  label: { dx: number; dy: number; anchor: "start" | "end" };
+  side: "above" | "below";
 }
+/** The undersea links, by Elexon's code for each. */
 const LINKS = map.links as unknown as Record<string, LinkGeometry>;
+/** Where each connected country's name and total are written. */
+const COUNTRIES = map.countries as unknown as Record<string, { at: Point; label: { dx: number; dy: number; anchor: "start" | "end" } }>;
 
 export interface Station {
   id: string;
@@ -65,6 +70,8 @@ const outageRadius = (customers: number) => Math.min(2.5 + Math.sqrt(customers) 
 const HIT_RADIUS = 9;
 /** Below this a link is shown as idle rather than flowing. */
 const IDLE_BELOW_MW = 5;
+/** Roughly how wide one character of a link's name is on screen. A name is only written where its line is long enough to carry it. */
+const LINK_NAME_CHAR_WIDTH = 5.2;
 const WHOLE_MAP: View = { zoom: 1, x: map.width / 2, y: map.height / 2 };
 
 /** Something on the map that can be pointed at: where it is, and what to say about it. */
@@ -79,10 +86,10 @@ interface StationMarker extends Marker {
 
 /**
  * Britain and its neighbours, with a mark per power station and wind farm, one per
- * power cut and one line per connected country. The buttons above choose
+ * power cut and one named line per undersea link. The buttons above choose
  * what is shown; the map can be zoomed and dragged. Marks keep their size on
- * screen as the map zooms, so zooming in pulls a cluster apart. All links to
- * a country are added together; the page lists them one by one.
+ * screen as the map zooms, so zooming in pulls a cluster apart. Each link
+ * carries its own flow; a country's name has the total of its links under it.
  */
 export function GridMap({
   interconnectors,
@@ -99,6 +106,21 @@ export function GridMap({
   for (const link of interconnectors) {
     mwByCountry.set(link.country, (mwByCountry.get(link.country) ?? 0) + link.mw);
   }
+  // A link the map has no line for, such as one built since, still counts towards its country's total.
+  const linkLines = interconnectors.flatMap((link) => {
+    const line = LINKS[link.id];
+    if (!line) return [];
+    const direction = Math.abs(link.mw) < IDLE_BELOW_MW ? "idle" : link.mw > 0 ? "in" : "out";
+    const marker: Marker = {
+      key: `link-${link.id}`,
+      x: (line.from[0] + line.to[0]) / 2,
+      y: (line.from[1] + line.to[1]) / 2,
+      radius: 4,
+      title: `${link.name} · ${link.country}`,
+      detail: direction === "idle" ? "Idle" : `${formatPower(Math.abs(link.mw))} ${direction === "in" ? "coming in" : "going out"}`,
+    };
+    return [{ ...line, id: link.id, mw: link.mw, direction, marker }];
+  });
   const outputMw = new Map(output.stations.map((station) => [station.id, station.mw]));
   const turnedDownMw = new Map(output.stations.map((station) => [station.id, station.turnedDownMw]));
   const farmReadings = useMemo(() => new Map(output.windFarms.map((farm) => [farm.id, farm])), [output.windFarms]);
@@ -341,26 +363,39 @@ export function GridMap({
               />
             ),
           )}
-          {Object.entries(LINKS).map(([country, { from, to, label }]) => {
-            const mw = mwByCountry.get(country);
-            if (mw === undefined) return null;
-            const direction = Math.abs(mw) < IDLE_BELOW_MW ? "idle" : mw > 0 ? "in" : "out";
+          {linkLines.map(({ id, name, from, to, side, mw, direction, marker }) => {
             // Drawn from where the power starts, so the dashes always travel along the path.
             const [start, end] = direction === "in" ? [to, from] : [from, to];
-            const labelX = to[0] + label.dx * s;
+            // The name runs along the line, turned so that it never reads upside down.
+            const [left, right] = from[0] <= to[0] ? [from, to] : [to, from];
+            const angle = (Math.atan2(right[1] - left[1], right[0] - left[0]) * 180) / Math.PI;
             return (
-              <g key={country} className={`link ${direction}`}>
+              <g key={id} className={`link ${direction}`}>
                 <path
                   className="flow"
                   d={`M${start[0]},${start[1]}L${end[0]},${end[1]}`}
                   strokeWidth={direction === "idle" ? 1 : 1.5 + Math.min(Math.abs(mw) / 700, 3)}
                 />
-                <circle cx={from[0]} cy={from[1]} r={3 * s} />
-                <circle cx={to[0]} cy={to[1]} r={3 * s} />
-                <text x={labelX} y={to[1] + label.dy * s} textAnchor={label.anchor}>
+                <circle cx={from[0]} cy={from[1]} r={2.5 * s} />
+                <circle cx={to[0]} cy={to[1]} r={2.5 * s} />
+                {Math.hypot(to[0] - from[0], to[1] - from[1]) / s >= name.length * LINK_NAME_CHAR_WIDTH + 4 && (
+                <text className="link-name" transform={`translate(${marker.x} ${marker.y}) rotate(${angle.toFixed(1)})`} y={(side === "above" ? -5 : 12) * s} textAnchor="middle">
+                  {name}
+                </text>
+                )}
+              </g>
+            );
+          })}
+          {Object.entries(COUNTRIES).map(([country, { at, label }]) => {
+            const mw = mwByCountry.get(country);
+            if (mw === undefined) return null;
+            const labelX = at[0] + label.dx * s;
+            return (
+              <g key={country} className="link">
+                <text x={labelX} y={at[1] + label.dy * s} textAnchor={label.anchor}>
                   <tspan className="place">{country}</tspan>
                   <tspan className="amount" x={labelX} dy="1.25em">
-                    {direction === "idle" ? "Idle" : `${formatPower(Math.abs(mw))} ${direction}`}
+                    {Math.abs(mw) < IDLE_BELOW_MW ? "Idle" : `${formatPower(Math.abs(mw))} ${mw > 0 ? "in" : "out"}`}
                   </tspan>
                 </text>
               </g>
@@ -396,6 +431,17 @@ export function GridMap({
             );
           })}
           {/* Above everything drawn, so a mark under a line can still be reached. */}
+          {linkLines.map(({ id, from, to, marker }) => (
+            <path
+              key={id}
+              className="map-target link-target"
+              d={`M${from[0]},${from[1]}L${to[0]},${to[1]}`}
+              tabIndex={0}
+              role="img"
+              aria-label={`${marker.title}, ${marker.detail}`}
+              {...hover(marker)}
+            />
+          ))}
           {[...stationMarkers, ...cutMarkers].map((marker) => (
             <circle
               key={marker.key}
@@ -474,7 +520,8 @@ export function GridMap({
         other working wind farm in Great Britain, from the government's Renewable Energy Planning
         Database (Open Government Licence v3.0). About a hundred of them report their output to the grid and turn
         green while they are generating; the rest don't report one by one. None of them spin.
-        Point at any mark for details. Dashes move the way the power flows; thicker lines carry more.
+        Point at any mark or line for details. Each line is one undersea link, named where the line is long enough; zoom in to see the names of the short ones. Dashes move the
+        way the power flows, and thicker lines carry more. Under each country's name is the total over its links.
         Zoom with the buttons, by pinching, or by scrolling with Ctrl or ⌘ held; then drag to move the map. Power cuts are shown for{" "}
         {outages.operators.map((operator) => `${operator.name} (${operator.area})`).join(", ")} only. The rest
         of Britain is not covered yet, so no mark there does not mean no cuts.

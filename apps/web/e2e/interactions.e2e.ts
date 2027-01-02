@@ -185,6 +185,28 @@ test.describe("the power page's drawings", () => {
     await expect(page.locator(".farms g.making")).not.toHaveCount(0);
   });
 
+  test("each undersea link is a line of its own, named where there is room and always when pointed at", async ({ page }) => {
+    await page.goto("/power");
+    await page.waitForLoadState("networkidle");
+    const names = page.locator(".link-name");
+    await expect(page.locator(".link .flow")).toHaveCount(10);
+    await expect(names.filter({ hasText: "Viking" })).toHaveCount(1);
+    // Too short for its name until the map is zoomed in.
+    await expect(names.filter({ hasText: "ElecLink" })).toHaveCount(0);
+    // A narrower map needs one more step than a wide one.
+    for (let step = 0; step < 3; step++) await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(names.filter({ hasText: "ElecLink" })).toHaveCount(1);
+    await expect(page.getByRole("img", { name: /^IFA2 · France, .+ (coming in|going out)$|^IFA2 · France, Idle$/ })).toHaveCount(1);
+  });
+
+  test("on a wide screen the map runs the full width of the page", async ({ page, isMobile }) => {
+    test.skip(isMobile, "A phone's page is one column, so everything is already full width");
+    await page.goto("/power");
+    const [board, map] = await Promise.all([page.locator(".power-board").boundingBox(), page.locator(".area-map").boundingBox()]);
+    expect(map!.width).toBe(board!.width);
+    expect((await page.locator(".area-map .map-frame").boundingBox())!.height).toBeGreaterThan(430);
+  });
+
   test("the list of stations opens beneath the map without hiding it, and closes again", async ({ page }) => {
     await page.goto("/power");
     const map = page.locator(".area-map .map-frame");
@@ -192,10 +214,10 @@ test.describe("the power page's drawings", () => {
     const closed = (await map.boundingBox())!.height;
     await heading.click();
     await expect(page.getByRole("cell", { name: "Nuclear" }).first()).toBeVisible();
-    expect((await map.boundingBox())!.height).toBeGreaterThan(150);
-    await page.locator(".stations").evaluate((list) => (list.scrollTop = 400));
-    await expect(heading).toBeInViewport();
+    // The map keeps its size: the list opens beneath it and pushes the rest of the page down.
+    expect((await map.boundingBox())!.height).toBe(closed);
     await heading.click();
+    await expect(page.getByRole("cell", { name: "Nuclear" }).first()).toBeHidden();
     expect((await map.boundingBox())!.height).toBe(closed);
   });
 

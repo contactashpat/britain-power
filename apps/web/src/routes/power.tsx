@@ -62,7 +62,7 @@ function Board({ dashboard, latest }: { dashboard: DashboardData; latest: Latest
     <>
       <Headline latest={latest} market={market} frequency={frequency} asOf={asOf} />
 
-      <div className="board">
+      <div className="board power-board">
         <section className="card area-flow">
           <h2>Where the electricity is coming from</h2>
           <FlowChart

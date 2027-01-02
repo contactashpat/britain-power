@@ -222,24 +222,36 @@ h2 {
   }
 
   /*
-   * The card is as tall as the screen allows, so an opened list scrolls in a
-   * space of its own instead of squeezing the map away. Its heading stays
-   * in view to close it again.
+   * The power page's map has the most on it of any drawing on the site, so
+   * there it takes a row of its own, the full width of the page and most of
+   * the height of the screen; the diagram and the lists follow beneath.
    */
-  .area-map .stations[open] {
-    flex: none;
-    max-height: 30%;
-    overflow-y: auto;
+  .power-board {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto 460px auto;
   }
 
-  .area-map .stations[open] summary {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    width: auto;
-    margin-bottom: 0;
-    padding-bottom: 8px;
-    background: var(--surface);
+  .power-board .area-map {
+    grid-area: 1 / 1 / 2 / 4;
+  }
+
+  .power-board .area-map .map-frame {
+    flex: none;
+    height: clamp(440px, calc(100vh - 250px), 900px);
+  }
+
+  .power-board .area-flow {
+    grid-area: 2 / 1;
+  }
+
+  .power-board .area-side {
+    grid-area: 2 / 2 / 3 / 4;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .power-board .area-mix {
+    grid-area: 3 / 1 / 4 / 4;
   }
 }
 
@@ -526,6 +538,20 @@ thead th {
   stroke: #101010;
   stroke-width: calc(3px * var(--s, 1));
   stroke-linejoin: round;
+}
+
+/* A link's own name, along its line and quieter than the country it leads to. */
+.link .link-name {
+  font-size: calc(10px * var(--s, 1));
+  fill: var(--text-secondary);
+  stroke-width: calc(2.5px * var(--s, 1));
+}
+
+/* Wider than the line it covers, so a thin line can still be pointed at. */
+.link-target {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12px;
 }
 
 .place {

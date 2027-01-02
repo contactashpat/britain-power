@@ -2,7 +2,7 @@ import { economyIndicatorUpdated, inChunks, type DataOf } from "@britain-power/e
 import { pollEvery, runService } from "@britain-power/service-kit";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
-import { fetchBls, fetchFed, fetchGrowth, fetchTreasury, toBlsUpdates, toFedUpdate, toGrowthUpdate, toTreasuryUpdate, yearWindows } from "./sources.ts";
+import { fetchBls, fetchFed, fetchGrowth, fetchTreasury, mayHaveNoTable, toBlsUpdates, toFedUpdate, toGrowthUpdate, toTreasuryUpdate, yearWindows } from "./sources.ts";
 
 const hours = (n: number) => n * 3_600_000;
 
@@ -53,7 +53,9 @@ await runService("ingest-economy-us", async (ctx) => {
     const tables: string[] = [];
     for (let year = from; year <= thisYear(); year++) {
       if (ctx.signal.aborted) return;
-      tables.push(await fetchTreasury(year, ctx.signal));
+      const table = await fetchTreasury(year, ctx.signal);
+      if (table !== null) tables.push(table);
+      else if (!mayHaveNoTable(year, new Date().toISOString().slice(0, 10))) throw new Error(`the Treasury has no table for ${year}`);
       if (year < thisYear()) await pause();
     }
     await publish(toTreasuryUpdate(tables), "the Treasury's tables");

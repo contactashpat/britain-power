@@ -22,9 +22,13 @@ const HEADERS = { "user-agent": "Mozilla/5.0 (compatible; open-data-dashboard)" 
 type Update = DataOf<typeof economyIndicatorUpdated>;
 type Point = Update["points"][number];
 
-async function get(url: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
+/** `missing` is what to answer when the publisher says there is nothing at the address; without it that is an error like any other. */
+async function get(url: string, init: RequestInit, signal?: AbortSignal): Promise<Response>;
+async function get(url: string, init: RequestInit, signal: AbortSignal | undefined, missing: "null"): Promise<Response | null>;
+async function get(url: string, init: RequestInit, signal?: AbortSignal, missing?: "null"): Promise<Response | null> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   const response = await fetch(url, { ...init, headers: { ...HEADERS, ...init.headers }, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+  if (response.status === 404 && missing) return null;
   if (!response.ok) throw new Error(`${new URL(url).hostname} responded ${response.status}`);
   return response;
 }
@@ -151,15 +155,27 @@ export function toFedUpdate(answer: FedAnswer): Update | null {
 
 // ---- US Treasury ----
 
-/** The yields on government bonds for every working day of one year, as a table. Figures start in 1990. */
-export const fetchTreasury = async (year: number, signal?: AbortSignal) =>
+/**
+ * The yields on government bonds for every working day of one year, as a
+ * table. Figures start in 1990. Null when the Treasury has no table for the
+ * year, which is how it answers for a new year until its first working day.
+ */
+export const fetchTreasury = async (year: number, signal?: AbortSignal): Promise<string | null> =>
   (
     await get(
       `${TREASURY}/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/${year}/all?type=daily_treasury_yield_curve&field_tdr_date_value=${year}&page&_format=csv`,
       {},
       signal,
+      "null",
     )
-  ).text();
+  )?.text() ?? null;
+
+/**
+ * Whether a year is young enough on `today` ("2027-01-02") to have no table
+ * yet. The first working day can be as late as the 4th, and the table follows
+ * a day behind; after the first fortnight a missing table is a fault.
+ */
+export const mayHaveNoTable = (year: number, today: string) => today.slice(0, 4) === String(year) && today.slice(5) < "01-15";
 
 /** What the government paid to borrow for ten years on each day in the tables. A day with no figure is skipped. */
 export function toTreasuryUpdate(tables: string[]): Update | null {

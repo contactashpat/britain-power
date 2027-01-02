@@ -96,3 +96,13 @@ describe("growth", () => {
     expect(() => toGrowthUpdate("<html>Sorry</html>")).toThrow();
   });
 });
+
+describe("mayHaveNoTable", () => {
+  it("lets a new year go without a table for its first fortnight only", async () => {
+    const { mayHaveNoTable } = await import("./sources.ts");
+    expect(mayHaveNoTable(2027, "2027-01-02")).toBe(true);
+    expect(mayHaveNoTable(2027, "2027-01-14")).toBe(true);
+    expect(mayHaveNoTable(2027, "2027-01-15")).toBe(false);
+    expect(mayHaveNoTable(2026, "2027-01-02")).toBe(false);
+  });
+});
